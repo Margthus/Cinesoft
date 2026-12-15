@@ -57,6 +57,11 @@ CineSoft is a Windows desktop media hub built to keep discovery, streaming, down
   <img src="screenshots/sonarr-detail.png" width="49%" />
 </p>
 
+#### Media Player
+<p align="center">
+  <img src="screenshots/media-player.png" width="80%" />
+</p>
+
 #### Settings
 <p align="center">
   <img src="screenshots/settings-general.png" width="49%" />
@@ -74,9 +79,10 @@ CineSoft is a Windows desktop media hub built to keep discovery, streaming, down
 </p>
 
 ### Installation
-> `.exe` distribution is no longer provided.  
-> Because of recurring Windows SmartScreen/code-signing friction, CineSoft is now installed and run via source + npm only.
+Download `CineSoft-Setup-1.0.0.exe` from the [Releases](https://github.com/Margthus/Cinesoft/releases) page and run it.
+> The installer is not code-signed, so Windows SmartScreen may show a warning. Click "More info" → "Run anyway".
 
+To run from source instead:
 ```powershell
 git clone https://github.com/Margthus/Cinesoft
 cd Cinesoft
@@ -90,8 +96,7 @@ npm start
 - [Git](https://git-scm.com/)
 - Windows
 - TMDB API key (required for metadata, posters, trailers, and detail pages)
-- Optional: Python 3.11+ for local helper services used by some flows
-- Optional: qBittorrent for external download-client usage
+- Python 3.11+ with `libtorrent` (`pip install libtorrent`), required for the built-in torrent engine (not bundled in the installer)- Optional: qBittorrent for external download-client usage
 - Optional: Prowlarr, Radarr, Sonarr, and TorrServer if you do not want CineSoft to manage installation for you
 - TorrServer executable configured in Settings (required for streaming)
 
@@ -169,6 +174,11 @@ CineSoft; keşif, streaming, indirme, otomasyon, altyazı ve kütüphane takibin
   <img src="screenshots/sonarr-detail.png" width="49%" />
 </p>
 
+#### Medya Oynatıcı
+<p align="center">
+  <img src="screenshots/media-player.png" width="80%" />
+</p>
+
 #### Ayarlar
 <p align="center">
   <img src="screenshots/settings-general.png" width="49%" />
@@ -186,9 +196,10 @@ CineSoft; keşif, streaming, indirme, otomasyon, altyazı ve kütüphane takibin
 </p>
 
 ### Kurulum
-> Artık `.exe` dağıtımı yapılmıyor.  
-> Windows SmartScreen ve code-signing kaynaklı sürtünme nedeniyle CineSoft yalnızca kaynak kod + npm ile kurulur ve çalıştırılır.
+[Releases](https://github.com/Margthus/Cinesoft/releases) sayfasından `CineSoft-Setup-1.0.0.exe` dosyasını indirip çalıştırın.
+> Kurulum dosyası kod imzalı değildir; Windows SmartScreen uyarı gösterebilir. "Ek bilgi" → "Yine de çalıştır" seçin.
 
+Kaynak koddan çalıştırmak için:
 ```powershell
 git clone https://github.com/Margthus/Cinesoft
 cd Cinesoft
@@ -201,6 +212,7 @@ npm start
 - [npm](https://www.npmjs.com/) 9+
 - [Git](https://git-scm.com/)
 - Windows
+- Python 3.11+ ve `libtorrent` (`pip install libtorrent`): gömülü torrent motoru için gerekli (kurulum dosyasına dahil değil)
 - TMDB API anahtarı (metadata, afiş, fragman ve detay sayfaları için zorunlu)
 - İsteğe bağlı: Bazı yardımcı servis akışları için Python 3.11+
 - İsteğe bağlı: Harici torrent istemcisi olarak qBittorrent
