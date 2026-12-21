@@ -1,0 +1,4 @@
+src-tauri/target/
+*.exe
+*.msi
+.DS_Store
