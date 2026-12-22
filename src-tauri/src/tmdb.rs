@@ -1,6 +1,6 @@
 use reqwest::Client;
 
-use crate::models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse};
+use crate::models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, is_valid_imdb_id};
 
 const TMDB_BASE_URL: &str = "https://tmdb-proxy.margthus.workers.dev";
 
@@ -179,6 +179,7 @@ pub async fn discover_media(
 pub async fn search_media(
     client: &Client,
     query: String,
+    page: Option<u32>,
     language: Option<String>,
 ) -> Result<TmdbListResponse, String> {
     let trimmed = query.trim();
@@ -191,6 +192,8 @@ pub async fn search_media(
         });
     }
 
+    let page_num = page.unwrap_or(1).max(1);
+    let page_str = page_num.to_string();
     let lang = normalize_language(language);
     let url = format!("{TMDB_BASE_URL}/search/multi");
     let resp = client
@@ -198,6 +201,7 @@ pub async fn search_media(
         .query(&[
             ("query", trimmed),
             ("include_adult", "false"),
+            ("page", page_str.as_str()),
             ("language", lang.as_str()),
         ])
         .send()
@@ -323,6 +327,9 @@ struct TmdbTvSeasonsResponse {
 }
 
 async fn find_tv_id_by_imdb(client: &Client, imdb_id: &str) -> Option<u64> {
+    if !is_valid_imdb_id(imdb_id) {
+        return None;
+    }
     let url = format!("{TMDB_BASE_URL}/find/{imdb_id}");
     let resp = client
         .get(&url)
@@ -382,7 +389,11 @@ pub async fn resolve_anime_seasons(
 ) -> Result<Vec<SeasonInfo>, String> {
     let mut tmdb_id = None;
 
-    if let Some(imdb) = imdb_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(imdb) = imdb_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| is_valid_imdb_id(s))
+    {
         tmdb_id = find_tv_id_by_imdb(client, imdb).await;
     }
 

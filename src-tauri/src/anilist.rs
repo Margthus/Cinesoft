@@ -310,6 +310,112 @@ pub async fn discover_anime(
     })
 }
 
+pub async fn search_anime(
+    client: &Client,
+    query_str: &str,
+    page: u32,
+) -> Result<TmdbListResponse, String> {
+    let trimmed = query_str.trim();
+    if trimmed.is_empty() {
+        return Ok(TmdbListResponse {
+            page: 1,
+            total_pages: 1,
+            total_results: 0,
+            results: vec![],
+        });
+    }
+    let page = page.max(1);
+
+    let gql = r#"
+        query ($page: Int, $perPage: Int, $search: String) {
+            Page(page: $page, perPage: $perPage) {
+                pageInfo {
+                    currentPage
+                    lastPage
+                    total
+                }
+                media(type: ANIME, isAdult: false, search: $search, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+                    id
+                    title {
+                        romaji
+                        english
+                    }
+                    coverImage {
+                        extraLarge
+                        large
+                    }
+                    bannerImage
+                    averageScore
+                    seasonYear
+                    startDate {
+                        year
+                    }
+                    description(asHtml: false)
+                }
+            }
+        }
+    "#;
+
+    let variables = json!({
+        "page": page,
+        "perPage": 12,
+        "search": trimmed
+    });
+
+    let resp = client
+        .post(ANILIST_URL)
+        .json(&json!({ "query": gql, "variables": variables }))
+        .send()
+        .await
+        .map_err(|e| format!("Network error searching AniList: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("AniList returned HTTP {}", resp.status()));
+    }
+
+    let parsed = resp
+        .json::<AniListPageResponse>()
+        .await
+        .map_err(|e| format!("Failed to parse AniList search response: {e}"))?;
+
+    let page_obj = parsed
+        .data
+        .and_then(|d| d.page)
+        .ok_or_else(|| "AniList returned empty search data".to_string())?;
+
+    let page_info = page_obj.page_info;
+    let results = page_obj
+        .media
+        .into_iter()
+        .map(|m| {
+            let title = pick_title(&m.title);
+            let year = pick_year(&m);
+            let poster = pick_poster(&m.cover_image);
+            MediaItem {
+                id: m.id,
+                media_type: Some("anime".to_string()),
+                title: Some(title),
+                name: None,
+                overview: clean_description(m.description),
+                poster_path: poster,
+                backdrop_path: m.banner_image,
+                release_date: year.clone(),
+                first_air_date: year,
+                vote_average: m.average_score.map(|s| s as f64 / 10.0),
+                genre_ids: vec![],
+                original_language: Some("ja".to_string()),
+            }
+        })
+        .collect();
+
+    Ok(TmdbListResponse {
+        page: page_info.as_ref().map(|p| p.current_page).unwrap_or(page),
+        total_pages: page_info.as_ref().map(|p| p.last_page).unwrap_or(1),
+        total_results: page_info.as_ref().map(|p| p.total).unwrap_or(0),
+        results,
+    })
+}
+
 async fn fetch_arm_ids(client: &Client, anilist_id: u64) -> Option<ArmResponse> {
     let url = format!("{ARM_BASE_URL}?source=anilist&id={anilist_id}");
     let resp = client.get(&url).send().await.ok()?;

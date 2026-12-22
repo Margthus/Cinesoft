@@ -1,7 +1,7 @@
 use reqwest::Client;
 use serde::Deserialize;
 
-use crate::models::TorrentStream;
+use crate::models::{TorrentStream, is_valid_imdb_id};
 
 const TORRENTIO_BASE_URL: &str = "https://torrentio.strem.fun/stream";
 
@@ -171,6 +171,9 @@ pub async fn get_torrents(
     let imdb = imdb_id.trim();
     if imdb.is_empty() {
         return Ok(vec![]);
+    }
+    if !is_valid_imdb_id(imdb) {
+        return Err(format!("Invalid IMDb ID: {imdb}"));
     }
 
     let kind = match media_type.as_str() {

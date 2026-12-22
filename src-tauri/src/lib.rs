@@ -66,9 +66,69 @@ async fn discover_anime(
 async fn search_media(
     state: State<'_, AppState>,
     query: String,
+    page: Option<u32>,
     language: Option<String>,
 ) -> Result<TmdbListResponse, String> {
-    tmdb::search_media(&state.http, query, language).await
+    let trimmed = query.trim().to_string();
+    let page_num = page.unwrap_or(1).max(1);
+    if trimmed.is_empty() {
+        return Ok(TmdbListResponse {
+            page: 1,
+            total_pages: 1,
+            total_results: 0,
+            results: vec![],
+        });
+    }
+
+    let (tmdb_res, anime_res) = tokio::join!(
+        tmdb::search_media(&state.http, trimmed.clone(), Some(page_num), language),
+        anilist::search_anime(&state.http, &trimmed, page_num),
+    );
+
+    match (tmdb_res, anime_res) {
+        (Ok(mut tmdb_data), Ok(anime_data)) => {
+            // Avoid duplicate cards when AniList returns matching anime entries
+            if !anime_data.results.is_empty() {
+                tmdb_data.results.retain(|item| {
+                    !(item.original_language.as_deref() == Some("ja")
+                        && item.genre_ids.contains(&16))
+                });
+            }
+            let total_pages = tmdb_data.total_pages.max(anime_data.total_pages).max(1);
+            let total_results = tmdb_data.total_results.saturating_add(anime_data.total_results);
+
+            // Interleave TMDB and AniList results so anime is immediately visible alongside movies/TV
+            let mut merged = Vec::with_capacity(tmdb_data.results.len() + anime_data.results.len());
+            let mut t_iter = tmdb_data.results.into_iter();
+            let mut a_iter = anime_data.results.into_iter();
+            loop {
+                let mut pushed = false;
+                for _ in 0..2 {
+                    if let Some(item) = t_iter.next() {
+                        merged.push(item);
+                        pushed = true;
+                    }
+                }
+                if let Some(item) = a_iter.next() {
+                    merged.push(item);
+                    pushed = true;
+                }
+                if !pushed {
+                    break;
+                }
+            }
+
+            Ok(TmdbListResponse {
+                page: page_num,
+                total_pages,
+                total_results,
+                results: merged,
+            })
+        }
+        (Ok(tmdb_data), Err(_)) => Ok(tmdb_data),
+        (Err(_), Ok(anime_data)) => Ok(anime_data),
+        (Err(e), Err(_)) => Err(e),
+    }
 }
 
 #[tauri::command]
@@ -335,10 +395,20 @@ pub fn run() {
             let engine = Arc::new(TorrentEngine::new(app_data_dir, default_download_dir));
             app.manage(Arc::clone(&engine));
 
-            // Warm up librqbit session asynchronously so persisted torrents restore without blocking UI startup
+            // Warm up librqbit session asynchronously so persisted torrents restore without blocking UI startup,
+            // then run a lightweight background reconciler so auto-pause, cleanup, and queue promotion
+            // continue working even when the user leaves the Downloads view.
             tauri::async_runtime::spawn(async move {
                 if let Err(err) = engine.get_session().await {
                     log::warn!("Torrent session background init failed: {err}");
+                }
+                let mut ticker = tokio::time::interval(Duration::from_secs(3));
+                ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+                loop {
+                    ticker.tick().await;
+                    if engine.has_reconcile_work() {
+                        engine.reconcile_queue().await;
+                    }
                 }
             });
 

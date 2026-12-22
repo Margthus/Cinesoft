@@ -3,7 +3,7 @@ use std::{
     fs,
     net::{Ipv6Addr, SocketAddr},
     num::NonZeroU32,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
     process::Command,
     sync::{Arc, RwLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -442,7 +442,13 @@ impl TorrentEngine {
 
                 let created = Session::new_with_opts(default_out, opts)
                     .await
-                    .map_err(|e| format!("Failed to initialize torrent session: {e:#}"))?;
+                    .map_err(|e| {
+                        let mut msg = format!("Failed to initialize torrent session: {e:#}");
+                        if let Some(ref proxy) = cfg.proxy_url {
+                            msg = msg.replace(proxy, &redact_proxy_url(proxy));
+                        }
+                        msg
+                    })?;
 
                 {
                     let mut applied = self
@@ -606,7 +612,8 @@ impl TorrentEngine {
                 .map(sanitize_folder_name)
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "Torrent".to_string());
-            base_dir.join(folder_label)
+            let incoming_hash = extract_info_hash_from_magnet(trimmed_magnet);
+            resolve_unique_multi_file_dir(&base_dir, &folder_label, incoming_hash.as_deref(), &self.meta)
         } else {
             base_dir
         };
@@ -733,6 +740,55 @@ impl TorrentEngine {
                 Err("Unexpected list-only response when adding torrent.".to_string())
             }
         }
+    }
+
+    pub fn has_reconcile_work(&self) -> bool {
+        let Some(session) = self.session.get() else {
+            return false;
+        };
+        let (auto_pause, clean_unselected) = {
+            let s = self.settings.read().unwrap_or_else(|e| e.into_inner());
+            (s.auto_pause_on_complete, s.clean_unselected_on_complete)
+        };
+        let meta_map = self.meta.read().unwrap_or_else(|e| e.into_inner());
+
+        session.with_torrents(|torrents| {
+            for (_, h) in torrents {
+                let stats = h.stats();
+                let hash = h.info_hash().as_string().to_lowercase();
+                let entry = meta_map.get(&hash);
+
+                if !stats.finished {
+                    let is_active = matches!(
+                        stats.state,
+                        TorrentStatsState::Live | TorrentStatsState::Initializing { paused: false }
+                    );
+                    let is_queued = entry.map(|e| e.queued).unwrap_or(false);
+                    if is_active || is_queued {
+                        return true;
+                    }
+                } else {
+                    if auto_pause
+                        && matches!(stats.state, TorrentStatsState::Live)
+                        && !entry.map(|e| e.auto_paused_on_complete).unwrap_or(false)
+                    {
+                        return true;
+                    }
+                    if clean_unselected && !entry.map(|e| e.unselected_cleaned).unwrap_or(false) {
+                        let has_selected = h
+                            .only_files()
+                            .map(|v| !v.is_empty())
+                            .unwrap_or_else(|| {
+                                entry.map(|e| !e.selected_files.is_empty()).unwrap_or(false)
+                            });
+                        if has_selected {
+                            return true;
+                        }
+                    }
+                }
+            }
+            false
+        })
     }
 
     pub async fn reconcile_queue(&self) {
@@ -1108,22 +1164,50 @@ impl TorrentEngine {
             .get(tid)
             .ok_or_else(|| format!("Torrent '{id}' not found."))?;
         let hash = handle.info_hash().as_string().to_lowercase();
+        let is_finished = handle.stats().finished;
+
+        let max_active = self
+            .settings
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .max_active_downloads;
+        let active_count = count_active_incomplete(&session);
 
         {
             let mut guard = self.meta.write().unwrap_or_else(|e| e.into_inner());
+            let min_order = guard
+                .values()
+                .filter(|m| m.sort_order != i64::MIN)
+                .map(|m| m.sort_order)
+                .min()
+                .unwrap_or(0);
+            let next_order = next_sort_order(&guard);
+
             let entry = guard.entry(hash).or_insert_with(|| TorrentMetaEntry {
                 added_at: now_unix_ms(),
+                sort_order: next_order,
                 ..Default::default()
             });
             entry.user_paused = false;
             entry.queued = false;
+
+            // If queue is full, promote explicitly resumed incomplete torrent to top priority
+            // so reconcile_queue starts it immediately instead of pushing it back to queued.
+            if !is_finished && max_active > 0 && active_count >= max_active {
+                entry.sort_order = min_order.saturating_sub(1);
+            }
             let _ = save_persisted_meta(&self.app_data_dir, &guard);
         }
 
-        session
-            .unpause(&handle)
-            .await
-            .map_err(|e| format!("Failed to resume torrent: {e:#}"))
+        if is_finished {
+            session
+                .unpause(&handle)
+                .await
+                .map_err(|e| format!("Failed to resume torrent: {e:#}"))
+        } else {
+            self.reconcile_queue().await;
+            Ok(())
+        }
     }
 
     pub async fn delete(&self, id: &str, delete_files: bool) -> Result<(), String> {
@@ -1353,8 +1437,14 @@ impl TorrentEngine {
                     continue;
                 }
                 let rel = details.filename.to_pathbuf();
-                let full_path = output_folder.join(&rel);
-                if full_path.starts_with(&output_folder) && !full_path.exists() {
+                let Some(full_path) = safe_join_torrent_path(&output_folder, &rel) else {
+                    log::warn!(
+                        "Skipped unsafe torrent file path during placeholder recreate: '{}'",
+                        rel.display()
+                    );
+                    continue;
+                };
+                if !full_path.exists() {
                     if let Some(parent) = full_path.parent() {
                         let _ = fs::create_dir_all(parent);
                     }
@@ -1556,6 +1646,77 @@ fn count_active_incomplete(session: &Session) -> usize {
     })
 }
 
+fn extract_info_hash_from_magnet(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.len() == 40 && trimmed.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(trimmed.to_lowercase());
+    }
+    let lower = trimmed.to_lowercase();
+    let marker = "urn:btih:";
+    let pos = lower.find(marker)?;
+    let after = &lower[pos + marker.len()..];
+    let token: String = after
+        .chars()
+        .take_while(|c| *c != '&' && *c != '#' && !c.is_whitespace())
+        .collect();
+    if token.len() == 40 && token.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(token)
+    } else if token.len() == 32 && token.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        Some(token)
+    } else {
+        None
+    }
+}
+
+fn resolve_unique_multi_file_dir(
+    base_dir: &Path,
+    folder_label: &str,
+    incoming_hash: Option<&str>,
+    meta: &RwLock<HashMap<String, TorrentMetaEntry>>,
+) -> PathBuf {
+    let candidate = base_dir.join(folder_label);
+    let candidate_norm = clean_windows_verbatim_prefix(&candidate).to_lowercase();
+
+    let (belongs_to_same, belongs_to_other) = {
+        let guard = meta.read().unwrap_or_else(|e| e.into_inner());
+        let mut same = false;
+        let mut other = false;
+        for (h, entry) in guard.iter() {
+            if let Some(ref folder) = entry.output_folder {
+                if folder.to_lowercase() == candidate_norm {
+                    if incoming_hash.map(|ih| ih == h).unwrap_or(false) {
+                        same = true;
+                    } else {
+                        other = true;
+                    }
+                }
+            }
+        }
+        (same, other)
+    };
+
+    if belongs_to_same || (!belongs_to_other && !candidate.exists()) {
+        return candidate;
+    }
+
+    if let Some(hash) = incoming_hash {
+        let short_hash: String = hash.chars().take(8).collect();
+        let with_hash = base_dir.join(format!("{folder_label} [{short_hash}]"));
+        if !with_hash.exists() {
+            return with_hash;
+        }
+    }
+
+    for n in 2..=999 {
+        let numbered = base_dir.join(format!("{folder_label} ({n})"));
+        if !numbered.exists() {
+            return numbered;
+        }
+    }
+
+    candidate
+}
+
 fn sanitize_folder_name(name: &str) -> String {
     let cleaned: String = name
         .chars()
@@ -1596,10 +1757,13 @@ fn clean_unselected_files_for_handle(
             continue;
         }
         let rel_path = details.filename.to_pathbuf();
-        let full_path = output_folder.join(&rel_path);
-        if !full_path.starts_with(&output_folder) {
+        let Some(full_path) = safe_join_torrent_path(&output_folder, &rel_path) else {
+            log::warn!(
+                "Skipped unsafe torrent file path during cleanup: '{}'",
+                rel_path.display()
+            );
             continue;
-        }
+        };
 
         if full_path.is_file() {
             if let Err(e) = fs::remove_file(&full_path) {
@@ -1704,8 +1868,66 @@ fn validate_and_prepare_dir(raw_path: &str) -> Result<String, String> {
     Ok(clean_windows_verbatim_prefix(&canonical))
 }
 
+fn safe_join_torrent_path(base: &Path, rel: &Path) -> Option<PathBuf> {
+    if rel.as_os_str().is_empty() || rel.as_os_str().as_encoded_bytes().contains(&0) {
+        return None;
+    }
+
+    let mut has_component = false;
+    for comp in rel.components() {
+        match comp {
+            Component::Normal(part) => {
+                if part.is_empty() || part.as_encoded_bytes().contains(&0) {
+                    return None;
+                }
+                has_component = true;
+            }
+            Component::CurDir
+            | Component::ParentDir
+            | Component::RootDir
+            | Component::Prefix(_) => return None,
+        }
+    }
+
+    if !has_component {
+        return None;
+    }
+
+    Some(base.join(rel))
+}
+
+fn redact_proxy_url(raw: &str) -> String {
+    let Some(scheme_pos) = raw.find("://") else {
+        return raw.to_string();
+    };
+    let auth_start = scheme_pos + 3;
+    let rest = &raw[auth_start..];
+    let auth_end_rel = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..auth_end_rel];
+
+    let Some(at_rel) = authority.rfind('@') else {
+        return raw.to_string();
+    };
+
+    let userinfo = &authority[..at_rel];
+    let hostport = &authority[at_rel + 1..];
+    let masked = if userinfo.contains(':') {
+        "***:***"
+    } else {
+        "***"
+    };
+
+    format!(
+        "{}{masked}@{hostport}{}",
+        &raw[..auth_start],
+        &rest[auth_end_rel..]
+    )
+}
+
 fn validate_proxy_url(raw: &str) -> Result<(), String> {
-    let parsed = reqwest::Url::parse(raw).map_err(|e| format!("Invalid proxy URL '{raw}': {e}"))?;
+    let safe_raw = redact_proxy_url(raw);
+    let parsed =
+        reqwest::Url::parse(raw).map_err(|e| format!("Invalid proxy URL '{safe_raw}': {e}"))?;
     match parsed.scheme() {
         "socks5" | "socks5h" => {}
         other => {
@@ -1824,6 +2046,21 @@ fn clean_windows_verbatim_prefix(path: &Path) -> String {
     s
 }
 
+fn write_file_atomic(path: &Path, content: &str) -> Result<(), String> {
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("data");
+    let tmp_path = path.with_file_name(format!(".{file_name}.{}.tmp", now_unix_ms()));
+    fs::write(&tmp_path, content)
+        .map_err(|e| format!("Failed to write temporary file '{}': {e}", tmp_path.display()))?;
+    if let Err(e) = fs::rename(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("Failed to finalize '{}': {e}", path.display()));
+    }
+    Ok(())
+}
+
 fn load_persisted_settings(app_data_dir: &Path) -> Option<TorrentSettings> {
     let cfg_path = app_data_dir.join(CONFIG_FILE_NAME);
     let content = fs::read_to_string(cfg_path).ok()?;
@@ -1836,7 +2073,8 @@ fn save_persisted_settings(app_data_dir: &Path, settings: &TorrentSettings) -> R
     let cfg_path = app_data_dir.join(CONFIG_FILE_NAME);
     let json = serde_json::to_string_pretty(settings)
         .map_err(|e| format!("Failed to serialize torrent settings: {e}"))?;
-    fs::write(&cfg_path, json).map_err(|e| format!("Failed to save torrent settings: {e}"))
+    write_file_atomic(&cfg_path, &json)
+        .map_err(|e| format!("Failed to save torrent settings: {e}"))
 }
 
 fn load_persisted_meta(app_data_dir: &Path) -> Option<HashMap<String, TorrentMetaEntry>> {
@@ -1854,7 +2092,8 @@ fn save_persisted_meta(
     let path = app_data_dir.join(META_FILE_NAME);
     let json = serde_json::to_string_pretty(meta)
         .map_err(|e| format!("Failed to serialize torrent metadata: {e}"))?;
-    fs::write(&path, json).map_err(|e| format!("Failed to save torrent metadata: {e}"))
+    write_file_atomic(&path, &json)
+        .map_err(|e| format!("Failed to save torrent metadata: {e}"))
 }
 
 fn open_path_in_file_manager(path: &Path) -> Result<(), String> {

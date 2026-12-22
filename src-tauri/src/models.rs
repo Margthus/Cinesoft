@@ -218,3 +218,9 @@ pub struct TorrentStream {
     #[serde(default)]
     pub sources: Vec<String>,
 }
+
+pub fn is_valid_imdb_id(imdb_id: &str) -> bool {
+    imdb_id.starts_with("tt")
+        && imdb_id.len() > 2
+        && imdb_id.bytes().skip(2).all(|b| b.is_ascii_digit())
+}

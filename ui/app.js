@@ -18,6 +18,7 @@
     language: "en",
     defaultPage: "home",
     notifications: true,
+    sidebarCollapsed: false,
   };
 
   const I18N = {
@@ -58,8 +59,38 @@
       defaultPageDesc: "Select which page opens when Cinesoft launches.",
       notificationsTitle: "Enable Notifications",
       notificationsDesc: "Show toast notifications when adding or removing items.",
-      downloadsSoonTitle: "Downloads Coming in Step 2",
-      downloadsSoonDesc: "Active torrent downloads, progress tracking, and local media management will be wired up in the next step.",
+      searchEmptyTitle: "Find something to watch",
+      searchEmptyDesc: "Type a movie, TV show, or anime title above to search.",
+      searchNoMatchesTitle: "No matches found",
+      searchNoMatchesDesc: 'No titles matched "{q}".',
+      searchFailedTitle: "Search failed",
+      searchingFor: 'Searching for "{q}"...',
+      noOverview: "No overview available.",
+      tvSeriesLabel: "TV Series",
+      movieLabel: "Movie",
+      seasonLabel: "Season",
+      episodeLabel: "Episode",
+      epsShort: "eps",
+      minShort: "min",
+      noTitlesFound: "No titles found",
+      tryDifferentFilter: "Try choosing a different category filter.",
+      addedToListToast: 'Added "{title}" to My List',
+      removedFromListToast: 'Removed "{title}" from My List',
+      markedWatchedToast: 'Marked "{title}" as Watched',
+      removedWatchedToast: 'Removed "{title}" from Watched',
+      sourcesFilterPlaceholder: "Filter by release name...",
+      allQualities: "All Qualities",
+      hideCamLabel: "Hide CAM / TS / SCR",
+      seasonPacksLabel: "Season Packs",
+      noMatchingSourcesTitle: "No matching sources",
+      noMatchingSourcesDesc: "Try adjusting your quality, search, or filter options.",
+      noImdbTitle: "No IMDb ID available",
+      noImdbDesc: "Torrentio requires an IMDb ID to look up sources for this title.",
+      noSourcesTitle: "No sources found",
+      noSourcesDesc: "Torrentio did not return any streams for this selection.",
+      couldNotLoadSources: "Could not load sources",
+      seedersLabel: "seeders",
+      packBadge: "Pack",
       listEmptyTitle: "Your list is empty",
       listEmptyDesc: 'Click the + button on any poster or use "+ Add to List" to save titles here.',
       sortPopular: "Most Popular",
@@ -211,8 +242,38 @@
       defaultPageDesc: "Cinesoft açıldığında hangi sayfanın gösterileceğini seçin.",
       notificationsTitle: "Bildirimleri Aç",
       notificationsDesc: "Listeye ekleme/çıkarma yapıldığında bildirim göster.",
-      downloadsSoonTitle: "İndirilenler Adım 2'de Geliyor",
-      downloadsSoonDesc: "Aktif torrent indirmeleri, ilerleme takibi ve yerel medya yönetimi bir sonraki adımda eklenecek.",
+      searchEmptyTitle: "İzleyecek bir şeyler bul",
+      searchEmptyDesc: "Aramak için yukarıya bir film, dizi veya anime adı yaz.",
+      searchNoMatchesTitle: "Sonuç bulunamadı",
+      searchNoMatchesDesc: '"{q}" ile eşleşen içerik bulunamadı.',
+      searchFailedTitle: "Arama başarısız",
+      searchingFor: '"{q}" aranıyor...',
+      noOverview: "Özet bulunmuyor.",
+      tvSeriesLabel: "Dizi",
+      movieLabel: "Film",
+      seasonLabel: "Sezon",
+      episodeLabel: "Bölüm",
+      epsShort: "bölüm",
+      minShort: "dk",
+      noTitlesFound: "İçerik bulunamadı",
+      tryDifferentFilter: "Farklı bir kategori filtresi seçmeyi deneyin.",
+      addedToListToast: '"{title}" Listem\'e eklendi',
+      removedFromListToast: '"{title}" Listem\'den çıkarıldı',
+      markedWatchedToast: '"{title}" izlendi olarak işaretlendi',
+      removedWatchedToast: '"{title}" izlenenlerden çıkarıldı',
+      sourcesFilterPlaceholder: "Sürüm adına göre filtrele...",
+      allQualities: "Tüm Kaliteler",
+      hideCamLabel: "CAM / TS / SCR Gizle",
+      seasonPacksLabel: "Sezon Paketleri",
+      noMatchingSourcesTitle: "Eşleşen kaynak yok",
+      noMatchingSourcesDesc: "Kalite, arama veya filtre seçeneklerini değiştirmeyi deneyin.",
+      noImdbTitle: "IMDb kimliği yok",
+      noImdbDesc: "Torrentio bu içerik için kaynak aramak üzere IMDb kimliği gerektirir.",
+      noSourcesTitle: "Kaynak bulunamadı",
+      noSourcesDesc: "Torrentio bu seçim için herhangi bir kaynak döndürmedi.",
+      couldNotLoadSources: "Kaynaklar yüklenemedi",
+      seedersLabel: "seeder",
+      packBadge: "Paket",
       listEmptyTitle: "Listen boş",
       listEmptyDesc: 'İçerikleri buraya kaydetmek için afişlerdeki + butonuna veya "+ Listeye Ekle" tuşuna tıkla.',
       sortPopular: "En Popüler",
@@ -364,8 +425,38 @@
       defaultPageDesc: "Selecciona qué página se abre al iniciar Cinesoft.",
       notificationsTitle: "Activar Notificaciones",
       notificationsDesc: "Mostrar avisos al añadir o quitar elementos.",
-      downloadsSoonTitle: "Descargas en el Paso 2",
-      downloadsSoonDesc: "Las descargas de torrents y la gestión local llegarán en el siguiente paso.",
+      searchEmptyTitle: "Encuentra algo para ver",
+      searchEmptyDesc: "Escribe arriba el título de una película, serie o anime para buscar.",
+      searchNoMatchesTitle: "Sin resultados",
+      searchNoMatchesDesc: 'No se encontraron títulos para "{q}".',
+      searchFailedTitle: "Error en la búsqueda",
+      searchingFor: 'Buscando "{q}"...',
+      noOverview: "Sin sinopsis disponible.",
+      tvSeriesLabel: "Serie",
+      movieLabel: "Película",
+      seasonLabel: "Temporada",
+      episodeLabel: "Episodio",
+      epsShort: "eps",
+      minShort: "min",
+      noTitlesFound: "No se encontraron títulos",
+      tryDifferentFilter: "Prueba eligiendo otro filtro de categoría.",
+      addedToListToast: '"{title}" añadido a Mi Lista',
+      removedFromListToast: '"{title}" eliminado de Mi Lista',
+      markedWatchedToast: '"{title}" marcado como visto',
+      removedWatchedToast: '"{title}" quitado de vistos',
+      sourcesFilterPlaceholder: "Filtrar por nombre...",
+      allQualities: "Todas las Calidades",
+      hideCamLabel: "Ocultar CAM / TS / SCR",
+      seasonPacksLabel: "Packs de Temporada",
+      noMatchingSourcesTitle: "Sin fuentes coincidentes",
+      noMatchingSourcesDesc: "Prueba ajustando la calidad, búsqueda o filtros.",
+      noImdbTitle: "Sin ID de IMDb",
+      noImdbDesc: "Torrentio requiere un ID de IMDb para buscar fuentes de este título.",
+      noSourcesTitle: "No se encontraron fuentes",
+      noSourcesDesc: "Torrentio no devolvió enlaces para esta selección.",
+      couldNotLoadSources: "No se pudieron cargar las fuentes",
+      seedersLabel: "seeders",
+      packBadge: "Pack",
       listEmptyTitle: "Tu lista está vacía",
       listEmptyDesc: 'Pulsa el botón + en cualquier póster o "+ Añadir a la Lista" para guardar títulos.',
       sortPopular: "Más Populares",
@@ -517,8 +608,38 @@
       defaultPageDesc: "Wähle aus, welche Seite beim Start geöffnet wird.",
       notificationsTitle: "Benachrichtigungen Aktivieren",
       notificationsDesc: "Hinweise beim Hinzufügen oder Entfernen anzeigen.",
-      downloadsSoonTitle: "Downloads folgen in Schritt 2",
-      downloadsSoonDesc: "Aktive Torrent-Downloads und Medienverwaltung folgen im nächsten Schritt.",
+      searchEmptyTitle: "Finde etwas zum Anschauen",
+      searchEmptyDesc: "Gib oben einen Film-, Serien- oder Anime-Titel ein.",
+      searchNoMatchesTitle: "Keine Treffer",
+      searchNoMatchesDesc: 'Keine Titel für "{q}" gefunden.',
+      searchFailedTitle: "Suche fehlgeschlagen",
+      searchingFor: 'Suche nach "{q}"...',
+      noOverview: "Keine Beschreibung verfügbar.",
+      tvSeriesLabel: "Serie",
+      movieLabel: "Film",
+      seasonLabel: "Staffel",
+      episodeLabel: "Folge",
+      epsShort: "Folgen",
+      minShort: "Min.",
+      noTitlesFound: "Keine Titel gefunden",
+      tryDifferentFilter: "Versuche einen anderen Kategoriefilter.",
+      addedToListToast: '"{title}" zur Liste hinzugefügt',
+      removedFromListToast: '"{title}" von der Liste entfernt',
+      markedWatchedToast: '"{title}" als gesehen markiert',
+      removedWatchedToast: '"{title}" aus Gesehen entfernt',
+      sourcesFilterPlaceholder: "Nach Release-Name filtern...",
+      allQualities: "Alle Qualitäten",
+      hideCamLabel: "CAM / TS / SCR ausblenden",
+      seasonPacksLabel: "Staffel-Packs",
+      noMatchingSourcesTitle: "Keine passenden Quellen",
+      noMatchingSourcesDesc: "Passe Qualität, Suche oder Filter an.",
+      noImdbTitle: "Keine IMDb-ID verfügbar",
+      noImdbDesc: "Torrentio benötigt eine IMDb-ID, um Quellen für diesen Titel zu suchen.",
+      noSourcesTitle: "Keine Quellen gefunden",
+      noSourcesDesc: "Torrentio hat für diese Auswahl keine Streams geliefert.",
+      couldNotLoadSources: "Quellen konnten nicht geladen werden",
+      seedersLabel: "Seeder",
+      packBadge: "Pack",
       listEmptyTitle: "Deine Liste ist leer",
       listEmptyDesc: 'Klicke auf + bei einem Poster oder auf "+ Zur Liste", um Titel zu speichern.',
       sortPopular: "Am Beliebtesten",
@@ -670,8 +791,38 @@
       defaultPageDesc: "Choisissez la page ouverte au lancement de Cinesoft.",
       notificationsTitle: "Activer les Notifications",
       notificationsDesc: "Afficher les notifications lors de l'ajout ou du retrait.",
-      downloadsSoonTitle: "Téléchargements à l'Étape 2",
-      downloadsSoonDesc: "Les téléchargements torrent et la gestion locale arriveront à l'étape suivante.",
+      searchEmptyTitle: "Trouvez quelque chose à regarder",
+      searchEmptyDesc: "Saisissez un titre de film, série ou anime ci-dessus.",
+      searchNoMatchesTitle: "Aucun résultat",
+      searchNoMatchesDesc: 'Aucun titre ne correspond à "{q}".',
+      searchFailedTitle: "Échec de la recherche",
+      searchingFor: 'Recherche de "{q}"...',
+      noOverview: "Aucun synopsis disponible.",
+      tvSeriesLabel: "Série",
+      movieLabel: "Film",
+      seasonLabel: "Saison",
+      episodeLabel: "Épisode",
+      epsShort: "ép.",
+      minShort: "min",
+      noTitlesFound: "Aucun titre trouvé",
+      tryDifferentFilter: "Essayez un autre filtre de catégorie.",
+      addedToListToast: '"{title}" ajouté à Ma Liste',
+      removedFromListToast: '"{title}" retiré de Ma Liste',
+      markedWatchedToast: '"{title}" marqué comme vu',
+      removedWatchedToast: '"{title}" retiré des vus',
+      sourcesFilterPlaceholder: "Filtrer par nom de release...",
+      allQualities: "Toutes les Qualités",
+      hideCamLabel: "Masquer CAM / TS / SCR",
+      seasonPacksLabel: "Packs Saison",
+      noMatchingSourcesTitle: "Aucune source correspondante",
+      noMatchingSourcesDesc: "Essayez d'ajuster la qualité, la recherche ou les filtres.",
+      noImdbTitle: "Aucun ID IMDb disponible",
+      noImdbDesc: "Torrentio nécessite un ID IMDb pour rechercher des sources.",
+      noSourcesTitle: "Aucune source trouvée",
+      noSourcesDesc: "Torrentio n'a renvoyé aucun flux pour cette sélection.",
+      couldNotLoadSources: "Impossible de charger les sources",
+      seedersLabel: "seeders",
+      packBadge: "Pack",
       listEmptyTitle: "Votre liste est vide",
       listEmptyDesc: 'Cliquez sur + sur une affiche ou sur "+ Ajouter à la Liste" pour enregistrer des titres.',
       sortPopular: "Les Plus Populaires",
@@ -824,6 +975,9 @@
       b.requestId += 1;
     });
     state.searchResults = [];
+    state.searchPage = 1;
+    state.searchTotalPages = 1;
+    state.searchIsLoading = false;
     state.searchLang = null;
     searchRequestId += 1;
   }
@@ -854,10 +1008,6 @@
   }
 
   function applySidebarLanguage() {
-    const labels = document.querySelectorAll(".nav-label");
-    if (labels[0]) labels[0].textContent = t("discover");
-    if (labels[1]) labels[1].textContent = t("library");
-
     const map = {
       home: t("home"),
       search: t("search"),
@@ -871,7 +1021,11 @@
     document.querySelectorAll(".nav-item").forEach((btn) => {
       const key = btn.dataset.view;
       const span = btn.querySelector("span:not(.nav-badge)");
-      if (span && map[key]) span.textContent = map[key];
+      if (span && map[key]) {
+        span.textContent = map[key];
+        btn.title = map[key];
+        btn.setAttribute("aria-label", map[key]);
+      }
     });
   }
 
@@ -939,6 +1093,9 @@
     },
     searchQuery: "",
     searchResults: [],
+    searchPage: 1,
+    searchTotalPages: 1,
+    searchIsLoading: false,
     searchLang: null,
     myList: loadMyList(),
     watched: loadWatched(),
@@ -1091,7 +1248,7 @@
     if (idx >= 0) {
       state.myList.splice(idx, 1);
       saveMyList();
-      showToast(`Removed "${getTitle(item)}" from My List`);
+      showToast(t("removedFromListToast").replace("{title}", getTitle(item)));
       return false;
     } else {
       state.myList.unshift({
@@ -1106,7 +1263,7 @@
         vote_average: item.vote_average ?? 0,
       });
       saveMyList();
-      showToast(`Added "${getTitle(item)}" to My List`);
+      showToast(t("addedToListToast").replace("{title}", getTitle(item)));
       return true;
     }
   }
@@ -1135,21 +1292,60 @@
     if (state.watched.has(key)) {
       state.watched.delete(key);
       saveWatched();
-      showToast(`Removed "${getTitle(item)}" from ${t("watched")}`);
+      showToast(t("removedWatchedToast").replace("{title}", getTitle(item)));
       return false;
     } else {
       state.watched.add(key);
       saveWatched();
-      showToast(`Marked "${getTitle(item)}" as ${t("watched")}`);
+      showToast(t("markedWatchedToast").replace("{title}", getTitle(item)));
       return true;
     }
   }
 
   // --- Helpers ---
+  function sanitizeUrlChars(url) {
+    return url.replace(/["'()\\<>\s]/g, (ch) =>
+      `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`
+    );
+  }
+
+  function sanitizeImageUrl(raw) {
+    if (!raw) return "";
+    const trimmed = String(raw).trim();
+    if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return "";
+
+    if (/^data:/i.test(trimmed)) {
+      return /^data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)
+        ? trimmed
+        : "";
+    }
+
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+        return sanitizeUrlChars(parsed.href);
+      } catch {
+        return "";
+      }
+    }
+
+    if (trimmed.startsWith("//")) return "";
+    return sanitizeUrlChars(trimmed);
+  }
+
   function resolveImg(path, size = "w342") {
     if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    return `${TMDB_IMG}/${size}${path}`;
+    const trimmed = String(path).trim();
+    if (!trimmed) return "";
+    if (/^data:/i.test(trimmed) || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+      return sanitizeImageUrl(trimmed);
+    }
+    if (trimmed.startsWith("//")) return "";
+    if (trimmed.startsWith("/")) {
+      return sanitizeImageUrl(`${TMDB_IMG}/${size}${trimmed}`);
+    }
+    return sanitizeImageUrl(trimmed);
   }
 
   function normalizeType(type) {
@@ -1423,7 +1619,7 @@
       <div class="poster-wrap">
         ${
           posterUrl
-            ? `<img class="poster-img" src="${posterUrl}" alt="${escapeHtml(title)}" loading="lazy" decoding="async" />`
+            ? `<img class="poster-img" src="${escapeHtml(posterUrl)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async" />`
             : `<div class="poster-placeholder">${escapeHtml(title)}</div>`
         }
         <div class="rating-badge"><span class="star">★</span> ${rating}</div>
@@ -1560,7 +1756,7 @@
         const heroTitle = getTitle(hero);
         const heroYear = getYear(hero);
         const heroSaved = isInMyList(hero);
-        const backdropUrl = hero.backdrop_path ? `${TMDB_IMG}/w1280${hero.backdrop_path}` : "";
+        const backdropUrl = resolveImg(hero.backdrop_path, "w1280");
 
         dotEls.forEach((dot, i) => dot.classList.toggle("active", i === currentIdx));
 
@@ -1572,9 +1768,9 @@
             <div class="hero-meta">
               ${heroYear ? `<span>${escapeHtml(heroYear)}</span>` : ""}
               <span class="hero-rating"><span class="star">★</span> ${formatRating(hero.vote_average)}</span>
-              <span>${normalizeType(hero.media_type) === "tv" ? "TV Series" : "Movie"}</span>
+              <span>${escapeHtml(normalizeType(hero.media_type) === "tv" ? t("tvSeriesLabel") : t("movieLabel"))}</span>
             </div>
-            <p class="hero-overview">${escapeHtml(hero.overview || "No overview available.")}</p>
+            <p class="hero-overview">${escapeHtml(hero.overview || t("noOverview"))}</p>
             <div class="hero-actions">
               <button class="btn btn-primary" id="hero-inspect-btn">${escapeHtml(t("inspect"))}</button>
               <button class="btn btn-dark ${heroSaved ? "in-list" : ""}" id="hero-list-btn">
@@ -1877,8 +2073,8 @@
       stopDiscoverObserver();
       gridArea.innerHTML = `
         <div class="state-box">
-          <h3>No titles found</h3>
-          <p>Try choosing a different category filter.</p>
+          <h3>${escapeHtml(t("noTitlesFound"))}</h3>
+          <p>${escapeHtml(t("tryDifferentFilter"))}</p>
         </div>
       `;
       if (loadMoreArea) loadMoreArea.innerHTML = "";
@@ -1906,7 +2102,7 @@
     mainEl.innerHTML = `
       <div class="view-container">
         <div class="view-header">
-          <h1 class="view-title">Search</h1>
+          <h1 class="view-title">${escapeHtml(t("search"))}</h1>
         </div>
         <div class="search-bar-wrap">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1917,12 +2113,13 @@
             type="text"
             id="search-input"
             class="search-input"
-            placeholder="Search movies, TV shows, anime..."
+            placeholder="${escapeHtml(t("searchPlaceholder"))}"
             value="${escapeHtml(state.searchQuery)}"
             autocomplete="off"
           />
         </div>
         <div id="search-results-area"></div>
+        <div class="load-more-wrap" id="search-load-more"></div>
       </div>
     `;
 
@@ -1932,87 +2129,156 @@
     inputEl.addEventListener("input", () => {
       state.searchQuery = inputEl.value;
       clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(() => executeSearch(state.searchQuery), 320);
+      searchDebounce = setTimeout(() => executeSearch(state.searchQuery, false), 320);
     });
 
     inputEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         clearTimeout(searchDebounce);
-        executeSearch(inputEl.value);
+        executeSearch(inputEl.value, false);
       }
     });
 
     if (state.searchQuery.trim()) {
       if (state.searchLang === getTmdbLanguage() && state.searchResults.length > 0) {
-        paintSearchResults();
+        paintSearchResults(false);
       } else {
-        executeSearch(state.searchQuery);
+        executeSearch(state.searchQuery, false);
       }
     } else {
       document.getElementById("search-results-area").innerHTML = `
         <div class="state-box">
-          <h3>Find something to watch</h3>
-          <p>Type a movie, TV show, or anime title above to search TMDB.</p>
+          <h3>${escapeHtml(t("searchEmptyTitle"))}</h3>
+          <p>${escapeHtml(t("searchEmptyDesc"))}</p>
         </div>
       `;
     }
   }
 
-  async function executeSearch(query) {
+  async function executeSearch(query, append = false) {
     const trimmed = query.trim();
     const area = document.getElementById("search-results-area");
+    const loadMoreArea = document.getElementById("search-load-more");
     if (!area) return;
 
     if (!trimmed) {
       state.searchResults = [];
+      state.searchPage = 1;
+      state.searchTotalPages = 1;
+      state.searchIsLoading = false;
+      if (loadMoreArea) loadMoreArea.innerHTML = "";
       area.innerHTML = `
         <div class="state-box">
-          <h3>Find something to watch</h3>
-          <p>Type a movie, TV show, or anime title above to search TMDB.</p>
+          <h3>${escapeHtml(t("searchEmptyTitle"))}</h3>
+          <p>${escapeHtml(t("searchEmptyDesc"))}</p>
         </div>
       `;
       return;
     }
 
+    if (append && state.searchIsLoading) return;
+    const nextPage = append ? state.searchPage + 1 : 1;
     const reqId = ++searchRequestId;
     const language = getTmdbLanguage();
-    area.innerHTML = spinnerHtml(`Searching for "${trimmed}"...`);
+    state.searchIsLoading = true;
+
+    if (!append) {
+      state.searchPage = 1;
+      state.searchTotalPages = 1;
+      area.innerHTML = spinnerHtml(t("searchingFor").replace("{q}", trimmed));
+      if (loadMoreArea) loadMoreArea.innerHTML = "";
+    } else if (loadMoreArea) {
+      loadMoreArea.innerHTML = spinnerHtml(t("loadMore") + "...");
+    }
+
     try {
-      const res = await invoke("search_media", { query: trimmed, language });
+      const res = await invoke("search_media", { query: trimmed, page: nextPage, language });
       if (reqId !== searchRequestId || state.currentView !== "search" || state.searchQuery.trim() !== trimmed || getTmdbLanguage() !== language) return;
-      state.searchResults = res.results || [];
+      state.searchIsLoading = false;
+      state.searchPage = nextPage;
+      state.searchTotalPages = Math.min(res.total_pages || 1, MAX_DISCOVER_PAGES);
       state.searchLang = language;
-      paintSearchResults();
+
+      let addedItems = [];
+      if (append) {
+        const existingKeys = new Set(state.searchResults.map((x) => mediaKey(x)));
+        (res.results || []).forEach((item) => {
+          const k = mediaKey(item);
+          if (!existingKeys.has(k)) {
+            existingKeys.add(k);
+            state.searchResults.push(item);
+            addedItems.push(item);
+          }
+        });
+      } else {
+        state.searchResults = res.results || [];
+        addedItems = state.searchResults;
+      }
+
+      paintSearchResults(append, addedItems);
     } catch (err) {
       if (reqId !== searchRequestId || state.currentView !== "search") return;
-      area.innerHTML = `
-        <div class="state-box">
-          <h3>Search failed</h3>
-          <p>${escapeHtml(err)}</p>
-        </div>
-      `;
+      state.searchIsLoading = false;
+      if (append) {
+        paintSearchLoadMore();
+        showToast(String(err));
+      } else {
+        area.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(t("searchFailedTitle"))}</h3>
+            <p>${escapeHtml(err)}</p>
+          </div>
+        `;
+      }
     }
   }
 
-  function paintSearchResults() {
+  function paintSearchLoadMore() {
+    const loadMoreArea = document.getElementById("search-load-more");
+    if (!loadMoreArea) return;
+    loadMoreArea.innerHTML = "";
+    if (state.searchPage < state.searchTotalPages && state.searchResults.length > 0) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-dark btn-sm";
+      btn.textContent = t("loadMore");
+      btn.addEventListener("click", () => {
+        executeSearch(state.searchQuery, true);
+      });
+      loadMoreArea.appendChild(btn);
+    }
+  }
+
+  function paintSearchResults(append = false, addedItems = []) {
     const area = document.getElementById("search-results-area");
+    const loadMoreArea = document.getElementById("search-load-more");
     if (!area) return;
 
     if (state.searchResults.length === 0) {
+      if (loadMoreArea) loadMoreArea.innerHTML = "";
       area.innerHTML = `
         <div class="state-box">
-          <h3>No matches found</h3>
-          <p>No movies or TV shows matched "${escapeHtml(state.searchQuery.trim())}".</p>
+          <h3>${escapeHtml(t("searchNoMatchesTitle"))}</h3>
+          <p>${escapeHtml(t("searchNoMatchesDesc").replace("{q}", state.searchQuery.trim()))}</p>
         </div>
       `;
       return;
     }
 
-    const grid = document.createElement("div");
-    grid.className = "media-grid";
-    state.searchResults.forEach((item) => grid.appendChild(createMediaCard(item)));
-    area.innerHTML = "";
-    area.appendChild(grid);
+    const existingGrid = append ? area.querySelector(".media-grid") : null;
+    if (existingGrid) {
+      const frag = document.createDocumentFragment();
+      addedItems.forEach((item) => frag.appendChild(createMediaCard(item)));
+      existingGrid.appendChild(frag);
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "media-grid";
+      state.searchResults.forEach((item) => grid.appendChild(createMediaCard(item)));
+      area.innerHTML = "";
+      area.appendChild(grid);
+    }
+
+    paintSearchLoadMore();
   }
 
   // --- My List View ---
@@ -2963,8 +3229,9 @@
     card.className = `download-card dl-state-${item.state}`;
     card.dataset.hash = item.info_hash;
 
-    const posterHtml = item.poster_url
-      ? `<img class="dl-poster-img" src="${escapeHtml(item.poster_url)}" alt="${escapeHtml(
+    const safePosterUrl = sanitizeImageUrl(item.poster_url);
+    const posterHtml = safePosterUrl
+      ? `<img class="dl-poster-img" src="${escapeHtml(safePosterUrl)}" alt="${escapeHtml(
           item.display_title || item.name
         )}" loading="lazy" decoding="async" />`
       : `<div class="dl-poster-placeholder">${DL_POSTER_FALLBACK_SVG}</div>`;
@@ -3588,7 +3855,7 @@
         showCheck: false,
         onChange: (val) => {
           maxActiveVal = Number(val);
-          persistCurrentForm(false);
+          persistSettingsPatch({ max_active_downloads: maxActiveVal });
         },
       })
     );
@@ -3671,6 +3938,39 @@
       };
     };
 
+    const applySettingsResponse = (updated, showSavedToast = false) => {
+      torrentSettingsCache = updated;
+      if (updated.download_dir) downloadsDirCache = updated.download_dir;
+      bannerEl.style.display = updated.requires_restart ? "flex" : "none";
+      if (advRestartPill) {
+        advRestartPill.style.display = updated.requires_restart ? "inline-flex" : "none";
+      }
+      if (showSavedToast) showToast(t("tsSavedToast"));
+    };
+
+    const persistSettingsPatch = async (patch) => {
+      errEl.textContent = "";
+      const base = torrentSettingsCache || cfg;
+      const { requires_restart: _ignored, ...baseSettings } = base;
+      const nextSettings = {
+        ...baseSettings,
+        download_dir: downloadsDirCache || baseSettings.download_dir || "",
+        ...patch,
+      };
+      try {
+        const updated = await invoke("torrent_update_settings", { settings: nextSettings });
+        applySettingsResponse(updated, false);
+        return true;
+      } catch (err) {
+        const errStr = String(err);
+        if (/proxy|tcp|tracker|port/i.test(errStr)) {
+          setAdvancedExpanded(true);
+        }
+        errEl.textContent = errStr;
+        return false;
+      }
+    };
+
     const persistCurrentForm = async (showSavedToast = true) => {
       errEl.textContent = "";
       let nextSettings;
@@ -3684,13 +3984,7 @@
 
       try {
         const updated = await invoke("torrent_update_settings", { settings: nextSettings });
-        torrentSettingsCache = updated;
-        if (updated.download_dir) downloadsDirCache = updated.download_dir;
-        bannerEl.style.display = updated.requires_restart ? "flex" : "none";
-        if (advRestartPill) {
-          advRestartPill.style.display = updated.requires_restart ? "inline-flex" : "none";
-        }
-        if (showSavedToast) showToast(t("tsSavedToast"));
+        applySettingsResponse(updated, showSavedToast);
         return true;
       } catch (err) {
         const errStr = String(err);
@@ -3719,18 +4013,28 @@
       }
     });
 
-    // Auto-save toggles immediately
-    ["#ts-skip-junk", "#ts-confirm-single", "#ts-open-on-add", "#ts-auto-pause", "#ts-clean-unselected", "#ts-dht", "#ts-trackers", "#ts-lsd", "#ts-upnp", "#ts-tcp"].forEach(
-      (sel) => {
-        bodyEl.querySelector(sel)?.addEventListener("change", () => {
-          persistCurrentForm(false);
-        });
-      }
-    );
+    // Auto-save toggles immediately without validating unrelated unfinished text/number inputs
+    [
+      ["#ts-skip-junk", "auto_skip_junk_files"],
+      ["#ts-confirm-single", "confirm_single_file_download"],
+      ["#ts-open-on-add", "open_downloads_on_add"],
+      ["#ts-auto-pause", "auto_pause_on_complete"],
+      ["#ts-clean-unselected", "clean_unselected_on_complete"],
+      ["#ts-dht", "enable_dht"],
+      ["#ts-trackers", "enable_trackers"],
+      ["#ts-lsd", "enable_lsd"],
+      ["#ts-upnp", "enable_upnp"],
+      ["#ts-tcp", "enable_tcp"],
+    ].forEach(([sel, key]) => {
+      const el = bodyEl.querySelector(sel);
+      el?.addEventListener("change", () => {
+        persistSettingsPatch({ [key]: el.checked });
+      });
+    });
 
     listenerCb.addEventListener("change", () => {
       syncListenerDeps();
-      persistCurrentForm(false);
+      persistSettingsPatch({ enable_listener: listenerCb.checked });
     });
 
     bodyEl.querySelector("#ts-save-btn").addEventListener("click", () => {
@@ -3777,7 +4081,7 @@
       if (reqId !== detailRequestId || state.currentView !== "detail") return;
       mainEl.innerHTML = `
         <div class="view-container">
-          <button class="btn btn-dark btn-sm" id="detail-err-back">← Back</button>
+          <button class="btn btn-dark btn-sm" id="detail-err-back">${escapeHtml(t("back"))}</button>
           <div class="state-box" style="margin-top: 20px;">
             <h3>Could not load details</h3>
             <p>${escapeHtml(err)}</p>
@@ -3816,7 +4120,7 @@
     const seenPaths = new Set(details.backdrop_path ? [details.backdrop_path] : []);
     const photos = (details.images?.backdrops || [])
       .filter((img) => {
-        if (!img.file_path || seenPaths.has(img.file_path)) return false;
+        if (!img.file_path || seenPaths.has(img.file_path) || !resolveImg(img.file_path, "w780")) return false;
         seenPaths.add(img.file_path);
         return true;
       })
@@ -3829,11 +4133,11 @@
 
     const runtimeText =
       !isEpisodic && details.runtime
-        ? `${details.runtime} min`
+        ? `${details.runtime} ${t("minShort")}`
         : type === "anime" && details.number_of_episodes
-        ? `${details.number_of_episodes} Episode${details.number_of_episodes > 1 ? "s" : ""}`
+        ? `${details.number_of_episodes} ${t("episodeLabel")}`
         : isEpisodic && details.number_of_seasons
-        ? `${details.number_of_seasons} Season${details.number_of_seasons > 1 ? "s" : ""}`
+        ? `${details.number_of_seasons} ${t("seasonLabel")}`
         : "";
 
     const validSeasons = isEpisodic
@@ -3847,15 +4151,15 @@
         : [];
 
     mainEl.innerHTML = `
-      <div class="detail-backdrop" ${backdropUrl ? `style="background-image: url('${backdropUrl}')"` : ""}>
+      <div class="detail-backdrop" ${backdropUrl ? `style="background-image: url('${escapeHtml(backdropUrl)}')"` : ""}>
         <div class="detail-top-bar">
-          <button class="btn btn-dark btn-sm" id="detail-back-btn">← Back</button>
+          <button class="btn btn-dark btn-sm" id="detail-back-btn">${escapeHtml(t("back"))}</button>
         </div>
         <div class="detail-header">
           <div class="detail-poster ${watched ? "is-watched" : ""}" id="detail-poster">
             ${
               posterUrl
-                ? `<img src="${posterUrl}" alt="${escapeHtml(title)}" decoding="async" />`
+                ? `<img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(title)}" decoding="async" />`
                 : `<div class="poster-placeholder">${escapeHtml(title)}</div>`
             }
             ${watched ? `<div class="watched-badge">${WATCHED_EYE_SVG}<span>${escapeHtml(t("watched"))}</span></div>` : ""}
@@ -3869,15 +4173,15 @@
               ${runtimeText ? `<span>${escapeHtml(runtimeText)}</span>` : ""}
               ${(details.genres || []).map((g) => `<span class="fact-pill">${escapeHtml(g.name)}</span>`).join("")}
             </div>
-            <p class="detail-overview">${escapeHtml(details.overview || "No overview available.")}</p>
+            <p class="detail-overview">${escapeHtml(details.overview || t("noOverview"))}</p>
             <div class="detail-actions">
-              <button class="btn btn-primary" id="open-sources-btn">Sources</button>
+              <button class="btn btn-primary" id="open-sources-btn">${escapeHtml(t("sources"))}</button>
               <button class="btn btn-dark ${saved ? "in-list" : ""}" id="detail-list-btn">
                 ${saved ? escapeHtml(t("inMyList")) : escapeHtml(t("addToList"))}
               </button>
               ${
                 trailer
-                  ? `<button class="btn btn-dark" id="scroll-trailer-btn">▶ Trailer</button>`
+                  ? `<button class="btn btn-dark" id="scroll-trailer-btn">▶ ${escapeHtml(t("trailer"))}</button>`
                   : ""
               }
             </div>
@@ -3891,7 +4195,7 @@
             ? `
           <section class="section-block">
             <div class="section-header">
-              <h2 class="section-title">Cast</h2>
+              <h2 class="section-title">${escapeHtml(t("cast"))}</h2>
             </div>
             <div class="cast-row">
               ${cast
@@ -3907,7 +4211,7 @@
                     <div class="cast-card">
                       ${
                         photo
-                          ? `<img class="cast-photo" src="${photo}" alt="${escapeHtml(person.name)}" loading="lazy" decoding="async" />`
+                          ? `<img class="cast-photo" src="${escapeHtml(photo)}" alt="${escapeHtml(person.name)}" loading="lazy" decoding="async" />`
                           : `<div class="cast-photo-fallback">${escapeHtml(initials)}</div>`
                       }
                       <div class="cast-info">
@@ -3931,14 +4235,14 @@
             ? `
           <section class="section-block">
             <div class="section-header">
-              <h2 class="section-title">Photos</h2>
+              <h2 class="section-title">${escapeHtml(t("photos"))}</h2>
             </div>
             <div class="gallery-grid" id="detail-gallery">
               ${photos
                 .map(
                   (img, i) => `
                   <div class="gallery-item" title="View full image">
-                    <img src="${resolveImg(img.file_path, "w780")}" alt="${escapeHtml(title)} still ${i + 1}" loading="lazy" decoding="async" />
+                    <img src="${escapeHtml(resolveImg(img.file_path, "w780"))}" alt="${escapeHtml(title)} still ${i + 1}" loading="lazy" decoding="async" />
                   </div>
                 `
                 )
@@ -3954,7 +4258,7 @@
             ? `
           <section class="section-block" id="detail-trailer-section">
             <div class="section-header">
-              <h2 class="section-title">Trailer</h2>
+              <h2 class="section-title">${escapeHtml(t("trailer"))}</h2>
             </div>
             <div class="trailer-wrap">
               <iframe
@@ -4014,7 +4318,7 @@
       });
     });
 
-    const photoUrls = photos.map((img) => resolveImg(img.file_path, "w1280"));
+    const photoUrls = photos.map((img) => resolveImg(img.file_path, "w1280")).filter(Boolean);
     document.querySelectorAll("#detail-gallery .gallery-item").forEach((el, idx) => {
       el.addEventListener("click", () => {
         openLightbox(photoUrls, idx, title);
@@ -4042,7 +4346,7 @@
       <button class="lightbox-close" id="lb-close" aria-label="Close">${closeIcon}</button>
       <div class="lightbox-stage">
         ${urls.length > 1 ? `<button class="lightbox-nav" id="lb-prev" aria-label="Previous">${prevIcon}</button>` : ""}
-        <img class="lightbox-img" id="lb-img" src="${urls[current]}" alt="${escapeHtml(alt)}" />
+        <img class="lightbox-img" id="lb-img" src="${escapeHtml(urls[current])}" alt="${escapeHtml(alt)}" />
         ${urls.length > 1 ? `<button class="lightbox-nav" id="lb-next" aria-label="Next">${nextIcon}</button>` : ""}
       </div>
       ${urls.length > 1 ? `<div class="lightbox-counter" id="lb-counter">${current + 1} / ${urls.length}</div>` : ""}
@@ -4137,19 +4441,19 @@
               <circle cx="11" cy="11" r="7"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="sources-search-input" class="sources-search-input" placeholder="Filter by release name..." autocomplete="off" />
+            <input type="text" id="sources-search-input" class="sources-search-input" placeholder="${escapeHtml(t("sourcesFilterPlaceholder"))}" autocomplete="off" />
           </div>
           <div id="sources-quality-slot"></div>
           <div id="sources-sort-slot"></div>
           <button type="button" class="filter-chip-btn" id="sources-hide-cam-btn">
             <span class="filter-chip-dot"></span>
-            <span>Hide CAM / TS / SCR</span>
+            <span>${escapeHtml(t("hideCamLabel"))}</span>
           </button>
           ${
             isEpisodic
               ? `<button type="button" class="filter-chip-btn" id="sources-season-packs-btn">
                   <span class="filter-chip-dot"></span>
-                  <span>Season Packs</span>
+                  <span>${escapeHtml(t("seasonPacksLabel"))}</span>
                 </button>`
               : ""
           }
@@ -4159,7 +4463,16 @@
       </div>
     `;
 
-    const close = () => overlay.remove();
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape" && !document.querySelector(".modal-overlay-top")) {
+        close();
+      }
+    };
+    document.addEventListener("keydown", onKey);
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) close();
     });
@@ -4168,6 +4481,7 @@
 
     const container = overlay.querySelector("#sources-container");
     const countEl = overlay.querySelector("#sources-count");
+    let sourcesRequestId = 0;
 
     const isLowQualityCam = (stream) => {
       const hay = `${stream.quality || ""} ${stream.title || ""}`.toLowerCase();
@@ -4264,8 +4578,8 @@
       if (list.length === 0) {
         container.innerHTML = `
           <div class="state-box">
-            <h3>No matching sources</h3>
-            <p>Try adjusting your quality, search, or filter options.</p>
+            <h3>${escapeHtml(t("noMatchingSourcesTitle"))}</h3>
+            <p>${escapeHtml(t("noMatchingSourcesDesc"))}</p>
           </div>
         `;
         return;
@@ -4283,9 +4597,12 @@
     };
 
     const loadModalSources = async (s, ep) => {
+      const reqId = ++sourcesRequestId;
       fetchedStreams = [];
       if (countEl) countEl.textContent = "";
-      const streams = await fetchSources(container, imdbId, torrentMediaType, s, ep);
+      const isCurrent = () => reqId === sourcesRequestId && overlay.isConnected;
+      const streams = await fetchSources(container, imdbId, torrentMediaType, s, ep, isCurrent);
+      if (!isCurrent()) return;
       if (streams) {
         fetchedStreams = streams;
         renderFilteredSources();
@@ -4300,7 +4617,7 @@
     overlay.querySelector("#sources-quality-slot").appendChild(
       createCustomDropdown({
         options: [
-          { label: "All Qualities", value: "all" },
+          { label: t("allQualities"), value: "all" },
           { label: "4K / 2160p", value: "4k" },
           { label: "1080p", value: "1080p" },
           { label: "720p", value: "720p" },
@@ -4355,7 +4672,7 @@
 
       const buildSeasonOpts = () =>
         activeSeasons.map((s) => ({
-          label: `Season ${s.season_number}${s.episode_count ? ` (${s.episode_count} eps)` : ""}`,
+          label: `${t("seasonLabel")} ${s.season_number}${s.episode_count ? ` (${s.episode_count} ${t("epsShort")})` : ""}`,
           value: String(s.season_number),
         }));
 
@@ -4363,7 +4680,7 @@
         const sObj = activeSeasons.find((s) => s.season_number === seasonNum);
         const count = Math.max(1, sObj?.episode_count || 1);
         return Array.from({ length: count }, (_, i) => ({
-          label: `Episode ${i + 1}`,
+          label: `${t("episodeLabel")} ${i + 1}`,
           value: String(i + 1),
         }));
       };
@@ -4764,12 +5081,12 @@
           }
           <div class="source-meta">
             <span class="quality-pill" title="${escapeHtml(stream.quality)}">${escapeHtml(stream.quality)}</span>
-            <span class="source-stat source-size-stat" title="${escapeHtml(sizeLabel)}">${sizeIcon}<span>${escapeHtml(sizeLabel)}</span>${isPack ? `<span class="pack-badge">Pack</span>` : ""}</span>
-            <span class="source-stat seeders-pill">${seedIcon}<span>${stream.seeders} seeders</span></span>
+            <span class="source-stat source-size-stat" title="${escapeHtml(sizeLabel)}">${sizeIcon}<span>${escapeHtml(sizeLabel)}</span>${isPack ? `<span class="pack-badge">${escapeHtml(t("packBadge"))}</span>` : ""}</span>
+            <span class="source-stat seeders-pill">${seedIcon}<span>${stream.seeders} ${escapeHtml(t("seedersLabel"))}</span></span>
             <span class="source-stat source-provider">${providerIcon}<span>${escapeHtml(stream.provider)}</span></span>
           </div>
         </div>
-        <button class="btn btn-primary btn-sm source-dl-btn download-btn">${dlIcon}<span>Download</span></button>
+        <button class="btn btn-primary btn-sm source-dl-btn download-btn">${dlIcon}<span>${escapeHtml(t("dlDownload"))}</span></button>
       `;
 
       row.querySelector(".download-btn").addEventListener("click", () => {
@@ -4789,14 +5106,14 @@
     container.appendChild(listEl);
   }
 
-  async function fetchSources(container, imdbId, mediaType, season, episode) {
+  async function fetchSources(container, imdbId, mediaType, season, episode, isCurrent = () => true) {
     if (!container) return null;
 
     if (!imdbId) {
       container.innerHTML = `
         <div class="state-box">
-          <h3>No IMDb ID available</h3>
-          <p>Torrentio requires an IMDb ID to look up sources for this title.</p>
+          <h3>${escapeHtml(t("noImdbTitle"))}</h3>
+          <p>${escapeHtml(t("noImdbDesc"))}</p>
         </div>
       `;
       return null;
@@ -4816,13 +5133,13 @@
         episode,
       });
 
-      if (!container.isConnected) return null;
+      if (!container.isConnected || !isCurrent()) return null;
 
       if (!streams || streams.length === 0) {
         container.innerHTML = `
           <div class="state-box">
-            <h3>No sources found</h3>
-            <p>Torrentio did not return any streams for this selection.</p>
+            <h3>${escapeHtml(t("noSourcesTitle"))}</h3>
+            <p>${escapeHtml(t("noSourcesDesc"))}</p>
           </div>
         `;
         return [];
@@ -4830,9 +5147,10 @@
 
       return streams;
     } catch (err) {
+      if (!container.isConnected || !isCurrent()) return null;
       container.innerHTML = `
         <div class="state-box">
-          <h3>Could not load sources</h3>
+          <h3>${escapeHtml(t("couldNotLoadSources"))}</h3>
           <p>${escapeHtml(err)}</p>
         </div>
       `;
@@ -4867,6 +5185,19 @@
       btn.addEventListener("click", () => {
         navigateTo(btn.dataset.view);
       });
+    });
+
+    const sidebarEl = document.getElementById("sidebar");
+    const sidebarToggleBtn = document.getElementById("sidebar-toggle-btn");
+    const applySidebarCollapsed = (collapsed) => {
+      sidebarEl?.classList.toggle("collapsed", collapsed);
+      sidebarToggleBtn?.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    };
+    applySidebarCollapsed(Boolean(state.settings.sidebarCollapsed));
+    sidebarToggleBtn?.addEventListener("click", () => {
+      state.settings.sidebarCollapsed = !state.settings.sidebarCollapsed;
+      saveSettings();
+      applySidebarCollapsed(state.settings.sidebarCollapsed);
     });
 
     const brandEl = document.getElementById("brand-logo");
