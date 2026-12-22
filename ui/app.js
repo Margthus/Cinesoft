@@ -2,6 +2,8 @@
   const TMDB_IMG = "https://image.tmdb.org/t/p";
   const MY_LIST_KEY = "cinesoft_my_list_v2";
   const WATCHED_KEY = "cinesoft_watched_v1";
+  const LIBRARY_WATCHED_KEY = "cinesoft_library_watched_v1";
+  const LIBRARY_ORDER_KEY = "cinesoft_library_order_v1";
   const SETTINGS_KEY = "cinesoft_settings_v2";
   const ZOMBIE_KEYWORD_ID = 12377;
   const MAX_DISCOVER_PAGES = 20;
@@ -18,13 +20,14 @@
     language: "en",
     defaultPage: "home",
     notifications: true,
+    closeToTray: true,
     sidebarCollapsed: false,
   };
 
   const I18N = {
     en: {
       discover: "DISCOVER",
-      library: "LIBRARY",
+      library: "Library",
       home: "Home",
       search: "Search",
       movies: "Movies",
@@ -59,6 +62,12 @@
       defaultPageDesc: "Select which page opens when Cinesoft launches.",
       notificationsTitle: "Enable Notifications",
       notificationsDesc: "Show toast notifications when adding or removing items.",
+      closeToTrayTitle: "Close to System Tray",
+      closeToTrayDesc: "Keep Cinesoft running in the system tray when closing the window.",
+      trayDownloadsContinue: "Downloads continue in the background",
+      quitConfirmTitle: "Quit Cinesoft?",
+      quitConfirmDesc: "Active downloads are in progress. Quit anyway?",
+      quitConfirmBtn: "Quit",
       searchEmptyTitle: "Find something to watch",
       searchEmptyDesc: "Type a movie, TV show, or anime title above to search.",
       searchNoMatchesTitle: "No matches found",
@@ -204,10 +213,18 @@
       tsResetTitle: "Reset Torrent Settings",
       tsResetConfirm: "Restore all torrent settings to defaults? Active downloads and files on disk will not be deleted.",
       tsResetToast: "Torrent settings reset to defaults",
+      libEmptyTitle: "Your library is empty",
+      libEmptyDesc: "Completed downloads on disk will automatically appear here.",
+      libWatchedCount: "{w} / {t} watched",
+      libOpenFile: "Open",
+      libEpShort: "Ep",
+      libEpisodesCount: "{n} episodes",
+      libMovieFile: "Video File",
+      libMarkWatched: "Watched",
     },
     tr: {
       discover: "KEŞFET",
-      library: "KÜTÜPHANE",
+      library: "Kütüphane",
       home: "Ana Sayfa",
       search: "Ara",
       movies: "Filmler",
@@ -242,6 +259,12 @@
       defaultPageDesc: "Cinesoft açıldığında hangi sayfanın gösterileceğini seçin.",
       notificationsTitle: "Bildirimleri Aç",
       notificationsDesc: "Listeye ekleme/çıkarma yapıldığında bildirim göster.",
+      closeToTrayTitle: "Sistem Tepsisine Küçült",
+      closeToTrayDesc: "Pencere kapatıldığında Cinesoft'u sistem tepsisinde çalışır durumda tut.",
+      trayDownloadsContinue: "İndirmeler arka planda devam ediyor",
+      quitConfirmTitle: "Cinesoft kapatılsın mı?",
+      quitConfirmDesc: "Aktif indirmeler devam ediyor. Yine de çıkılsın mı?",
+      quitConfirmBtn: "Çık",
       searchEmptyTitle: "İzleyecek bir şeyler bul",
       searchEmptyDesc: "Aramak için yukarıya bir film, dizi veya anime adı yaz.",
       searchNoMatchesTitle: "Sonuç bulunamadı",
@@ -387,10 +410,18 @@
       tsResetTitle: "Torrent Ayarlarını Sıfırla",
       tsResetConfirm: "Tüm torrent ayarları varsayılana döndürülsün mü? Aktif indirmeler ve diskteki dosyalar silinmez.",
       tsResetToast: "Torrent ayarları varsayılana sıfırlandı",
+      libEmptyTitle: "Kütüphanen boş",
+      libEmptyDesc: "Diske inen ve tamamlanan indirmeler burada otomatik olarak görünür.",
+      libWatchedCount: "{w} / {t} izlendi",
+      libOpenFile: "Aç",
+      libEpShort: "Bölüm",
+      libEpisodesCount: "{n} bölüm",
+      libMovieFile: "Video Dosyası",
+      libMarkWatched: "İzlendi",
     },
     es: {
       discover: "DESCUBRIR",
-      library: "BIBLIOTECA",
+      library: "Biblioteca",
       home: "Inicio",
       search: "Buscar",
       movies: "Películas",
@@ -425,6 +456,12 @@
       defaultPageDesc: "Selecciona qué página se abre al iniciar Cinesoft.",
       notificationsTitle: "Activar Notificaciones",
       notificationsDesc: "Mostrar avisos al añadir o quitar elementos.",
+      closeToTrayTitle: "Cerrar en la Bandeja del Sistema",
+      closeToTrayDesc: "Mantener Cinesoft ejecutándose en la bandeja del sistema al cerrar la ventana.",
+      trayDownloadsContinue: "Las descargas continúan en segundo plano",
+      quitConfirmTitle: "¿Salir de Cinesoft?",
+      quitConfirmDesc: "Hay descargas activas en curso. ¿Salir de todos modos?",
+      quitConfirmBtn: "Salir",
       searchEmptyTitle: "Encuentra algo para ver",
       searchEmptyDesc: "Escribe arriba el título de una película, serie o anime para buscar.",
       searchNoMatchesTitle: "Sin resultados",
@@ -570,10 +607,18 @@
       tsResetTitle: "Restablecer Ajustes de Torrent",
       tsResetConfirm: "¿Restaurar todos los ajustes de torrent? No se borrarán descargas ni archivos.",
       tsResetToast: "Ajustes de torrent restablecidos",
+      libEmptyTitle: "Tu biblioteca está vacía",
+      libEmptyDesc: "Las descargas completadas en el disco aparecerán aquí automáticamente.",
+      libWatchedCount: "{w} / {t} vistos",
+      libOpenFile: "Abrir",
+      libEpShort: "Ep",
+      libEpisodesCount: "{n} episodios",
+      libMovieFile: "Archivo de vídeo",
+      libMarkWatched: "Visto",
     },
     de: {
       discover: "ENTDECKEN",
-      library: "BIBLIOTHEK",
+      library: "Bibliothek",
       home: "Startseite",
       search: "Suche",
       movies: "Filme",
@@ -608,6 +653,12 @@
       defaultPageDesc: "Wähle aus, welche Seite beim Start geöffnet wird.",
       notificationsTitle: "Benachrichtigungen Aktivieren",
       notificationsDesc: "Hinweise beim Hinzufügen oder Entfernen anzeigen.",
+      closeToTrayTitle: "In den Systemtray minimieren",
+      closeToTrayDesc: "Cinesoft beim Schließen des Fensters im Systemtray weiterlaufen lassen.",
+      trayDownloadsContinue: "Downloads laufen im Hintergrund weiter",
+      quitConfirmTitle: "Cinesoft beenden?",
+      quitConfirmDesc: "Aktive Downloads laufen noch. Trotzdem beenden?",
+      quitConfirmBtn: "Beenden",
       searchEmptyTitle: "Finde etwas zum Anschauen",
       searchEmptyDesc: "Gib oben einen Film-, Serien- oder Anime-Titel ein.",
       searchNoMatchesTitle: "Keine Treffer",
@@ -753,10 +804,18 @@
       tsResetTitle: "Torrent-Einstellungen zurücksetzen",
       tsResetConfirm: "Alle Torrent-Einstellungen auf Standard zurücksetzen? Aktive Downloads und Dateien bleiben erhalten.",
       tsResetToast: "Torrent-Einstellungen zurückgesetzt",
+      libEmptyTitle: "Deine Bibliothek ist leer",
+      libEmptyDesc: "Abgeschlossene Downloads auf der Festplatte erscheinen hier automatisch.",
+      libWatchedCount: "{w} / {t} gesehen",
+      libOpenFile: "Öffnen",
+      libEpShort: "Folge",
+      libEpisodesCount: "{n} Folgen",
+      libMovieFile: "Videodatei",
+      libMarkWatched: "Gesehen",
     },
     fr: {
       discover: "DÉCOUVRIR",
-      library: "BIBLIOTHÈQUE",
+      library: "Bibliothèque",
       home: "Accueil",
       search: "Recherche",
       movies: "Films",
@@ -791,6 +850,12 @@
       defaultPageDesc: "Choisissez la page ouverte au lancement de Cinesoft.",
       notificationsTitle: "Activer les Notifications",
       notificationsDesc: "Afficher les notifications lors de l'ajout ou du retrait.",
+      closeToTrayTitle: "Réduire dans la Zone de Notification",
+      closeToTrayDesc: "Garder Cinesoft actif dans la zone de notification à la fermeture de la fenêtre.",
+      trayDownloadsContinue: "Les téléchargements continuent en arrière-plan",
+      quitConfirmTitle: "Quitter Cinesoft ?",
+      quitConfirmDesc: "Des téléchargements sont en cours. Quitter quand même ?",
+      quitConfirmBtn: "Quitter",
       searchEmptyTitle: "Trouvez quelque chose à regarder",
       searchEmptyDesc: "Saisissez un titre de film, série ou anime ci-dessus.",
       searchNoMatchesTitle: "Aucun résultat",
@@ -936,6 +1001,14 @@
       tsResetTitle: "Réinitialiser les paramètres Torrent",
       tsResetConfirm: "Rétablir tous les paramètres torrent par défaut ? Les téléchargements et fichiers ne seront pas supprimés.",
       tsResetToast: "Paramètres torrent réinitialisés",
+      libEmptyTitle: "Votre bibliothèque est vide",
+      libEmptyDesc: "Les téléchargements terminés sur le disque apparaîtront ici automatiquement.",
+      libWatchedCount: "{w} / {t} vus",
+      libOpenFile: "Ouvrir",
+      libEpShort: "Ép",
+      libEpisodesCount: "{n} épisodes",
+      libMovieFile: "Fichier vidéo",
+      libMarkWatched: "Vu",
     },
   };
 
@@ -1010,11 +1083,11 @@
   function applySidebarLanguage() {
     const map = {
       home: t("home"),
-      search: t("search"),
       movies: t("movies"),
       tv: t("tv"),
       anime: t("anime"),
       mylist: t("mylist"),
+      library: t("library"),
       downloads: t("downloads"),
       settings: t("settings"),
     };
@@ -1097,8 +1170,10 @@
     searchTotalPages: 1,
     searchIsLoading: false,
     searchLang: null,
+    searchOriginView: "home",
     myList: loadMyList(),
     watched: loadWatched(),
+    libraryWatched: loadLibraryWatched(),
     settings: loadSettings(),
     detail: null,
   };
@@ -1106,6 +1181,9 @@
   const mainEl = document.getElementById("main-content");
   const toastEl = document.getElementById("toast");
   const myListCountEl = document.getElementById("mylist-count");
+  const downloadsNavBtnEl = document.getElementById("nav-downloads-btn");
+  const downloadsNavBadgeEl = document.getElementById("downloads-nav-badge");
+  const downloadsNavProgressEl = document.getElementById("downloads-nav-progress");
   let toastTimer = null;
   let searchDebounce = null;
   let heroSlideTimer = null;
@@ -1113,6 +1191,7 @@
   let searchRequestId = 0;
   let detailRequestId = 0;
   let downloadsPollTimer = null;
+  let sidebarDownloadsTimer = null;
   let downloadsRefreshInFlight = false;
   let downloadsDirCache = "";
   let torrentSettingsCache = null;
@@ -1158,6 +1237,65 @@
     if (downloadsPollTimer) {
       clearTimeout(downloadsPollTimer);
       downloadsPollTimer = null;
+    }
+  }
+
+  function updateDownloadsNavBadge(items) {
+    if (!downloadsNavBadgeEl) return;
+    const list = Array.isArray(items) ? items : [];
+    const active = list.filter(
+      (it) => it.state === "downloading" || it.state === "initializing"
+    );
+
+    if (active.length === 0) {
+      downloadsNavBadgeEl.hidden = true;
+      downloadsNavBadgeEl.innerHTML = "";
+      if (downloadsNavProgressEl) {
+        downloadsNavProgressEl.classList.remove("is-active");
+        downloadsNavProgressEl.style.width = "0%";
+      }
+      if (downloadsNavBtnEl) {
+        downloadsNavBtnEl.title = t("downloads");
+      }
+      return;
+    }
+
+    const current = active.find((it) => it.state === "downloading") || active[0];
+    const pct =
+      current.total_bytes > 0
+        ? Math.min(100, Math.round((current.progress_bytes / current.total_bytes) * 100))
+        : 0;
+
+    downloadsNavBadgeEl.hidden = false;
+    downloadsNavBadgeEl.innerHTML = `<span class="nav-dl-count">${active.length}</span><span class="nav-dl-sep">·</span><span class="nav-dl-pct">${pct}%</span>`;
+
+    if (downloadsNavProgressEl) {
+      downloadsNavProgressEl.classList.add("is-active");
+      downloadsNavProgressEl.style.width = `${pct}%`;
+    }
+    if (downloadsNavBtnEl) {
+      downloadsNavBtnEl.title = `${t("downloads")} (${active.length} · ${pct}%)`;
+    }
+  }
+
+  async function syncSidebarDownloadsBadge() {
+    if (sidebarDownloadsTimer) {
+      clearTimeout(sidebarDownloadsTimer);
+      sidebarDownloadsTimer = null;
+    }
+    if (state.currentView === "downloads") return;
+    try {
+      const items = await invoke("torrent_list");
+      lastDownloadsItems = items || [];
+      updateDownloadsNavBadge(lastDownloadsItems);
+      const hasActive = lastDownloadsItems.some(
+        (it) => it.state === "downloading" || it.state === "initializing" || it.state === "queued"
+      );
+      if (hasActive && state.currentView !== "downloads") {
+        sidebarDownloadsTimer = setTimeout(syncSidebarDownloadsBadge, 2000);
+      }
+    } catch {
+      // Ignore transient startup errors
     }
   }
 
@@ -1300,6 +1438,66 @@
       showToast(t("markedWatchedToast").replace("{title}", getTitle(item)));
       return true;
     }
+  }
+
+  // --- LocalStorage Library Watched (per downloaded file) ---
+  function loadLibraryWatched() {
+    try {
+      const raw = localStorage.getItem(LIBRARY_WATCHED_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveLibraryWatched() {
+    try {
+      localStorage.setItem(LIBRARY_WATCHED_KEY, JSON.stringify(Array.from(state.libraryWatched)));
+    } catch {}
+  }
+
+  function libraryFileKey(filePath) {
+    return String(filePath || "").trim().toLowerCase();
+  }
+
+  function isLibraryFileWatched(filePath) {
+    return state.libraryWatched.has(libraryFileKey(filePath));
+  }
+
+  function setLibraryFileWatched(filePath, watched) {
+    const key = libraryFileKey(filePath);
+    if (!key) return;
+    if (watched) state.libraryWatched.add(key);
+    else state.libraryWatched.delete(key);
+    saveLibraryWatched();
+  }
+
+  function getLibraryWatchedStats(item) {
+    const files = Array.isArray(item.files) ? item.files : [];
+    let watched = 0;
+    for (const f of files) {
+      if (isLibraryFileWatched(f.path)) watched += 1;
+    }
+    return { watched, total: files.length };
+  }
+
+  function formatEpisodeBadge(file) {
+    if (typeof file.season === "number" && typeof file.episode === "number") {
+      return `S${String(file.season).padStart(2, "0")}E${String(file.episode).padStart(2, "0")}`;
+    }
+    if (typeof file.episode === "number") {
+      return `${t("libEpShort")} ${String(file.episode).padStart(2, "0")}`;
+    }
+    return "";
+  }
+
+  function cleanLibraryFileName(fileName) {
+    let s = String(fileName || "").replace(/\.[^.]+$/, "");
+    s = s.replace(/^\s*(?:\[[^\]]*\]\s*)+/, "");
+    s = s.replace(/(?:\s*\[[^\]]*\]|\s*\([^)]*\))+\s*$/, "");
+    s = s.replace(/[._]+/g, " ").replace(/\s{2,}/g, " ").trim();
+    return s || fileName;
   }
 
   // --- Helpers ---
@@ -1653,12 +1851,25 @@
     stopDiscoverObserver();
     stopDownloadsPolling();
     closeCardActionMenu();
-    if (view !== "detail") {
+    if (view !== "detail" && view !== "search") {
       state.previousView = view;
     }
     state.currentView = view;
-    setActiveNav(view === "detail" ? state.previousView : view);
+    setActiveNav(
+      view === "detail"
+        ? state.previousView
+        : view === "search"
+        ? state.searchOriginView || "home"
+        : view
+    );
     mainEl.scrollTop = 0;
+
+    if (view !== "downloads") {
+      syncSidebarDownloadsBadge();
+    } else if (sidebarDownloadsTimer) {
+      clearTimeout(sidebarDownloadsTimer);
+      sidebarDownloadsTimer = null;
+    }
 
     switch (view) {
       case "home":
@@ -1678,6 +1889,9 @@
         break;
       case "mylist":
         renderMyListView();
+        break;
+      case "library":
+        renderLibraryView();
         break;
       case "downloads":
         renderDownloadsView();
@@ -1722,6 +1936,35 @@
     mainEl.innerHTML = "";
     stopHeroSlideshow();
 
+    const homeTopBar = document.createElement("div");
+    homeTopBar.className = "home-search-bar";
+    homeTopBar.innerHTML = `
+      <div class="search-bar-wrap discover-search-wrap home-search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          id="home-search-input"
+          class="search-input"
+          placeholder="${escapeHtml(t("searchPlaceholder"))}"
+          autocomplete="off"
+        />
+      </div>
+    `;
+    const homeSearchInput = homeTopBar.querySelector("#home-search-input");
+    homeSearchInput?.addEventListener("input", () => {
+      if (homeSearchInput.value.trim()) {
+        launchGlobalSearch(homeSearchInput.value);
+      }
+    });
+    homeSearchInput?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && homeSearchInput.value.trim()) {
+        launchGlobalSearch(homeSearchInput.value);
+      }
+    });
+
     if (slides.length > 0) {
       let currentIdx = 0;
 
@@ -1745,6 +1988,7 @@
             : ""
         }
       `;
+      heroEl.appendChild(homeTopBar);
 
       const bgEl = heroEl.querySelector("#hero-bg");
       const contentEl = heroEl.querySelector("#hero-content");
@@ -1833,6 +2077,8 @@
       startTimer();
 
       mainEl.appendChild(heroEl);
+    } else {
+      mainEl.appendChild(homeTopBar);
     }
 
     const sectionsWrap = document.createElement("div");
@@ -1869,14 +2115,43 @@
     return { genreId: null, keywordId: null };
   }
 
+  function launchGlobalSearch(query) {
+    clearTimeout(searchDebounce);
+    if (state.currentView !== "search" && state.currentView !== "detail") {
+      state.searchOriginView = state.currentView;
+    }
+    state.searchQuery = query;
+    state.searchResults = [];
+    state.searchPage = 1;
+    state.searchTotalPages = 1;
+    state.searchIsLoading = false;
+    state.searchLang = null;
+    navigateTo("search");
+  }
+
   async function renderDiscoverView(bucketKey, heading, apiType, genres) {
     const bucket = state.discover[bucketKey];
     stopDiscoverObserver();
 
     mainEl.innerHTML = `
       <div class="view-container">
-        <div class="view-header">
+        <div class="view-header discover-view-header">
           <h1 class="view-title">${escapeHtml(heading)}</h1>
+        </div>
+        <div class="discover-toolbar">
+          <div class="search-bar-wrap discover-search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="discover-search-input"
+              class="search-input"
+              placeholder="${escapeHtml(t("searchPlaceholder"))}"
+              autocomplete="off"
+            />
+          </div>
           <div class="filter-controls" id="discover-controls"></div>
         </div>
         <div id="discover-grid-area"></div>
@@ -1885,6 +2160,19 @@
     `;
 
     const controlsEl = document.getElementById("discover-controls");
+    const searchInputEl = document.getElementById("discover-search-input");
+
+    searchInputEl?.addEventListener("input", () => {
+      if (searchInputEl.value.trim()) {
+        launchGlobalSearch(searchInputEl.value);
+      }
+    });
+
+    searchInputEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && searchInputEl.value.trim()) {
+        launchGlobalSearch(searchInputEl.value);
+      }
+    });
 
     const filterLabel = document.createElement("span");
     filterLabel.className = "filter-label";
@@ -1940,6 +2228,126 @@
     } else {
       await loadDiscoverPage(bucketKey, apiType, false);
     }
+  }
+
+  async function executeDiscoverSearch(bucketKey, query, append = false) {
+    const trimmed = query.trim();
+    const gridArea = document.getElementById("discover-grid-area");
+    const loadMoreArea = document.getElementById("discover-load-more");
+    if (!gridArea || !trimmed) return;
+
+    if (append && state.searchIsLoading) return;
+    stopDiscoverObserver();
+
+    const nextPage = append ? state.searchPage + 1 : 1;
+    const reqId = ++searchRequestId;
+    const language = getTmdbLanguage();
+    state.searchIsLoading = true;
+
+    if (!append) {
+      state.searchPage = 1;
+      state.searchTotalPages = 1;
+      gridArea.innerHTML = spinnerHtml(t("searchingFor").replace("{q}", trimmed));
+      if (loadMoreArea) loadMoreArea.innerHTML = "";
+    } else if (loadMoreArea) {
+      loadMoreArea.innerHTML = spinnerHtml(t("loadMore") + "...");
+    }
+
+    try {
+      const res = await invoke("search_media", { query: trimmed, page: nextPage, language });
+      if (
+        reqId !== searchRequestId ||
+        state.currentView !== bucketKey ||
+        state.searchQuery.trim() !== trimmed ||
+        getTmdbLanguage() !== language
+      ) {
+        return;
+      }
+      state.searchIsLoading = false;
+      state.searchPage = nextPage;
+      state.searchTotalPages = Math.min(res.total_pages || 1, MAX_DISCOVER_PAGES);
+      state.searchLang = language;
+
+      let addedItems = [];
+      if (append) {
+        const existingKeys = new Set(state.searchResults.map((x) => mediaKey(x)));
+        (res.results || []).forEach((item) => {
+          const k = mediaKey(item);
+          if (!existingKeys.has(k)) {
+            existingKeys.add(k);
+            state.searchResults.push(item);
+            addedItems.push(item);
+          }
+        });
+      } else {
+        state.searchResults = res.results || [];
+        addedItems = state.searchResults;
+      }
+
+      paintDiscoverSearchResults(bucketKey, append, addedItems);
+    } catch (err) {
+      if (reqId !== searchRequestId || state.currentView !== bucketKey) return;
+      state.searchIsLoading = false;
+      if (append) {
+        paintDiscoverSearchLoadMore(bucketKey);
+        showToast(String(err));
+      } else {
+        gridArea.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(t("searchFailedTitle"))}</h3>
+            <p>${escapeHtml(err)}</p>
+          </div>
+        `;
+      }
+    }
+  }
+
+  function paintDiscoverSearchLoadMore(bucketKey) {
+    const loadMoreArea = document.getElementById("discover-load-more");
+    if (!loadMoreArea) return;
+    loadMoreArea.innerHTML = "";
+    if (state.searchPage < state.searchTotalPages && state.searchResults.length > 0) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-dark btn-sm";
+      btn.textContent = t("loadMore");
+      btn.addEventListener("click", () => {
+        executeDiscoverSearch(bucketKey, state.searchQuery, true);
+      });
+      loadMoreArea.appendChild(btn);
+    }
+  }
+
+  function paintDiscoverSearchResults(bucketKey, append = false, addedItems = []) {
+    const gridArea = document.getElementById("discover-grid-area");
+    const loadMoreArea = document.getElementById("discover-load-more");
+    if (!gridArea) return;
+
+    if (state.searchResults.length === 0) {
+      if (loadMoreArea) loadMoreArea.innerHTML = "";
+      gridArea.innerHTML = `
+        <div class="state-box">
+          <h3>${escapeHtml(t("searchNoMatchesTitle"))}</h3>
+          <p>${escapeHtml(t("searchNoMatchesDesc").replace("{q}", state.searchQuery.trim()))}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const existingGrid = append ? gridArea.querySelector(".media-grid") : null;
+    if (existingGrid) {
+      const frag = document.createDocumentFragment();
+      addedItems.forEach((item) => frag.appendChild(createMediaCard(item)));
+      existingGrid.appendChild(frag);
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "media-grid";
+      state.searchResults.forEach((item) => grid.appendChild(createMediaCard(item)));
+      gridArea.innerHTML = "";
+      gridArea.appendChild(grid);
+    }
+
+    paintDiscoverSearchLoadMore(bucketKey);
   }
 
   async function loadDiscoverPage(bucketKey, apiType, append) {
@@ -2101,8 +2509,11 @@
   function renderSearchView() {
     mainEl.innerHTML = `
       <div class="view-container">
-        <div class="view-header">
-          <h1 class="view-title">${escapeHtml(t("search"))}</h1>
+        <div class="view-header search-view-header">
+          <div class="search-header-left">
+            <button type="button" class="btn btn-dark btn-sm" id="search-back-btn">${escapeHtml(t("back"))}</button>
+            <h1 class="view-title">${escapeHtml(t("search"))}</h1>
+          </div>
         </div>
         <div class="search-bar-wrap">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2117,17 +2528,32 @@
             value="${escapeHtml(state.searchQuery)}"
             autocomplete="off"
           />
+          <button
+            type="button"
+            id="search-clear-btn"
+            class="discover-search-clear"
+            aria-label="Clear search"
+            ${state.searchQuery.trim() ? "" : "hidden"}
+          >×</button>
         </div>
         <div id="search-results-area"></div>
         <div class="load-more-wrap" id="search-load-more"></div>
       </div>
     `;
 
+    document.getElementById("search-back-btn")?.addEventListener("click", () => {
+      navigateTo(state.searchOriginView || "home");
+    });
+
     const inputEl = document.getElementById("search-input");
+    const clearBtn = document.getElementById("search-clear-btn");
     inputEl.focus();
+    const len = inputEl.value.length;
+    inputEl.setSelectionRange(len, len);
 
     inputEl.addEventListener("input", () => {
       state.searchQuery = inputEl.value;
+      if (clearBtn) clearBtn.hidden = !state.searchQuery.trim();
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => executeSearch(state.searchQuery, false), 320);
     });
@@ -2137,6 +2563,15 @@
         clearTimeout(searchDebounce);
         executeSearch(inputEl.value, false);
       }
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      clearTimeout(searchDebounce);
+      state.searchQuery = "";
+      inputEl.value = "";
+      clearBtn.hidden = true;
+      executeSearch("", false);
+      inputEl.focus();
     });
 
     if (state.searchQuery.trim()) {
@@ -2325,6 +2760,697 @@
     });
   }
 
+  // --- Library View ---
+  let isLibraryReordering = false;
+  let suppressLibraryClickUntil = 0;
+
+  function loadLibraryOrder() {
+    try {
+      const raw = localStorage.getItem(LIBRARY_ORDER_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLibraryOrder(orderedIds) {
+    try {
+      localStorage.setItem(LIBRARY_ORDER_KEY, JSON.stringify(orderedIds));
+    } catch {}
+  }
+
+  function sortLibraryItemsBySavedOrder(items) {
+    const saved = loadLibraryOrder();
+    if (!saved.length) return items;
+    const rank = new Map(saved.map((id, idx) => [id, idx]));
+    const inOrder = [];
+    const unsaved = [];
+    items.forEach((it) => {
+      if (rank.has(it.id)) inOrder.push(it);
+      else unsaved.push(it);
+    });
+    inOrder.sort((a, b) => rank.get(a.id) - rank.get(b.id));
+    return [...unsaved, ...inOrder];
+  }
+
+  function startLibraryCardDragReorder(e, card) {
+    if (e.button !== 0 || isLibraryReordering) return;
+    if (e.target.closest(".lib-card-corner-btn")) return;
+
+    const gridEl = card.parentElement;
+    if (!gridEl) return;
+    const initialCards = Array.from(gridEl.querySelectorAll(":scope > .library-card[data-lib-id]"));
+    if (initialCards.length < 2) return;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startScrollTop = mainEl.scrollTop;
+    const fromIdx = initialCards.indexOf(card);
+    if (fromIdx < 0) return;
+
+    let activated = false;
+    let targetIdx = fromIdx;
+    let lastClientX = startX;
+    let lastClientY = startY;
+    let autoScrollRaf = null;
+    let slotRects = [];
+
+    const activateDrag = () => {
+      activated = true;
+      isLibraryReordering = true;
+
+      const scrollNow = mainEl.scrollTop;
+      slotRects = initialCards.map((c) => {
+        const r = c.getBoundingClientRect();
+        return {
+          left: r.left,
+          top: r.top + scrollNow,
+          width: r.width,
+          height: r.height,
+        };
+      });
+
+      gridEl.classList.add("lib-grid-dragging");
+      card.classList.add("lib-card-dragging");
+      card.style.transition = "none";
+      document.body.classList.add("dl-reordering-active");
+
+      const shiftTransition = prefersReducedMotion()
+        ? "none"
+        : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
+      initialCards.forEach((c, i) => {
+        if (i !== fromIdx) {
+          c.classList.add("lib-card-shifting");
+          c.style.transition = shiftTransition;
+          c.style.transform = "translate3d(0, 0, 0)";
+        }
+      });
+    };
+
+    const updateDragFrame = (clientX, clientY) => {
+      if (!activated) return;
+      const scrollDelta = mainEl.scrollTop - startScrollTop;
+      const dx = clientX - startX;
+      const dy = clientY - startY + scrollDelta;
+
+      card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.035)`;
+
+      const dragCx = slotRects[fromIdx].left + dx + slotRects[fromIdx].width / 2;
+      const dragCy = slotRects[fromIdx].top + dy + slotRects[fromIdx].height / 2;
+
+      // Pick the grid slot whose center is closest to the dragged card's center
+      let bestIdx = targetIdx;
+      let bestDistSq = Infinity;
+      for (let i = 0; i < slotRects.length; i++) {
+        const sr = slotRects[i];
+        const cx = sr.left + sr.width / 2;
+        const cy = sr.top + sr.height / 2;
+        const distSq = (dragCx - cx) ** 2 + (dragCy - cy) ** 2;
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestIdx = i;
+        }
+      }
+      targetIdx = bestIdx;
+
+      for (let i = 0; i < initialCards.length; i++) {
+        if (i === fromIdx) continue;
+        let destSlot = i;
+        if (fromIdx < targetIdx && i > fromIdx && i <= targetIdx) {
+          destSlot = i - 1;
+        } else if (fromIdx > targetIdx && i >= targetIdx && i < fromIdx) {
+          destSlot = i + 1;
+        }
+        const shiftX = slotRects[destSlot].left - slotRects[i].left;
+        const shiftY = slotRects[destSlot].top - slotRects[i].top;
+        initialCards[i].style.transform =
+          shiftX === 0 && shiftY === 0
+            ? "translate3d(0, 0, 0)"
+            : `translate3d(${shiftX}px, ${shiftY}px, 0)`;
+      }
+    };
+
+    const stopAutoScroll = () => {
+      if (autoScrollRaf != null) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    };
+
+    const tickAutoScroll = () => {
+      if (!activated) {
+        autoScrollRaf = null;
+        return;
+      }
+      const box = mainEl.getBoundingClientRect();
+      const edge = 60;
+      let speed = 0;
+      if (lastClientY < box.top + edge) {
+        speed = -Math.ceil(((box.top + edge - lastClientY) / edge) * 11);
+      } else if (lastClientY > box.bottom - edge) {
+        speed = Math.ceil(((lastClientY - (box.bottom - edge)) / edge) * 11);
+      }
+
+      if (speed !== 0) {
+        const before = mainEl.scrollTop;
+        mainEl.scrollTop = before + speed;
+        if (mainEl.scrollTop !== before) {
+          updateDragFrame(lastClientX, lastClientY);
+        }
+        autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+      } else {
+        autoScrollRaf = null;
+      }
+    };
+
+    const detachListeners = () => {
+      stopAutoScroll();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onCancel);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+
+    const clearAllDragStyles = () => {
+      gridEl.classList.remove("lib-grid-dragging");
+      document.body.classList.remove("dl-reordering-active");
+      initialCards.forEach((c) => {
+        c.classList.remove("lib-card-dragging", "lib-card-shifting");
+        c.style.transition = "none";
+        c.style.transform = "";
+      });
+      void gridEl.offsetHeight;
+      initialCards.forEach((c) => {
+        c.style.transition = "";
+      });
+    };
+
+    const onMove = (ev) => {
+      lastClientX = ev.clientX;
+      lastClientY = ev.clientY;
+      if (!activated) {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+        activateDrag();
+      }
+      ev.preventDefault();
+      updateDragFrame(ev.clientX, ev.clientY);
+      if (autoScrollRaf == null) {
+        autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+      }
+    };
+
+    const onUp = async () => {
+      detachListeners();
+      if (!activated) return;
+
+      suppressLibraryClickUntil = Date.now() + 260;
+
+      const finalDx = slotRects[targetIdx].left - slotRects[fromIdx].left;
+      const finalDy = slotRects[targetIdx].top - slotRects[fromIdx].top;
+
+      if (!prefersReducedMotion()) {
+        card.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+        card.style.transform = `translate3d(${finalDx}px, ${finalDy}px, 0) scale(1)`;
+        await waitForTransitionEnd(card, 220);
+      }
+
+      initialCards.forEach((c) => {
+        c.style.transition = "none";
+      });
+
+      if (targetIdx !== fromIdx) {
+        if (targetIdx > fromIdx) {
+          gridEl.insertBefore(card, initialCards[targetIdx].nextSibling);
+        } else {
+          gridEl.insertBefore(card, initialCards[targetIdx]);
+        }
+        const orderedIds = Array.from(
+          gridEl.querySelectorAll(":scope > .library-card[data-lib-id]")
+        ).map((c) => c.dataset.libId);
+        saveLibraryOrder(orderedIds);
+      }
+
+      clearAllDragStyles();
+      isLibraryReordering = false;
+    };
+
+    const onCancel = async () => {
+      detachListeners();
+      if (!activated) return;
+
+      suppressLibraryClickUntil = Date.now() + 200;
+
+      if (!prefersReducedMotion()) {
+        const settle = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+        initialCards.forEach((c) => {
+          c.style.transition = settle;
+          c.style.transform = "translate3d(0, 0, 0)";
+        });
+        await waitForTransitionEnd(card, 200);
+      }
+
+      clearAllDragStyles();
+      isLibraryReordering = false;
+    };
+
+    const onKeyDown = (ev) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        onCancel();
+      }
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onCancel);
+    document.addEventListener("keydown", onKeyDown);
+  }
+
+  function updateLibraryCardBadge(card, item) {
+    const isEpisodic = item.media_type === "tv" || item.media_type === "anime" || (item.files?.length || 0) > 1;
+    const { watched, total } = getLibraryWatchedStats(item);
+    const posterWrap = card.querySelector(".poster-wrap");
+    if (!posterWrap) return;
+
+    const allWatched = total > 0 && watched === total;
+    const eyeBtn = posterWrap.querySelector(".lib-card-eye-btn");
+    if (eyeBtn) {
+      eyeBtn.classList.toggle("is-watched", allWatched);
+      eyeBtn.setAttribute("aria-pressed", allWatched ? "true" : "false");
+    }
+
+    if (isEpisodic) {
+      card.classList.toggle("is-watched", allWatched);
+      let counterEl = posterWrap.querySelector(".lib-progress-badge");
+      if (!counterEl) {
+        counterEl = document.createElement("div");
+        counterEl.className = "lib-progress-badge";
+        posterWrap.appendChild(counterEl);
+      }
+      counterEl.classList.toggle("all-watched", allWatched);
+      counterEl.textContent = t("libWatchedCount")
+        .replace("{w}", String(watched))
+        .replace("{t}", String(total));
+    } else {
+      const movieWatched = total > 0 && watched > 0;
+      syncCardWatchedState(card, movieWatched);
+    }
+  }
+
+  function createLibraryCard(item) {
+    const card = document.createElement("div");
+    card.className = "media-card library-card";
+    card.dataset.libId = item.id;
+
+    const files = Array.isArray(item.files) ? item.files : [];
+    const isEpisodic = item.media_type === "tv" || item.media_type === "anime" || files.length > 1;
+    const posterUrl = sanitizeImageUrl(item.poster_url) || null;
+    const subLabel = isEpisodic
+      ? t("libEpisodesCount").replace("{n}", String(files.length))
+      : formatBytes(item.total_size);
+
+    card.innerHTML = `
+      <div class="poster-wrap">
+        ${
+          posterUrl
+            ? `<img class="poster-img" src="${escapeHtml(posterUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" draggable="false" />`
+            : `<div class="poster-placeholder">${escapeHtml(item.title)}</div>`
+        }
+        <div class="lib-card-overlay">
+          <button
+            type="button"
+            class="lib-card-corner-btn lib-card-folder-btn"
+            title="${escapeHtml(t("dlOpenFolder"))}"
+            aria-label="${escapeHtml(t("dlOpenFolder"))}"
+          >${DL_FOLDER_SVG}</button>
+          <button
+            type="button"
+            class="lib-card-corner-btn lib-card-eye-btn"
+            title="${escapeHtml(t("libMarkWatched"))}"
+            aria-label="${escapeHtml(t("libMarkWatched"))}"
+          >${WATCHED_EYE_SVG}</button>
+          <button
+            type="button"
+            class="lib-card-play-btn"
+            title="${escapeHtml(t("libOpenFile"))}"
+            aria-label="${escapeHtml(t("libOpenFile"))}"
+          >${DL_PLAY_SVG}</button>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+        <div class="card-year">${escapeHtml(subLabel)}</div>
+      </div>
+    `;
+
+    updateLibraryCardBadge(card, item);
+
+    const openPrimary = async () => {
+      if (isLibraryReordering || Date.now() < suppressLibraryClickUntil) return;
+      if (isEpisodic) {
+        openLibraryItemModal(item, () => {
+          updateLibraryCardBadge(card, item);
+        });
+      } else if (files[0]?.path) {
+        try {
+          await invoke("library_open_file", { path: files[0].path });
+        } catch (err) {
+          showToast(String(err));
+        }
+      }
+    };
+
+    card.addEventListener("pointerdown", (e) => {
+      startLibraryCardDragReorder(e, card);
+    });
+
+    card.querySelector(".lib-card-play-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPrimary();
+    });
+
+    card.querySelector(".lib-card-folder-btn")?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const folderPath = files[0]?.output_folder || item.output_folder;
+      if (!folderPath) return;
+      try {
+        await invoke("library_open_folder", { path: folderPath });
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
+
+    card.querySelector(".lib-card-eye-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (files.length === 0) return;
+      const { watched, total } = getLibraryWatchedStats(item);
+      const nextWatched = !(total > 0 && watched === total);
+      files.forEach((f) => setLibraryFileWatched(f.path, nextWatched));
+      updateLibraryCardBadge(card, item);
+    });
+
+    card.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPrimary();
+    });
+
+    return card;
+  }
+
+  function openLibraryItemModal(item, onUpdated) {
+    const files = Array.isArray(item.files) ? item.files : [];
+    const isEpisodic = item.media_type === "tv" || item.media_type === "anime" || files.length > 1;
+    const posterUrl = sanitizeImageUrl(item.poster_url) || null;
+    const checkSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel ${isEpisodic ? "modal-panel-md" : "modal-panel-sm"} lib-modal-panel">
+        <div class="modal-header lib-modal-header">
+          ${
+            posterUrl
+              ? `<div class="lib-modal-header-bg" style="background-image: url('${escapeHtml(posterUrl)}')"></div>`
+              : ""
+          }
+          <div class="lib-modal-head-left">
+            <div class="lib-modal-poster">
+              ${
+                posterUrl
+                  ? `<img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(item.title)}" decoding="async" />`
+                  : `<div class="dl-poster-placeholder">${DL_POSTER_FALLBACK_SVG}</div>`
+              }
+            </div>
+            <div class="lib-modal-head-info">
+              <div class="modal-title lib-modal-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+              <div class="lib-modal-sub" id="lib-modal-sub"></div>
+              ${
+                isEpisodic
+                  ? `<div class="lib-modal-progress-track"><div class="lib-modal-progress-fill" id="lib-modal-progress-fill"></div></div>`
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="lib-modal-head-right">
+            ${
+              isEpisodic
+                ? `<button type="button" class="btn btn-dark btn-sm lib-head-folder-btn" id="lib-open-folder-btn" title="${escapeHtml(t("dlOpenFolder"))}">
+                    ${DL_FOLDER_SVG}
+                    <span>${escapeHtml(t("dlOpenFolder"))}</span>
+                  </button>`
+                : ""
+            }
+            <button class="modal-close-btn lib-modal-close-btn" id="lib-modal-close" aria-label="Close">×</button>
+          </div>
+        </div>
+        <div class="modal-body lib-modal-body" id="lib-modal-body"></div>
+      </div>
+    `;
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#lib-modal-close").addEventListener("click", close);
+
+    const subEl = overlay.querySelector("#lib-modal-sub");
+    const progressFillEl = overlay.querySelector("#lib-modal-progress-fill");
+    const bodyEl = overlay.querySelector("#lib-modal-body");
+
+    const openFilePath = async (filePath) => {
+      try {
+        await invoke("library_open_file", { path: filePath });
+      } catch (err) {
+        showToast(String(err));
+      }
+    };
+
+    const openFolderPath = async (folderPath) => {
+      try {
+        await invoke("library_open_folder", { path: folderPath });
+      } catch (err) {
+        showToast(String(err));
+      }
+    };
+
+    const syncHeaderSub = () => {
+      if (!subEl) return;
+      if (isEpisodic) {
+        const { watched, total } = getLibraryWatchedStats(item);
+        const pct = total > 0 ? Math.round((watched / total) * 100) : 0;
+        subEl.innerHTML = `
+          <span class="lib-meta-chip${total > 0 && watched === total ? " is-complete" : ""}">${escapeHtml(
+            t("libWatchedCount").replace("{w}", String(watched)).replace("{t}", String(total))
+          )}</span>
+          <span class="lib-meta-dot">•</span>
+          <span>${escapeHtml(formatBytes(item.total_size))}</span>
+        `;
+        if (progressFillEl) {
+          progressFillEl.style.width = `${pct}%`;
+        }
+      } else {
+        subEl.textContent = `${t("movieLabel")} · ${formatBytes(item.total_size)}`;
+      }
+    };
+
+    syncHeaderSub();
+
+    if (!isEpisodic && files.length > 0) {
+      const file = files[0];
+      const watched = isLibraryFileWatched(file.path);
+      const cleanName = cleanLibraryFileName(file.file_name);
+
+      bodyEl.innerHTML = `
+        <div class="lib-movie-file-box">
+          <div class="lib-movie-file-label">${escapeHtml(t("libMovieFile"))}</div>
+          <div class="lib-movie-file-name" title="${escapeHtml(file.file_name)}">${escapeHtml(cleanName)}</div>
+          ${
+            cleanName !== file.file_name
+              ? `<div class="lib-movie-file-raw" title="${escapeHtml(file.file_name)}">${escapeHtml(file.file_name)}</div>`
+              : ""
+          }
+          <div class="lib-movie-file-meta">${escapeHtml(formatBytes(file.size))}</div>
+        </div>
+        <div class="lib-movie-actions">
+          <label class="lib-watched-check${watched ? " is-checked" : ""}" id="lib-movie-watched-label">
+            <input type="checkbox" id="lib-movie-watched-cb" ${watched ? "checked" : ""} />
+            <span>${escapeHtml(t("libMarkWatched"))}</span>
+          </label>
+          <div class="lib-movie-action-btns">
+            <button type="button" class="btn btn-dark btn-sm lib-icon-btn" id="lib-movie-folder-btn">
+              ${DL_FOLDER_SVG}
+              <span>${escapeHtml(t("dlOpenFolder"))}</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm lib-icon-btn" id="lib-movie-open-btn">
+              ${DL_PLAY_SVG}
+              <span>${escapeHtml(t("libOpenFile"))}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const cb = bodyEl.querySelector("#lib-movie-watched-cb");
+      const label = bodyEl.querySelector("#lib-movie-watched-label");
+      cb.addEventListener("change", () => {
+        setLibraryFileWatched(file.path, cb.checked);
+        label.classList.toggle("is-checked", cb.checked);
+        onUpdated?.();
+      });
+
+      bodyEl.querySelector("#lib-movie-open-btn").addEventListener("click", () => {
+        openFilePath(file.path);
+      });
+      bodyEl.querySelector("#lib-movie-folder-btn").addEventListener("click", () => {
+        openFolderPath(file.output_folder || item.output_folder);
+      });
+    } else {
+      overlay.querySelector("#lib-open-folder-btn")?.addEventListener("click", () => {
+        openFolderPath(item.output_folder);
+      });
+
+      const listEl = document.createElement("div");
+      listEl.className = "lib-episodes-list";
+
+      const distinctSeasons = new Set(
+        files.map((f) => (typeof f.season === "number" ? f.season : null)).filter((s) => s !== null)
+      );
+      const showSeasonDividers = distinctSeasons.size > 1;
+      let lastSeason = null;
+
+      files.forEach((file) => {
+        if (showSeasonDividers && typeof file.season === "number" && file.season !== lastSeason) {
+          lastSeason = file.season;
+          const divider = document.createElement("div");
+          divider.className = "lib-season-divider";
+          divider.textContent = `${t("seasonLabel")} ${file.season}`;
+          listEl.appendChild(divider);
+        }
+
+        const watched = isLibraryFileWatched(file.path);
+        const epBadge = formatEpisodeBadge(file);
+        const cleanName = cleanLibraryFileName(file.file_name);
+        const primaryTitle =
+          typeof file.season === "number" && typeof file.episode === "number"
+            ? `${t("seasonLabel")} ${file.season} · ${t("episodeLabel")} ${file.episode}`
+            : typeof file.episode === "number"
+            ? `${t("episodeLabel")} ${file.episode}`
+            : cleanName;
+
+        const row = document.createElement("div");
+        row.className = `lib-ep-row${watched ? " is-watched" : ""}`;
+        row.innerHTML = `
+          <button
+            type="button"
+            class="lib-ep-check-btn${watched ? " is-checked" : ""}"
+            title="${escapeHtml(t("libMarkWatched"))}"
+            aria-label="${escapeHtml(t("libMarkWatched"))}"
+            aria-pressed="${watched ? "true" : "false"}"
+          >${checkSvg}</button>
+          <div class="lib-ep-info">
+            <div class="lib-ep-title-row">
+              ${epBadge ? `<span class="lib-ep-badge">${escapeHtml(epBadge)}</span>` : ""}
+              <span class="lib-ep-name" title="${escapeHtml(file.file_name)}">${escapeHtml(primaryTitle)}</span>
+            </div>
+            <div class="lib-ep-sub-row">
+              <span class="lib-ep-size">${escapeHtml(formatBytes(file.size))}</span>
+              ${
+                primaryTitle !== cleanName
+                  ? `<span class="lib-meta-dot">•</span><span class="lib-ep-filename" title="${escapeHtml(file.file_name)}">${escapeHtml(cleanName)}</span>`
+                  : ""
+              }
+            </div>
+          </div>
+          <button type="button" class="lib-ep-open-btn" title="${escapeHtml(t("libOpenFile"))}">
+            ${DL_PLAY_SVG}
+            <span>${escapeHtml(t("libOpenFile"))}</span>
+          </button>
+        `;
+
+        const checkBtn = row.querySelector(".lib-ep-check-btn");
+        checkBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const next = !isLibraryFileWatched(file.path);
+          setLibraryFileWatched(file.path, next);
+          row.classList.toggle("is-watched", next);
+          checkBtn.classList.toggle("is-checked", next);
+          checkBtn.setAttribute("aria-pressed", next ? "true" : "false");
+          syncHeaderSub();
+          onUpdated?.();
+        });
+
+        row.querySelector(".lib-ep-open-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openFilePath(file.path);
+        });
+
+        row.addEventListener("dblclick", () => {
+          openFilePath(file.path);
+        });
+
+        listEl.appendChild(row);
+      });
+
+      bodyEl.appendChild(listEl);
+    }
+
+    document.body.appendChild(overlay);
+  }
+
+  async function renderLibraryView(silent = false) {
+    let area = document.getElementById("library-area");
+    if (!silent || !area) {
+      mainEl.innerHTML = `
+        <div class="view-container">
+          <div class="view-header">
+            <h1 class="view-title">${escapeHtml(t("library"))}</h1>
+          </div>
+          <div id="library-area">${spinnerHtml("Loading library...")}</div>
+        </div>
+      `;
+      area = document.getElementById("library-area");
+    }
+
+    try {
+      const items = await invoke("library_list", { language: getTmdbLanguage() });
+      if (state.currentView !== "library" || !area || !area.isConnected || isLibraryReordering) return;
+
+      if (!items || items.length === 0) {
+        area.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(t("libEmptyTitle"))}</h3>
+            <p>${escapeHtml(t("libEmptyDesc"))}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sortedItems = sortLibraryItemsBySavedOrder(items);
+      const grid = document.createElement("div");
+      grid.className = "media-grid";
+      sortedItems.forEach((item) => grid.appendChild(createLibraryCard(item)));
+      area.innerHTML = "";
+      area.appendChild(grid);
+    } catch (err) {
+      if (state.currentView !== "library" || !area || !area.isConnected) return;
+      area.innerHTML = `
+        <div class="state-box">
+          <h3>${escapeHtml(t("library"))}</h3>
+          <p>${escapeHtml(err)}</p>
+        </div>
+      `;
+    }
+  }
+
   // --- Downloads View ---
   function openRemoveDownloadModal(item, onRemoved) {
     const overlay = document.createElement("div");
@@ -2429,6 +3555,56 @@
     });
 
     document.body.appendChild(overlay);
+  }
+
+  function openQuitConfirmModal() {
+    if (document.getElementById("app-quit-confirm-modal")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "app-quit-confirm-modal";
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("quitConfirmTitle"))}</div>
+          <button class="modal-close-btn" id="app-quit-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="dl-modal-hint">${escapeHtml(t("quitConfirmDesc"))}</p>
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="app-quit-cancel">${escapeHtml(t("dlCancel"))}</button>
+            <button type="button" class="btn btn-danger btn-sm" id="app-quit-confirm">${escapeHtml(t("quitConfirmBtn"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#app-quit-close").addEventListener("click", close);
+    overlay.querySelector("#app-quit-cancel").addEventListener("click", close);
+    overlay.querySelector("#app-quit-confirm").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      close();
+      try {
+        await invoke("app_confirm_quit");
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
+
+    document.body.appendChild(overlay);
+    overlay.querySelector("#app-quit-cancel")?.focus();
   }
 
   function getDownloadStatusLabel(stateKey) {
@@ -2579,6 +3755,7 @@
       if (state.currentView !== "downloads" || !area || !area.isConnected) return;
 
       lastDownloadsItems = items || [];
+      updateDownloadsNavBadge(lastDownloadsItems);
       updateBulkButtonsState(lastDownloadsItems);
 
       if (!isReordering) {
@@ -3525,6 +4702,16 @@
                 <span class="switch-slider"></span>
               </label>
             </div>
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <div class="settings-row-title">${escapeHtml(t("closeToTrayTitle"))}</div>
+                <div class="settings-row-desc">${escapeHtml(t("closeToTrayDesc"))}</div>
+              </div>
+              <label class="switch" aria-label="${escapeHtml(t("closeToTrayTitle"))}">
+                <input type="checkbox" id="setting-close-to-tray-toggle" ${state.settings.closeToTray !== false ? "checked" : ""} />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
           </section>
 
           <section class="settings-card" id="torrent-settings-card">
@@ -3567,11 +4754,11 @@
       createCustomDropdown({
         options: [
           { label: t("home"), value: "home", icon: pageIcon("home") },
-          { label: t("search"), value: "search", icon: pageIcon("search") },
           { label: t("movies"), value: "movies", icon: pageIcon("movies") },
           { label: t("tv"), value: "tv", icon: pageIcon("tv") },
           { label: t("anime"), value: "anime", icon: pageIcon("anime") },
           { label: t("mylist"), value: "mylist", icon: pageIcon("mylist") },
+          { label: t("library"), value: "library", icon: pageIcon("library") },
         ],
         value: state.settings.defaultPage,
         minWidth: "184px",
@@ -3589,6 +4776,23 @@
       saveSettings();
     });
 
+    const closeToTrayToggle = document.getElementById("setting-close-to-tray-toggle");
+    closeToTrayToggle.addEventListener("change", async () => {
+      const nextVal = closeToTrayToggle.checked;
+      state.settings.closeToTray = nextVal;
+      saveSettings();
+      if (torrentSettingsCache) torrentSettingsCache.close_to_tray = nextVal;
+      try {
+        await invoke("app_set_close_to_tray", { enabled: nextVal });
+      } catch (err) {
+        closeToTrayToggle.checked = !nextVal;
+        state.settings.closeToTray = !nextVal;
+        saveSettings();
+        if (torrentSettingsCache) torrentSettingsCache.close_to_tray = !nextVal;
+        showToast(String(err));
+      }
+    });
+
     loadAndRenderTorrentSettings();
   }
 
@@ -3602,6 +4806,12 @@
       if (state.currentView !== "settings" || !bodyEl.isConnected) return;
       torrentSettingsCache = resp;
       if (resp.download_dir) downloadsDirCache = resp.download_dir;
+      if (typeof resp.close_to_tray === "boolean") {
+        state.settings.closeToTray = resp.close_to_tray;
+        saveSettings();
+        const closeToTrayEl = document.getElementById("setting-close-to-tray-toggle");
+        if (closeToTrayEl) closeToTrayEl.checked = resp.close_to_tray;
+      }
       paintTorrentSettingsBody(bodyEl, resp);
 
       if (pendingHighlightTorrentSettings && cardEl) {
@@ -3935,6 +5145,12 @@
         enable_tcp: bodyEl.querySelector("#ts-tcp").checked,
         proxy_url: proxyTrimmed ? proxyTrimmed : null,
         extra_trackers: trackersRaw,
+        close_to_tray: Boolean(
+          document.getElementById("setting-close-to-tray-toggle")?.checked ??
+            torrentSettingsCache?.close_to_tray ??
+            state.settings.closeToTray ??
+            true
+        ),
       };
     };
 
@@ -4812,12 +6028,8 @@
       } else {
         showToast(`${t("dlStartedToast")}: ${res.name}`);
       }
-      if (!res.already_added && settings.open_downloads_on_add) {
-        closeSourcesModal?.();
-        navigateTo("downloads");
-      } else {
-        highlightDownloadsNav();
-      }
+      highlightDownloadsNav();
+      syncSidebarDownloadsBadge();
     };
 
     Promise.all([
@@ -4830,7 +6042,7 @@
         download_dir: downloadsDirCache || "",
         auto_skip_junk_files: true,
         confirm_single_file_download: true,
-        open_downloads_on_add: true,
+        open_downloads_on_add: false,
       }),
     ])
       .then(async ([meta, settings]) => {
@@ -5163,6 +6375,12 @@
     applySidebarLanguage();
     updateMyListBadge();
 
+    window.addEventListener("focus", () => {
+      if (state.currentView === "library" && !isLibraryReordering && !document.querySelector(".modal-overlay")) {
+        renderLibraryView(true);
+      }
+    });
+
     mainEl.addEventListener("scroll", closeCardActionMenu, { passive: true });
 
     mainEl.addEventListener("click", (e) => {
@@ -5206,11 +6424,25 @@
       if (e.key === "Enter" || e.key === " ") navigateTo("home");
     });
 
-    const validStartViews = ["home", "search", "movies", "tv", "anime", "mylist"];
+    const validStartViews = ["home", "movies", "tv", "anime", "mylist", "library"];
     const startView = validStartViews.includes(state.settings.defaultPage)
       ? state.settings.defaultPage
       : "home";
     navigateTo(startView);
+
+    const tauriListen = window.__TAURI__?.event?.listen;
+    if (typeof tauriListen === "function") {
+      tauriListen("app:closed-to-tray-downloading", () => {
+        invoke("app_send_notification", {
+          title: "Cinesoft",
+          body: t("trayDownloadsContinue"),
+        }).catch(() => {});
+      }).catch(() => {});
+
+      tauriListen("app:confirm-quit", () => {
+        openQuitConfirmModal();
+      }).catch(() => {});
+    }
   }
 
   init();

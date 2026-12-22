@@ -4,21 +4,40 @@ mod tmdb;
 mod torrent;
 mod torrentio;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::Client;
-use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
+use tauri::menu::MenuBuilder;
+#[cfg(desktop)]
+use tauri::menu::MenuItemBuilder;
+#[cfg(desktop)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_notification::NotificationExt;
 
 use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
 use torrent::{
-    AddDownloadResult, TorrentEngine, TorrentFilesResult, TorrentInspectResult, TorrentSettings,
-    TorrentSettingsResponse, TorrentSnapshot,
+    AddDownloadResult, LibraryItem, TorrentEngine, TorrentFilesResult, TorrentInspectResult,
+    TorrentSettings, TorrentSettingsResponse, TorrentSnapshot,
 };
 
 struct AppState {
     http: Client,
+}
+
+struct QuittingState(AtomicBool);
+
+#[cfg(desktop)]
+fn restore_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
 }
 
 #[tauri::command]
@@ -362,6 +381,54 @@ async fn torrent_reset_settings(
     engine.reset_settings().await
 }
 
+#[tauri::command]
+async fn app_set_close_to_tray(
+    engine: State<'_, Arc<TorrentEngine>>,
+    enabled: bool,
+) -> Result<bool, String> {
+    engine.set_close_to_tray(enabled)
+}
+
+#[tauri::command]
+fn app_confirm_quit(app: AppHandle) {
+    if let Some(quitting) = app.try_state::<QuittingState>() {
+        quitting.0.store(true, Ordering::SeqCst);
+    }
+    app.exit(0);
+}
+
+#[tauri::command]
+fn app_send_notification(app: AppHandle, title: String, body: String) {
+    if let Err(err) = app.notification().builder().title(title).body(body).show() {
+        log::warn!("Native notification failed: {err}");
+    }
+}
+
+#[tauri::command]
+async fn library_list(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    language: Option<String>,
+) -> Result<Vec<LibraryItem>, String> {
+    engine.library_list(&state.http, language).await
+}
+
+#[tauri::command]
+async fn library_open_file(
+    engine: State<'_, Arc<TorrentEngine>>,
+    path: String,
+) -> Result<(), String> {
+    engine.open_library_file(&path)
+}
+
+#[tauri::command]
+async fn library_open_folder(
+    engine: State<'_, Arc<TorrentEngine>>,
+    path: String,
+) -> Result<(), String> {
+    engine.open_library_folder(&path)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let http = Client::builder()
@@ -370,9 +437,53 @@ pub fn run() {
         .build()
         .expect("failed to build reqwest client");
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        restore_main_window(app);
+    }));
+
+    builder
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(AppState { http })
+        .manage(QuittingState(AtomicBool::new(false)))
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                let is_quitting = app
+                    .try_state::<QuittingState>()
+                    .map(|s| s.0.load(Ordering::SeqCst))
+                    .unwrap_or(false);
+                if is_quitting {
+                    return;
+                }
+
+                let engine = app.try_state::<Arc<TorrentEngine>>();
+                let close_to_tray = engine.as_ref().map(|e| e.close_to_tray()).unwrap_or(false);
+                let has_active = engine
+                    .as_ref()
+                    .map(|e| e.has_active_downloads())
+                    .unwrap_or(false);
+
+                if close_to_tray {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    if has_active {
+                        let _ = app.emit("app:closed-to-tray-downloading", ());
+                    }
+                } else if has_active {
+                    api.prevent_close();
+                    #[cfg(desktop)]
+                    restore_main_window(app);
+                    let _ = app.emit("app:confirm-quit", ());
+                }
+            }
+        })
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -394,6 +505,82 @@ pub fn run() {
 
             let engine = Arc::new(TorrentEngine::new(app_data_dir, default_download_dir));
             app.manage(Arc::clone(&engine));
+
+            #[cfg(desktop)]
+            {
+                let show_item =
+                    MenuItemBuilder::with_id("tray_show", "Show Cinesoft").build(app)?;
+                let pause_all_item =
+                    MenuItemBuilder::with_id("tray_pause_all", "Pause All").build(app)?;
+                let resume_all_item =
+                    MenuItemBuilder::with_id("tray_resume_all", "Resume All").build(app)?;
+                let quit_item = MenuItemBuilder::with_id("tray_quit", "Quit").build(app)?;
+
+                let tray_menu = MenuBuilder::new(app)
+                    .item(&show_item)
+                    .item(&pause_all_item)
+                    .item(&resume_all_item)
+                    .separator()
+                    .item(&quit_item)
+                    .build()?;
+
+                let mut tray_builder = TrayIconBuilder::with_id("cinesoft-tray")
+                    .menu(&tray_menu)
+                    .tooltip("Cinesoft")
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app, event| match event.id().as_ref() {
+                        "tray_show" => {
+                            restore_main_window(app);
+                        }
+                        "tray_pause_all" => {
+                            let engine = Arc::clone(app.state::<Arc<TorrentEngine>>().inner());
+                            tauri::async_runtime::spawn(async move {
+                                if let Err(err) = engine.pause_all().await {
+                                    log::warn!("Tray Pause All failed: {err}");
+                                }
+                            });
+                        }
+                        "tray_resume_all" => {
+                            let engine = Arc::clone(app.state::<Arc<TorrentEngine>>().inner());
+                            tauri::async_runtime::spawn(async move {
+                                if let Err(err) = engine.resume_all().await {
+                                    log::warn!("Tray Resume All failed: {err}");
+                                }
+                            });
+                        }
+                        "tray_quit" => {
+                            let has_active = app
+                                .try_state::<Arc<TorrentEngine>>()
+                                .map(|e| e.has_active_downloads())
+                                .unwrap_or(false);
+                            if has_active {
+                                restore_main_window(app);
+                                let _ = app.emit("app:confirm-quit", ());
+                            } else {
+                                let quitting = app.state::<QuittingState>();
+                                quitting.0.store(true, Ordering::SeqCst);
+                                app.exit(0);
+                            }
+                        }
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            restore_main_window(tray.app_handle());
+                        }
+                    });
+
+                if let Some(icon) = app.default_window_icon() {
+                    tray_builder = tray_builder.icon(icon.clone());
+                }
+
+                tray_builder.build(app)?;
+            }
 
             // Warm up librqbit session asynchronously so persisted torrents restore without blocking UI startup,
             // then run a lightweight background reconciler so auto-pause, cleanup, and queue promotion
@@ -441,6 +628,12 @@ pub fn run() {
             torrent_get_settings,
             torrent_update_settings,
             torrent_reset_settings,
+            app_set_close_to_tray,
+            app_confirm_quit,
+            app_send_notification,
+            library_list,
+            library_open_file,
+            library_open_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
