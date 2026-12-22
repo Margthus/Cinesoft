@@ -68,6 +68,17 @@
       quitConfirmTitle: "Quit Cinesoft?",
       quitConfirmDesc: "Active downloads are in progress. Quit anyway?",
       quitConfirmBtn: "Quit",
+      updatesTitle: "Updates",
+      updatesCurrentVersion: "Current version: v{version}",
+      checkForUpdatesBtn: "Check for Updates",
+      updateChecking: "Checking for updates...",
+      updateUpToDate: "Cinesoft is up to date (v{version})",
+      updateAvailableTitle: "Update Available",
+      updateAvailableDesc: "Version v{version} is available.",
+      updateAvailableModalDesc: "Cinesoft v{version} is ready to install (current: v{current}). The app will restart automatically after installation.",
+      updateInstallBtn: "Download & Install",
+      updateInstalling: "Downloading & installing...",
+      updateError: "Could not check for updates: {error}",
       searchEmptyTitle: "Find something to watch",
       searchEmptyDesc: "Type a movie, TV show, or anime title above to search.",
       searchNoMatchesTitle: "No matches found",
@@ -265,6 +276,17 @@
       quitConfirmTitle: "Cinesoft kapatılsın mı?",
       quitConfirmDesc: "Aktif indirmeler devam ediyor. Yine de çıkılsın mı?",
       quitConfirmBtn: "Çık",
+      updatesTitle: "Güncellemeler",
+      updatesCurrentVersion: "Mevcut sürüm: v{version}",
+      checkForUpdatesBtn: "Güncellemeleri Denetle",
+      updateChecking: "Güncellemeler denetleniyor...",
+      updateUpToDate: "Cinesoft güncel (v{version})",
+      updateAvailableTitle: "Güncelleme Mevcut",
+      updateAvailableDesc: "v{version} sürümü mevcut.",
+      updateAvailableModalDesc: "Cinesoft v{version} kuruluma hazır (mevcut: v{current}). Kurulumdan sonra uygulama otomatik yeniden başlatılacak.",
+      updateInstallBtn: "İndir ve Kur",
+      updateInstalling: "İndiriliyor ve kuruluyor...",
+      updateError: "Güncelleme denetlenemedi: {error}",
       searchEmptyTitle: "İzleyecek bir şeyler bul",
       searchEmptyDesc: "Aramak için yukarıya bir film, dizi veya anime adı yaz.",
       searchNoMatchesTitle: "Sonuç bulunamadı",
@@ -462,6 +484,17 @@
       quitConfirmTitle: "¿Salir de Cinesoft?",
       quitConfirmDesc: "Hay descargas activas en curso. ¿Salir de todos modos?",
       quitConfirmBtn: "Salir",
+      updatesTitle: "Actualizaciones",
+      updatesCurrentVersion: "Versión actual: v{version}",
+      checkForUpdatesBtn: "Buscar Actualizaciones",
+      updateChecking: "Buscando actualizaciones...",
+      updateUpToDate: "Cinesoft está actualizado (v{version})",
+      updateAvailableTitle: "Actualización Disponible",
+      updateAvailableDesc: "La versión v{version} está disponible.",
+      updateAvailableModalDesc: "Cinesoft v{version} está listo para instalar (actual: v{current}). La aplicación se reiniciará automáticamente tras la instalación.",
+      updateInstallBtn: "Descargar e Instalar",
+      updateInstalling: "Descargando e instalando...",
+      updateError: "No se pudieron buscar actualizaciones: {error}",
       searchEmptyTitle: "Encuentra algo para ver",
       searchEmptyDesc: "Escribe arriba el título de una película, serie o anime para buscar.",
       searchNoMatchesTitle: "Sin resultados",
@@ -659,6 +692,17 @@
       quitConfirmTitle: "Cinesoft beenden?",
       quitConfirmDesc: "Aktive Downloads laufen noch. Trotzdem beenden?",
       quitConfirmBtn: "Beenden",
+      updatesTitle: "Updates",
+      updatesCurrentVersion: "Aktuelle Version: v{version}",
+      checkForUpdatesBtn: "Nach Updates suchen",
+      updateChecking: "Suche nach Updates...",
+      updateUpToDate: "Cinesoft ist auf dem neuesten Stand (v{version})",
+      updateAvailableTitle: "Update verfügbar",
+      updateAvailableDesc: "Version v{version} ist verfügbar.",
+      updateAvailableModalDesc: "Cinesoft v{version} kann installiert werden (aktuell: v{current}). Die App wird nach der Installation automatisch neu gestartet.",
+      updateInstallBtn: "Herunterladen & Installieren",
+      updateInstalling: "Wird heruntergeladen & installiert...",
+      updateError: "Update-Prüfung fehlgeschlagen: {error}",
       searchEmptyTitle: "Finde etwas zum Anschauen",
       searchEmptyDesc: "Gib oben einen Film-, Serien- oder Anime-Titel ein.",
       searchNoMatchesTitle: "Keine Treffer",
@@ -856,6 +900,17 @@
       quitConfirmTitle: "Quitter Cinesoft ?",
       quitConfirmDesc: "Des téléchargements sont en cours. Quitter quand même ?",
       quitConfirmBtn: "Quitter",
+      updatesTitle: "Mises à jour",
+      updatesCurrentVersion: "Version actuelle : v{version}",
+      checkForUpdatesBtn: "Vérifier les mises à jour",
+      updateChecking: "Recherche de mises à jour...",
+      updateUpToDate: "Cinesoft est à jour (v{version})",
+      updateAvailableTitle: "Mise à jour disponible",
+      updateAvailableDesc: "La version v{version} est disponible.",
+      updateAvailableModalDesc: "Cinesoft v{version} est prêt à être installé (actuelle : v{current}). L'application redémarrera automatiquement après l'installation.",
+      updateInstallBtn: "Télécharger et Installer",
+      updateInstalling: "Téléchargement et installation...",
+      updateError: "Échec de la vérification : {error}",
       searchEmptyTitle: "Trouvez quelque chose à regarder",
       searchEmptyDesc: "Saisissez un titre de film, série ou anime ci-dessus.",
       searchNoMatchesTitle: "Aucun résultat",
@@ -3607,6 +3662,82 @@
     overlay.querySelector("#app-quit-cancel")?.focus();
   }
 
+  function openUpdateAvailableModal(updateInfo, onInstallStateChange) {
+    const existing = document.getElementById("app-update-modal");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "app-update-modal";
+    overlay.className = "modal-overlay modal-overlay-top";
+    const notesHtml = updateInfo.body
+      ? `<p class="dl-modal-hint" style="white-space: pre-wrap; margin-top: 8px; opacity: 0.85;">${escapeHtml(updateInfo.body)}</p>`
+      : "";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("updateAvailableTitle"))}</div>
+          <button class="modal-close-btn" id="app-upd-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="dl-modal-hint">${escapeHtml(
+            t("updateAvailableModalDesc", {
+              version: updateInfo.version,
+              current: updateInfo.current_version,
+            })
+          )}</p>
+          ${notesHtml}
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="app-upd-cancel">${escapeHtml(t("dlCancel"))}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="app-upd-install">${escapeHtml(t("updateInstallBtn"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let installing = false;
+    const close = () => {
+      if (installing) return;
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    const closeBtn = overlay.querySelector("#app-upd-close");
+    const cancelBtn = overlay.querySelector("#app-upd-cancel");
+    const installBtn = overlay.querySelector("#app-upd-install");
+    closeBtn.addEventListener("click", close);
+    cancelBtn.addEventListener("click", close);
+    installBtn.addEventListener("click", async () => {
+      if (installing) return;
+      installing = true;
+      installBtn.disabled = true;
+      cancelBtn.disabled = true;
+      closeBtn.disabled = true;
+      installBtn.textContent = t("updateInstalling");
+      onInstallStateChange?.("installing");
+      try {
+        await invoke("app_install_update");
+      } catch (err) {
+        installing = false;
+        installBtn.disabled = false;
+        cancelBtn.disabled = false;
+        closeBtn.disabled = false;
+        installBtn.textContent = t("updateInstallBtn");
+        onInstallStateChange?.("error", String(err));
+        showToast(t("updateError", { error: String(err) }));
+      }
+    });
+
+    document.body.appendChild(overlay);
+    installBtn.focus();
+  }
+
   function getDownloadStatusLabel(stateKey) {
     switch (stateKey) {
       case "initializing":
@@ -4712,6 +4843,13 @@
                 <span class="switch-slider"></span>
               </label>
             </div>
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
+                <div class="settings-row-desc" id="setting-update-status">v...</div>
+              </div>
+              <button type="button" class="btn btn-dark btn-sm" id="setting-check-update-btn">${escapeHtml(t("checkForUpdatesBtn"))}</button>
+            </div>
           </section>
 
           <section class="settings-card" id="torrent-settings-card">
@@ -4790,6 +4928,53 @@
         saveSettings();
         if (torrentSettingsCache) torrentSettingsCache.close_to_tray = !nextVal;
         showToast(String(err));
+      }
+    });
+
+    const updateStatusEl = document.getElementById("setting-update-status");
+    const checkUpdateBtn = document.getElementById("setting-check-update-btn");
+    let currentAppVersion = "";
+    invoke("app_get_version")
+      .then((ver) => {
+        currentAppVersion = ver || "";
+        if (updateStatusEl?.isConnected && currentAppVersion) {
+          updateStatusEl.textContent = t("updatesCurrentVersion", { version: currentAppVersion });
+        }
+      })
+      .catch(() => {});
+
+    checkUpdateBtn?.addEventListener("click", async () => {
+      if (checkUpdateBtn.disabled) return;
+      checkUpdateBtn.disabled = true;
+      if (updateStatusEl) updateStatusEl.textContent = t("updateChecking");
+      try {
+        const update = await invoke("app_check_update");
+        if (!checkUpdateBtn.isConnected) return;
+        if (update && update.version) {
+          if (updateStatusEl) {
+            updateStatusEl.textContent = t("updateAvailableDesc", { version: update.version });
+          }
+          openUpdateAvailableModal(update, (phase, errMsg) => {
+            if (!updateStatusEl?.isConnected) return;
+            if (phase === "installing") {
+              updateStatusEl.textContent = t("updateInstalling");
+            } else if (phase === "error") {
+              updateStatusEl.textContent = t("updateError", { error: errMsg });
+            }
+          });
+        } else {
+          const ver = currentAppVersion || "0.1.0";
+          const msg = t("updateUpToDate", { version: ver });
+          if (updateStatusEl) updateStatusEl.textContent = msg;
+          showToast(msg);
+        }
+      } catch (err) {
+        if (!checkUpdateBtn.isConnected) return;
+        const msg = t("updateError", { error: String(err) });
+        if (updateStatusEl) updateStatusEl.textContent = msg;
+        showToast(msg);
+      } finally {
+        if (checkUpdateBtn.isConnected) checkUpdateBtn.disabled = false;
       }
     });
 

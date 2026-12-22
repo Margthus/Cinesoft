@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::Client;
+use serde::Serialize;
 #[cfg(desktop)]
 use tauri::menu::MenuBuilder;
 #[cfg(desktop)]
@@ -18,6 +19,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
+#[cfg(desktop)]
+use tauri_plugin_updater::UpdaterExt;
 
 use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
 use torrent::{
@@ -30,6 +33,13 @@ struct AppState {
 }
 
 struct QuittingState(AtomicBool);
+
+#[derive(Serialize)]
+struct UpdateInfo {
+    version: String,
+    current_version: String,
+    body: Option<String>,
+}
 
 #[cfg(desktop)]
 fn restore_main_window(app: &AppHandle) {
@@ -405,6 +415,77 @@ fn app_send_notification(app: AppHandle, title: String, body: String) {
 }
 
 #[tauri::command]
+fn app_get_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
+async fn app_check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    #[cfg(desktop)]
+    {
+        let current_version = app.package_info().version.to_string();
+        let updater = app
+            .updater()
+            .map_err(|e| format!("Updater unavailable: {e}"))?;
+        let update = updater
+            .check()
+            .await
+            .map_err(|e| format!("Update check failed: {e}"))?;
+        Ok(update.map(|u| UpdateInfo {
+            version: u.version,
+            current_version,
+            body: u.body,
+        }))
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+async fn app_install_update(app: AppHandle) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        let updater = app
+            .updater()
+            .map_err(|e| format!("Updater unavailable: {e}"))?;
+        let Some(update) = updater
+            .check()
+            .await
+            .map_err(|e| format!("Update check failed: {e}"))?
+        else {
+            return Err("No update available.".to_string());
+        };
+
+        let bytes = update
+            .download(|_chunk_len, _content_len| {}, || {})
+            .await
+            .map_err(|e| format!("Failed to download update: {e}"))?;
+
+        // Allow the installer/restart to close the window cleanly without CloseRequested blocking it.
+        if let Some(quitting) = app.try_state::<QuittingState>() {
+            quitting.0.store(true, Ordering::SeqCst);
+        }
+
+        if let Err(err) = update.install(bytes) {
+            if let Some(quitting) = app.try_state::<QuittingState>() {
+                quitting.0.store(false, Ordering::SeqCst);
+            }
+            return Err(format!("Failed to install update: {err}"));
+        }
+
+        app.restart();
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Err("Updates are only supported on desktop.".to_string())
+    }
+}
+
+#[tauri::command]
 async fn library_list(
     state: State<'_, AppState>,
     engine: State<'_, Arc<TorrentEngine>>,
@@ -440,9 +521,11 @@ pub fn run() {
     let builder = tauri::Builder::default();
 
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        restore_main_window(app);
-    }));
+    let builder = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            restore_main_window(app);
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build());
 
     builder
         .plugin(tauri_plugin_dialog::init())
@@ -631,6 +714,9 @@ pub fn run() {
             app_set_close_to_tray,
             app_confirm_quit,
             app_send_notification,
+            app_get_version,
+            app_check_update,
+            app_install_update,
             library_list,
             library_open_file,
             library_open_folder,
