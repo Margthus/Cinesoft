@@ -574,5 +574,6 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
         }),
         images: Some(Images { backdrops }),
         imdb_id,
+        translations: None,
     })
 }

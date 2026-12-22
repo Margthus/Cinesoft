@@ -123,6 +123,34 @@ pub struct SeasonInfo {
     pub poster_path: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct TranslationData {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub overview: Option<String>,
+    #[serde(default)]
+    pub tagline: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct TranslationEntry {
+    #[serde(default)]
+    pub iso_3166_1: String,
+    #[serde(default)]
+    pub iso_639_1: String,
+    #[serde(default)]
+    pub data: Option<TranslationData>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Translations {
+    #[serde(default)]
+    pub translations: Vec<TranslationEntry>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MediaDetails {
     pub id: u64,
@@ -170,6 +198,8 @@ pub struct MediaDetails {
     pub images: Option<Images>,
     #[serde(default)]
     pub imdb_id: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub translations: Option<Translations>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -181,4 +211,8 @@ pub struct TorrentStream {
     pub provider: String,
     pub info_hash: String,
     pub file_idx: Option<u32>,
+    #[serde(default)]
+    pub filename: Option<String>,
+    #[serde(default)]
+    pub video_size: Option<u64>,
 }

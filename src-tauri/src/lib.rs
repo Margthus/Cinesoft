@@ -8,15 +8,18 @@ use std::time::Duration;
 use reqwest::Client;
 use tauri::State;
 
-use models::{HomeData, MediaDetails, TmdbListResponse, TorrentStream};
+use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
 
 struct AppState {
     http: Client,
 }
 
 #[tauri::command]
-async fn get_home_data(state: State<'_, AppState>) -> Result<HomeData, String> {
-    tmdb::get_home_data(&state.http).await
+async fn get_home_data(
+    state: State<'_, AppState>,
+    language: Option<String>,
+) -> Result<HomeData, String> {
+    tmdb::get_home_data(&state.http, language).await
 }
 
 #[tauri::command]
@@ -27,8 +30,18 @@ async fn discover_media(
     keyword_id: Option<u32>,
     sort_by: Option<String>,
     page: u32,
+    language: Option<String>,
 ) -> Result<TmdbListResponse, String> {
-    tmdb::discover_media(&state.http, media_type, genre_id, keyword_id, sort_by, page).await
+    tmdb::discover_media(
+        &state.http,
+        media_type,
+        genre_id,
+        keyword_id,
+        sort_by,
+        page,
+        language,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -43,8 +56,12 @@ async fn discover_anime(
 }
 
 #[tauri::command]
-async fn search_media(state: State<'_, AppState>, query: String) -> Result<TmdbListResponse, String> {
-    tmdb::search_media(&state.http, query).await
+async fn search_media(
+    state: State<'_, AppState>,
+    query: String,
+    language: Option<String>,
+) -> Result<TmdbListResponse, String> {
+    tmdb::search_media(&state.http, query, language).await
 }
 
 #[tauri::command]
@@ -52,12 +69,23 @@ async fn get_details(
     state: State<'_, AppState>,
     media_type: String,
     id: u64,
+    language: Option<String>,
 ) -> Result<MediaDetails, String> {
     if media_type == "anime" {
         anilist::get_anime_details(&state.http, id).await
     } else {
-        tmdb::get_details(&state.http, media_type, id).await
+        tmdb::get_details(&state.http, media_type, id, language).await
     }
+}
+
+#[tauri::command]
+async fn resolve_anime_seasons(
+    state: State<'_, AppState>,
+    imdb_id: Option<String>,
+    title: Option<String>,
+    year: Option<String>,
+) -> Result<Vec<SeasonInfo>, String> {
+    tmdb::resolve_anime_seasons(&state.http, imdb_id, title, year).await
 }
 
 #[tauri::command]
@@ -97,6 +125,7 @@ pub fn run() {
             discover_anime,
             search_media,
             get_details,
+            resolve_anime_seasons,
             get_torrents,
         ])
         .run(tauri::generate_context!())

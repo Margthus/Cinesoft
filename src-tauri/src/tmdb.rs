@@ -1,16 +1,32 @@
 use reqwest::Client;
 
-use crate::models::{HomeData, MediaDetails, TmdbListResponse};
+use crate::models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse};
 
 const TMDB_BASE_URL: &str = "https://tmdb-proxy.margthus.workers.dev";
+
+fn normalize_language(language: Option<String>) -> String {
+    match language.as_deref().map(str::trim) {
+        Some("tr" | "tr-TR") => "tr-TR".to_string(),
+        Some("es" | "es-ES") => "es-ES".to_string(),
+        Some("de" | "de-DE") => "de-DE".to_string(),
+        Some("fr" | "fr-FR") => "fr-FR".to_string(),
+        Some("en" | "en-US") | None | Some("") => "en-US".to_string(),
+        Some(other) => other.to_string(),
+    }
+}
+
+fn is_blank(opt: &Option<String>) -> bool {
+    opt.as_deref().map(str::trim).unwrap_or("").is_empty()
+}
 
 fn is_japanese_anime(item: &crate::models::MediaItem) -> bool {
     item.original_language.as_deref() == Some("ja") && item.genre_ids.contains(&16)
 }
 
-async fn fetch_list(client: &Client, url: &str) -> Result<TmdbListResponse, String> {
+async fn fetch_list(client: &Client, url: &str, language: &str) -> Result<TmdbListResponse, String> {
     let resp = client
         .get(url)
+        .query(&[("language", language)])
         .send()
         .await
         .map_err(|e| format!("Network error contacting TMDB proxy: {e}"))?;
@@ -24,15 +40,16 @@ async fn fetch_list(client: &Client, url: &str) -> Result<TmdbListResponse, Stri
         .map_err(|e| format!("Failed to parse TMDB response: {e}"))
 }
 
-pub async fn get_home_data(client: &Client) -> Result<HomeData, String> {
+pub async fn get_home_data(client: &Client, language: Option<String>) -> Result<HomeData, String> {
+    let lang = normalize_language(language);
     let trending_url = format!("{TMDB_BASE_URL}/trending/all/week");
     let movies_url = format!("{TMDB_BASE_URL}/movie/popular");
     let tv_url = format!("{TMDB_BASE_URL}/tv/popular");
 
     let (trending_res, movies_res, tv_res) = tokio::join!(
-        fetch_list(client, &trending_url),
-        fetch_list(client, &movies_url),
-        fetch_list(client, &tv_url),
+        fetch_list(client, &trending_url, &lang),
+        fetch_list(client, &movies_url, &lang),
+        fetch_list(client, &tv_url, &lang),
     );
 
     let trending = trending_res?
@@ -75,7 +92,9 @@ pub async fn discover_media(
     keyword_id: Option<u32>,
     sort_by: Option<String>,
     page: u32,
+    language: Option<String>,
 ) -> Result<TmdbListResponse, String> {
+    let lang = normalize_language(language);
     let page = page.max(1);
     let (endpoint, resolved_type, is_anime) = match media_type.as_str() {
         "movie" => ("/discover/movie", "movie", false),
@@ -105,6 +124,7 @@ pub async fn discover_media(
     };
 
     let mut params: Vec<(&str, String)> = vec![
+        ("language", lang),
         ("sort_by", tmdb_sort.to_string()),
         ("page", page.to_string()),
     ];
@@ -156,7 +176,11 @@ pub async fn discover_media(
     Ok(data)
 }
 
-pub async fn search_media(client: &Client, query: String) -> Result<TmdbListResponse, String> {
+pub async fn search_media(
+    client: &Client,
+    query: String,
+    language: Option<String>,
+) -> Result<TmdbListResponse, String> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
         return Ok(TmdbListResponse {
@@ -167,10 +191,15 @@ pub async fn search_media(client: &Client, query: String) -> Result<TmdbListResp
         });
     }
 
+    let lang = normalize_language(language);
     let url = format!("{TMDB_BASE_URL}/search/multi");
     let resp = client
         .get(&url)
-        .query(&[("query", trimmed), ("include_adult", "false")])
+        .query(&[
+            ("query", trimmed),
+            ("include_adult", "false"),
+            ("language", lang.as_str()),
+        ])
         .send()
         .await
         .map_err(|e| format!("Network error searching media: {e}"))?;
@@ -194,6 +223,7 @@ pub async fn get_details(
     client: &Client,
     media_type: String,
     id: u64,
+    language: Option<String>,
 ) -> Result<MediaDetails, String> {
     let normalized = match media_type.as_str() {
         "movie" => "movie",
@@ -201,12 +231,25 @@ pub async fn get_details(
         other => return Err(format!("Unsupported media_type: {other}")),
     };
 
+    let lang = normalize_language(language);
+    let short_lang = lang.split('-').next().unwrap_or("en");
+    let video_langs = if short_lang == "en" {
+        "en,null".to_string()
+    } else {
+        format!("{short_lang},en,null")
+    };
+
     let url = format!("{TMDB_BASE_URL}/{normalized}/{id}");
     let resp = client
         .get(&url)
         .query(&[
-            ("append_to_response", "credits,videos,external_ids,images"),
+            ("language", lang.as_str()),
+            (
+                "append_to_response",
+                "credits,videos,external_ids,images,translations",
+            ),
             ("include_image_language", "null"),
+            ("include_video_language", video_langs.as_str()),
         ])
         .send()
         .await
@@ -223,6 +266,29 @@ pub async fn get_details(
 
     details.media_type = Some(normalized.to_string());
 
+    if lang != "en-US" {
+        if let Some(en_data) = details.translations.as_ref().and_then(|t| {
+            t.translations
+                .iter()
+                .find(|entry| entry.iso_639_1 == "en" && entry.iso_3166_1 == "US")
+                .or_else(|| t.translations.iter().find(|entry| entry.iso_639_1 == "en"))
+                .and_then(|entry| entry.data.as_ref())
+        }) {
+            if is_blank(&details.overview) && !is_blank(&en_data.overview) {
+                details.overview = en_data.overview.clone();
+            }
+            if is_blank(&details.tagline) && !is_blank(&en_data.tagline) {
+                details.tagline = en_data.tagline.clone();
+            }
+            if normalized == "movie" && is_blank(&details.title) && !is_blank(&en_data.title) {
+                details.title = en_data.title.clone();
+            }
+            if normalized == "tv" && is_blank(&details.name) && !is_blank(&en_data.name) {
+                details.name = en_data.name.clone();
+            }
+        }
+    }
+
     if details.imdb_id.is_none() {
         details.imdb_id = details
             .external_ids
@@ -231,4 +297,127 @@ pub async fn get_details(
     }
 
     Ok(details)
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct TmdbIdOnly {
+    id: u64,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct TmdbFindResponse {
+    #[serde(default)]
+    tv_results: Vec<TmdbIdOnly>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct TmdbTvSearchResponse {
+    #[serde(default)]
+    results: Vec<TmdbIdOnly>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct TmdbTvSeasonsResponse {
+    #[serde(default)]
+    seasons: Vec<SeasonInfo>,
+}
+
+async fn find_tv_id_by_imdb(client: &Client, imdb_id: &str) -> Option<u64> {
+    let url = format!("{TMDB_BASE_URL}/find/{imdb_id}");
+    let resp = client
+        .get(&url)
+        .query(&[("external_source", "imdb_id")])
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let parsed = resp.json::<TmdbFindResponse>().await.ok()?;
+    parsed.tv_results.first().map(|r| r.id)
+}
+
+async fn search_tv_id_by_title(
+    client: &Client,
+    title: &str,
+    year: Option<&str>,
+) -> Option<u64> {
+    let url = format!("{TMDB_BASE_URL}/search/tv");
+    let mut params: Vec<(&str, &str)> = vec![("query", title), ("include_adult", "false")];
+    if let Some(y) = year.filter(|s| s.len() == 4 && s.chars().all(|c| c.is_ascii_digit())) {
+        params.push(("first_air_date_year", y));
+    }
+
+    let resp = client.get(&url).query(&params).send().await.ok()?;
+    if resp.status().is_success() {
+        if let Ok(parsed) = resp.json::<TmdbTvSearchResponse>().await {
+            if let Some(first) = parsed.results.first() {
+                return Some(first.id);
+            }
+        }
+    }
+
+    if year.is_some() {
+        let fallback_resp = client
+            .get(&url)
+            .query(&[("query", title), ("include_adult", "false")])
+            .send()
+            .await
+            .ok()?;
+        if fallback_resp.status().is_success() {
+            if let Ok(parsed) = fallback_resp.json::<TmdbTvSearchResponse>().await {
+                return parsed.results.first().map(|r| r.id);
+            }
+        }
+    }
+
+    None
+}
+
+pub async fn resolve_anime_seasons(
+    client: &Client,
+    imdb_id: Option<String>,
+    title: Option<String>,
+    year: Option<String>,
+) -> Result<Vec<SeasonInfo>, String> {
+    let mut tmdb_id = None;
+
+    if let Some(imdb) = imdb_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        tmdb_id = find_tv_id_by_imdb(client, imdb).await;
+    }
+
+    if tmdb_id.is_none() {
+        if let Some(t) = title.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            tmdb_id = search_tv_id_by_title(client, t, year.as_deref().map(str::trim)).await;
+        }
+    }
+
+    let Some(id) = tmdb_id else {
+        return Ok(vec![]);
+    };
+
+    let url = format!("{TMDB_BASE_URL}/tv/{id}");
+    let resp = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Network error fetching TMDB TV seasons: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Ok(vec![]);
+    }
+
+    let parsed = resp
+        .json::<TmdbTvSeasonsResponse>()
+        .await
+        .map_err(|e| format!("Failed to parse TMDB TV seasons: {e}"))?;
+
+    let mut seasons: Vec<SeasonInfo> = parsed
+        .seasons
+        .into_iter()
+        .filter(|s| s.season_number > 0 && s.episode_count > 0)
+        .collect();
+    seasons.sort_by_key(|s| s.season_number);
+
+    Ok(seasons)
 }

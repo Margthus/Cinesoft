@@ -12,6 +12,14 @@ struct TorrentioResponse {
 }
 
 #[derive(Debug, Deserialize)]
+struct RawBehaviorHints {
+    #[serde(default)]
+    filename: Option<String>,
+    #[serde(rename = "videoSize", default)]
+    video_size: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
 struct RawTorrentioStream {
     #[serde(default)]
     name: String,
@@ -21,6 +29,8 @@ struct RawTorrentioStream {
     info_hash: String,
     #[serde(rename = "fileIdx")]
     file_idx: Option<u32>,
+    #[serde(rename = "behaviorHints", default)]
+    behavior_hints: Option<RawBehaviorHints>,
 }
 
 fn parse_quality(name: &str) -> String {
@@ -63,6 +73,40 @@ fn extract_after_marker(text: &str, marker: &str, stop_markers: &[&str]) -> Opti
     }
 }
 
+fn format_bytes(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    const TB: f64 = GB * 1024.0;
+    let b = bytes as f64;
+    if b >= TB {
+        format!("{:.2} TB", b / TB)
+    } else if b >= GB {
+        format!("{:.2} GB", b / GB)
+    } else if b >= MB {
+        format!("{:.2} MB", b / MB)
+    } else if b >= KB {
+        format!("{:.1} KB", b / KB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn extract_matched_filename(raw_title: &str) -> Option<String> {
+    let lines: Vec<&str> = raw_title
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if lines.len() < 3 {
+        return None;
+    }
+    lines[1..lines.len() - 1]
+        .iter()
+        .find(|line| !line.contains('👤') && !line.contains('💾') && !line.contains("⚙️"))
+        .map(|s| (*s).to_string())
+}
+
 fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
     if raw.info_hash.trim().is_empty() {
         return None;
@@ -83,11 +127,23 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
         .and_then(|s| s.split_whitespace().next().and_then(|n| n.parse::<u32>().ok()))
         .unwrap_or(0);
 
+    let video_size = raw.behavior_hints.as_ref().and_then(|h| h.video_size);
+
     let size = extract_after_marker(&raw.title, "💾", &["⚙️", "👤"])
+        .or_else(|| video_size.map(format_bytes))
         .unwrap_or_else(|| "Unknown".to_string());
 
     let provider = extract_after_marker(&raw.title, "⚙️", &["👤", "💾"])
         .unwrap_or_else(|| "Torrentio".to_string());
+
+    let filename = raw
+        .behavior_hints
+        .as_ref()
+        .and_then(|h| h.filename.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| extract_matched_filename(&raw.title));
 
     Some(TorrentStream {
         title,
@@ -97,6 +153,8 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
         provider,
         info_hash: raw.info_hash,
         file_idx: raw.file_idx,
+        filename,
+        video_size,
     })
 }
 
