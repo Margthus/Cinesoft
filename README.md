@@ -19,15 +19,19 @@
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/home.jpg" alt="Home" width="49%" />
-  <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="49%" />
+  <img src="screenshots/home.jpg" alt="Home" width="100%" />
 </p>
 <p align="center">
-  <img src="screenshots/download.jpg" alt="Built-in Downloads" width="49%" />
-  <img src="screenshots/library.jpg" alt="Local Library" width="49%" />
+  <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="100%" />
 </p>
 <p align="center">
-  <img src="screenshots/settings.jpg" alt="Settings" width="49%" />
+  <img src="screenshots/download.jpg" alt="Built-in Downloads" width="100%" />
+</p>
+<p align="center">
+  <img src="screenshots/library.jpg?v=2" alt="Local Library" width="100%" />
+</p>
+<p align="center">
+  <img src="screenshots/settings.jpg" alt="Settings" width="100%" />
 </p>
 
 ---
