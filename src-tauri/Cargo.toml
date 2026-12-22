@@ -23,5 +23,7 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-log = "2"
+tauri-plugin-dialog = "2"
 reqwest = { version = "0.12", features = ["json"] }
-tokio = { version = "1", features = ["macros"] }
+tokio = { version = "1", features = ["macros", "sync", "time"] }
+librqbit = "9.1.0"

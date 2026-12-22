@@ -215,4 +215,6 @@ pub struct TorrentStream {
     pub filename: Option<String>,
     #[serde(default)]
     pub video_size: Option<u64>,
+    #[serde(default)]
+    pub sources: Vec<String>,
 }

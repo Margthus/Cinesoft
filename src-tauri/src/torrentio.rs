@@ -29,6 +29,8 @@ struct RawTorrentioStream {
     info_hash: String,
     #[serde(rename = "fileIdx")]
     file_idx: Option<u32>,
+    #[serde(default)]
+    sources: Vec<String>,
     #[serde(rename = "behaviorHints", default)]
     behavior_hints: Option<RawBehaviorHints>,
 }
@@ -155,6 +157,7 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
         file_idx: raw.file_idx,
         filename,
         video_size,
+        sources: raw.sources,
     })
 }
 

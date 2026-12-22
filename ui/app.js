@@ -71,6 +71,108 @@
       srcSortSeedersAsc: "Sort: Seeders (Low → High)",
       srcSortSizeDesc: "Sort: Size (Large → Small)",
       srcSortSizeAsc: "Sort: Size (Small → Large)",
+      dlEmptyTitle: "No downloads yet",
+      dlEmptyDesc: "Open any movie, TV show, or anime, click Sources, and pick a release to start downloading.",
+      dlFolder: "Download Folder",
+      dlChangeFolder: "Change",
+      dlSave: "Save",
+      dlCancel: "Cancel",
+      dlDownload: "Download",
+      dlStartDownload: "Start Download",
+      dlStarting: "Starting...",
+      dlInspecting: "Fetching torrent metadata...",
+      dlSelectFiles: "Select Files",
+      dlSelectAll: "Select All",
+      dlDeselectAll: "Deselect All",
+      dlTotalSize: "Total Size",
+      dlSelectedSize: "Selected",
+      dlFilesCount: "files",
+      dlAlreadyAdded: "Already in Downloads",
+      dlStartedToast: "Download started",
+      dlAlreadyAddedToast: "Torrent is already in Downloads",
+      dlViewDownloads: "View Downloads",
+      dlPause: "Pause",
+      dlResume: "Resume",
+      dlOpenFolder: "Open Folder",
+      dlRemove: "Remove",
+      dlRemoveTitle: "Remove Download",
+      dlRemoveConfirm: "Remove this torrent from your downloads list?",
+      dlDeleteFilesLabel: "Also delete files from disk",
+      dlStatusInitializing: "Initializing",
+      dlStatusDownloading: "Downloading",
+      dlStatusPaused: "Paused",
+      dlStatusCompleted: "Completed",
+      dlStatusError: "Error",
+      dlPeers: "peers",
+      dlEta: "ETA",
+      dlSettingsTitle: "Download Folder",
+      dlSettingsDesc: "Default folder where new torrent downloads are saved.",
+      dlTorrentSettings: "Torrent Settings",
+      dlOpen: "Open",
+      dlStatusQueued: "Queued",
+      dlQueuedToast: "Added to queue",
+      dlMoveUp: "Move up",
+      dlMoveDown: "Move down",
+      dlDragReorder: "Drag to reorder",
+      dlPauseAll: "Pause All",
+      dlResumeAll: "Resume All",
+      tsAdvancedSettings: "Advanced Settings",
+      tsSectionHeader: "Torrent",
+      tsRestartBanner: "Restart Cinesoft to apply network/startup changes.",
+      tsRestartBadge: "Restart required",
+      tsLiveBadge: "Live",
+      tsGroupStorage: "Storage & Workflow",
+      tsGroupQueue: "Queue & Seeding",
+      tsGroupSpeed: "Speed Limits",
+      tsGroupNetwork: "Network, Discovery & Trackers",
+      tsSkipJunkTitle: "Auto-Skip Junk Files",
+      tsSkipJunkDesc: "Automatically uncheck .txt, .nfo, images, executables, and sample videos.",
+      tsConfirmSingleTitle: "Confirm Single-File Downloads",
+      tsConfirmSingleDesc: "Show real file size and destination before starting single-file torrents.",
+      tsOpenOnAddTitle: "Open Downloads on Add",
+      tsOpenOnAddDesc: "Automatically switch to the Downloads view after starting a download.",
+      tsMaxActiveTitle: "Max Active Downloads",
+      tsMaxActiveDesc: "Extra downloads wait in queue until a slot opens.",
+      tsUnlimited: "Unlimited",
+      tsAutoPauseTitle: "Auto-Pause on Completion",
+      tsAutoPauseDesc: "Pause automatically at 100% to stop background seeding (you can manually resume).",
+      tsCleanUnselectedTitle: "Remove Unselected Placeholder Files on Completion",
+      tsCleanUnselectedDesc: "Safely delete unselected files and empty subfolders once completed and paused. Re-enabling other episodes later will recreate them.",
+      dlFilesBtn: "Files",
+      dlEditFilesTitle: "Edit Files",
+      dlSaveSelection: "Save Selection",
+      dlSavingSelection: "Saving...",
+      dlUncheckNote: "Unchecking stops downloading; existing files on disk are not deleted.",
+      dlCheckingFilesHint: "Checking files, try again in a moment",
+      dlFilesUpdatedToast: "File selection updated",
+      tsDownLimitTitle: "Download Speed Limit (KB/s)",
+      tsDownLimitDesc: "Applies live. Leave empty or 0 for unlimited.",
+      tsUpLimitTitle: "Upload Speed Limit (KB/s)",
+      tsUpLimitDesc: "Applies live. Leave empty or 0 for unlimited.",
+      tsDhtTitle: "Enable DHT",
+      tsDhtDesc: "Discover peers without relying solely on trackers.",
+      tsTrackersTitle: "Enable Trackers",
+      tsTrackersDesc: "Announce to HTTP/UDP trackers listed in magnets.",
+      tsLsdTitle: "Enable Local Service Discovery (LSD)",
+      tsLsdDesc: "Find peers on your local network.",
+      tsListenerTitle: "Enable Incoming Listener",
+      tsListenerDesc: "Accept incoming peer connections on a TCP port.",
+      tsListenPortTitle: "Listen Port",
+      tsListenPortDesc: "Port 0–65535 (0 picks a random port).",
+      tsUpnpTitle: "Enable UPnP Port Forwarding",
+      tsUpnpDesc: "Automatically request port mapping on your router when listener is enabled.",
+      tsTcpTitle: "Enable Outgoing TCP",
+      tsTcpDesc: "Connect to peers over TCP (required unless using a SOCKS5 proxy).",
+      tsProxyTitle: "SOCKS5 Proxy URL",
+      tsProxyDesc: "Optional socks5:// or socks5h:// proxy (e.g. socks5://127.0.0.1:1080).",
+      tsExtraTrackersTitle: "Extra Trackers",
+      tsExtraTrackersDesc: "One tracker URL per line (udp://, http://, https://). Appended to new magnets.",
+      tsApplyChanges: "Save Torrent Settings",
+      tsSavedToast: "Torrent settings saved",
+      tsResetBtn: "Reset Torrent Settings to Defaults",
+      tsResetTitle: "Reset Torrent Settings",
+      tsResetConfirm: "Restore all torrent settings to defaults? Active downloads and files on disk will not be deleted.",
+      tsResetToast: "Torrent settings reset to defaults",
     },
     tr: {
       discover: "KEŞFET",
@@ -122,6 +224,108 @@
       srcSortSeedersAsc: "Sırala: Seeder (Az → Çok)",
       srcSortSizeDesc: "Sırala: Boyut (Büyük → Küçük)",
       srcSortSizeAsc: "Sırala: Boyut (Küçük → Büyük)",
+      dlEmptyTitle: "Henüz indirme yok",
+      dlEmptyDesc: "Bir film, dizi veya anime açıp Kaynaklar'a tıklayarak indirme başlatabilirsin.",
+      dlFolder: "İndirme Klasörü",
+      dlChangeFolder: "Değiştir",
+      dlSave: "Kaydet",
+      dlCancel: "İptal",
+      dlDownload: "İndir",
+      dlStartDownload: "İndirmeyi Başlat",
+      dlStarting: "Başlatılıyor...",
+      dlInspecting: "Torrent bilgileri alınıyor...",
+      dlSelectFiles: "Dosyaları Seç",
+      dlSelectAll: "Tümünü Seç",
+      dlDeselectAll: "Seçimi Temizle",
+      dlTotalSize: "Toplam Boyut",
+      dlSelectedSize: "Seçili",
+      dlFilesCount: "dosya",
+      dlAlreadyAdded: "Zaten İndirilenlerde",
+      dlStartedToast: "İndirme başlatıldı",
+      dlAlreadyAddedToast: "Bu torrent zaten İndirilenlerde",
+      dlViewDownloads: "İndirilenlere Git",
+      dlPause: "Duraklat",
+      dlResume: "Devam Et",
+      dlOpenFolder: "Klasörü Aç",
+      dlRemove: "Kaldır",
+      dlRemoveTitle: "İndirmeyi Kaldır",
+      dlRemoveConfirm: "Bu torrent indirilenler listesinden kaldırılsın mı?",
+      dlDeleteFilesLabel: "Diskteki dosyaları da sil",
+      dlStatusInitializing: "Hazırlanıyor",
+      dlStatusDownloading: "İndiriliyor",
+      dlStatusPaused: "Duraklatıldı",
+      dlStatusCompleted: "Tamamlandı",
+      dlStatusError: "Hata",
+      dlPeers: "eş",
+      dlEta: "Kalan",
+      dlSettingsTitle: "İndirme Klasörü",
+      dlSettingsDesc: "Yeni torrent indirmelerinin kaydedileceği varsayılan klasör.",
+      dlTorrentSettings: "Torrent Ayarları",
+      dlOpen: "Aç",
+      dlStatusQueued: "Sırada",
+      dlQueuedToast: "Sıraya eklendi",
+      dlMoveUp: "Yukarı taşı",
+      dlMoveDown: "Aşağı taşı",
+      dlDragReorder: "Sıralamak için sürükle",
+      dlPauseAll: "Tümünü Duraklat",
+      dlResumeAll: "Tümüne Devam Et",
+      tsAdvancedSettings: "Gelişmiş Ayarlar",
+      tsSectionHeader: "Torrent",
+      tsRestartBanner: "Ağ/başlangıç değişikliklerinin uygulanması için Cinesoft'u yeniden başlatın.",
+      tsRestartBadge: "Yeniden başlatma gerekir",
+      tsLiveBadge: "Canlı",
+      tsGroupStorage: "Depolama ve İş Akışı",
+      tsGroupQueue: "Kuyruk ve Paylaşım",
+      tsGroupSpeed: "Hız Sınırları",
+      tsGroupNetwork: "Ağ, Keşif ve İzleyiciler",
+      tsSkipJunkTitle: "Gereksiz Dosyaları Otomatik Atla",
+      tsSkipJunkDesc: ".txt, .nfo, görseller, çalıştırılabilir dosyalar ve sample videoları otomatik kapat.",
+      tsConfirmSingleTitle: "Tek Dosyalı İndirmeleri Onayla",
+      tsConfirmSingleDesc: "Tek dosyalı torrentleri başlatmadan önce gerçek boyut ve klasörü göster.",
+      tsOpenOnAddTitle: "Ekleyince İndirilenleri Aç",
+      tsOpenOnAddDesc: "Yeni indirme başlatıldıktan sonra otomatik olarak İndirilenler sayfasına geç.",
+      tsMaxActiveTitle: "Maksimum Aktif İndirme",
+      tsMaxActiveDesc: "Ek indirmeler yer açılana kadar sırada bekler.",
+      tsUnlimited: "Sınırsız",
+      tsAutoPauseTitle: "Tamamlanınca Otomatik Duraklat",
+      tsAutoPauseDesc: "%100 olunca arka planda paylaşımı durdurmak için bir kez duraklat.",
+      tsCleanUnselectedTitle: "Tamamlanınca Seçilmeyen Yer Tutucu Dosyaları Sil",
+      tsCleanUnselectedDesc: "Tamamlanıp duraklatıldığında seçilmeyen dosyaları ve boş alt klasörleri güvenle siler. Sonradan başka bölümler seçilirse yeniden oluşturulur.",
+      dlFilesBtn: "Dosyalar",
+      dlEditFilesTitle: "Dosyaları Düzenle",
+      dlSaveSelection: "Seçimi Kaydet",
+      dlSavingSelection: "Kaydediliyor...",
+      dlUncheckNote: "İşareti kaldırmak indirmeyi durdurur; diskteki mevcut dosyalar silinmez.",
+      dlCheckingFilesHint: "Dosyalar kontrol ediliyor, birazdan tekrar deneyin",
+      dlFilesUpdatedToast: "Dosya seçimi güncellendi",
+      tsDownLimitTitle: "İndirme Hız Sınırı (KB/s)",
+      tsDownLimitDesc: "Anında uygulanır. Sınırsız için boş veya 0 bırakın.",
+      tsUpLimitTitle: "Yükleme Hız Sınırı (KB/s)",
+      tsUpLimitDesc: "Anında uygulanır. Sınırsız için boş veya 0 bırakın.",
+      tsDhtTitle: "DHT Etkin",
+      tsDhtDesc: "İzleyicilere bağlı kalmadan eşleri keşfet.",
+      tsTrackersTitle: "İzleyiciler (Trackers) Etkin",
+      tsTrackersDesc: "Magnet içindeki HTTP/UDP izleyicilere bağlan.",
+      tsLsdTitle: "Yerel Ağ Keşfi (LSD) Etkin",
+      tsLsdDesc: "Yerel ağdaki eşleri otomatik bul.",
+      tsListenerTitle: "Gelen Bağlantı Dinleyici",
+      tsListenerDesc: "Belirtilen TCP portunda gelen eş bağlantılarını kabul et.",
+      tsListenPortTitle: "Dinleme Portu",
+      tsListenPortDesc: "Port 0–65535 (0 rastgele port seçer).",
+      tsUpnpTitle: "UPnP Port Yönlendirme",
+      tsUpnpDesc: "Dinleyici açıkken yönlendiriciden otomatik port açma iste.",
+      tsTcpTitle: "Giden TCP Bağlantıları",
+      tsTcpDesc: "Eşlere TCP üzerinden bağlan (SOCKS5 proxy yoksa gereklidir).",
+      tsProxyTitle: "SOCKS5 Proxy Adresi",
+      tsProxyDesc: "İsteğe bağlı socks5:// veya socks5h:// proxy (örn. socks5://127.0.0.1:1080).",
+      tsExtraTrackersTitle: "Ek İzleyiciler",
+      tsExtraTrackersDesc: "Her satıra bir adres (udp://, http://, https://). Yeni magnetlere eklenir.",
+      tsApplyChanges: "Torrent Ayarlarını Kaydet",
+      tsSavedToast: "Torrent ayarları kaydedildi",
+      tsResetBtn: "Torrent Ayarlarını Sıfırla",
+      tsResetTitle: "Torrent Ayarlarını Sıfırla",
+      tsResetConfirm: "Tüm torrent ayarları varsayılana döndürülsün mü? Aktif indirmeler ve diskteki dosyalar silinmez.",
+      tsResetToast: "Torrent ayarları varsayılana sıfırlandı",
     },
     es: {
       discover: "DESCUBRIR",
@@ -173,6 +377,108 @@
       srcSortSeedersAsc: "Ordenar: Seeders (Menor → Mayor)",
       srcSortSizeDesc: "Ordenar: Tamaño (Mayor → Menor)",
       srcSortSizeAsc: "Ordenar: Tamaño (Menor → Mayor)",
+      dlEmptyTitle: "Sin descargas aún",
+      dlEmptyDesc: "Abre cualquier película, serie o anime, pulsa Fuentes y elige un enlace para descargar.",
+      dlFolder: "Carpeta de descargas",
+      dlChangeFolder: "Cambiar",
+      dlSave: "Guardar",
+      dlCancel: "Cancelar",
+      dlDownload: "Descargar",
+      dlStartDownload: "Iniciar Descarga",
+      dlStarting: "Iniciando...",
+      dlInspecting: "Obteniendo metadatos del torrent...",
+      dlSelectFiles: "Seleccionar Archivos",
+      dlSelectAll: "Seleccionar Todo",
+      dlDeselectAll: "Deseleccionar Todo",
+      dlTotalSize: "Tamaño Total",
+      dlSelectedSize: "Seleccionado",
+      dlFilesCount: "archivos",
+      dlAlreadyAdded: "Ya está en Descargas",
+      dlStartedToast: "Descarga iniciada",
+      dlAlreadyAddedToast: "El torrent ya está en Descargas",
+      dlViewDownloads: "Ver Descargas",
+      dlPause: "Pausar",
+      dlResume: "Reanudar",
+      dlOpenFolder: "Abrir Carpeta",
+      dlRemove: "Eliminar",
+      dlRemoveTitle: "Eliminar Descarga",
+      dlRemoveConfirm: "¿Eliminar este torrent de la lista de descargas?",
+      dlDeleteFilesLabel: "Eliminar también los archivos del disco",
+      dlStatusInitializing: "Inicializando",
+      dlStatusDownloading: "Descargando",
+      dlStatusPaused: "Pausado",
+      dlStatusCompleted: "Completado",
+      dlStatusError: "Error",
+      dlPeers: "pares",
+      dlEta: "ETA",
+      dlSettingsTitle: "Carpeta de Descargas",
+      dlSettingsDesc: "Carpeta predeterminada donde se guardan las nuevas descargas.",
+      dlTorrentSettings: "Ajustes de Torrent",
+      dlOpen: "Abrir",
+      dlStatusQueued: "En cola",
+      dlQueuedToast: "Añadido a la cola",
+      dlMoveUp: "Subir",
+      dlMoveDown: "Bajar",
+      dlDragReorder: "Arrastrar para reordenar",
+      dlPauseAll: "Pausar Todo",
+      dlResumeAll: "Reanudar Todo",
+      tsAdvancedSettings: "Ajustes Avanzados",
+      tsSectionHeader: "Torrent",
+      tsRestartBanner: "Reinicia Cinesoft para aplicar los cambios de red/inicio.",
+      tsRestartBadge: "Requiere reinicio",
+      tsLiveBadge: "En vivo",
+      tsGroupStorage: "Almacenamiento y Flujo",
+      tsGroupQueue: "Cola y Compartición",
+      tsGroupSpeed: "Límites de Velocidad",
+      tsGroupNetwork: "Red, Descubrimiento y Trackers",
+      tsSkipJunkTitle: "Omitir Archivos Basura",
+      tsSkipJunkDesc: "Desmarcar automáticamente .txt, .nfo, imágenes, ejecutables y vídeos sample.",
+      tsConfirmSingleTitle: "Confirmar Descargas de Un Archivo",
+      tsConfirmSingleDesc: "Mostrar tamaño real y destino antes de iniciar torrents de un solo archivo.",
+      tsOpenOnAddTitle: "Abrir Descargas al Añadir",
+      tsOpenOnAddDesc: "Ir automáticamente a Descargas tras iniciar una descarga.",
+      tsMaxActiveTitle: "Descargas Activas Máximas",
+      tsMaxActiveDesc: "Las descargas adicionales esperan en cola hasta que haya espacio.",
+      tsUnlimited: "Ilimitado",
+      tsAutoPauseTitle: "Pausar al Completar",
+      tsAutoPauseDesc: "Pausar automáticamente al 100% para detener la subida en segundo plano.",
+      tsCleanUnselectedTitle: "Eliminar Archivos No Seleccionados al Completar",
+      tsCleanUnselectedDesc: "Borra archivos no seleccionados y subcarpetas vacías al completar y pausar. Si activas otros episodios luego, se volverán a crear.",
+      dlFilesBtn: "Archivos",
+      dlEditFilesTitle: "Editar Archivos",
+      dlSaveSelection: "Guardar Selección",
+      dlSavingSelection: "Guardando...",
+      dlUncheckNote: "Desmarcar detiene la descarga; los archivos existentes en el disco no se eliminan.",
+      dlCheckingFilesHint: "Comprobando archivos, inténtalo en un momento",
+      dlFilesUpdatedToast: "Selección de archivos actualizada",
+      tsDownLimitTitle: "Límite de Descarga (KB/s)",
+      tsDownLimitDesc: "Se aplica al instante. Vacío o 0 para ilimitado.",
+      tsUpLimitTitle: "Límite de Subida (KB/s)",
+      tsUpLimitDesc: "Se aplica al instante. Vacío o 0 para ilimitado.",
+      tsDhtTitle: "Activar DHT",
+      tsDhtDesc: "Descubrir pares sin depender solo de trackers.",
+      tsTrackersTitle: "Activar Trackers",
+      tsTrackersDesc: "Anunciar a los trackers HTTP/UDP de los enlaces magnet.",
+      tsLsdTitle: "Activar Descubrimiento Local (LSD)",
+      tsLsdDesc: "Buscar pares en tu red local.",
+      tsListenerTitle: "Activar Escucha Entrante",
+      tsListenerDesc: "Aceptar conexiones entrantes en un puerto TCP.",
+      tsListenPortTitle: "Puerto de Escucha",
+      tsListenPortDesc: "Puerto 0–65535 (0 elige uno aleatorio).",
+      tsUpnpTitle: "Activar Reenvío UPnP",
+      tsUpnpDesc: "Solicitar apertura de puerto en el router cuando la escucha esté activa.",
+      tsTcpTitle: "Activar TCP Saliente",
+      tsTcpDesc: "Conectar con pares por TCP (necesario salvo que uses proxy SOCKS5).",
+      tsProxyTitle: "URL de Proxy SOCKS5",
+      tsProxyDesc: "Proxy opcional socks5:// o socks5h:// (ej. socks5://127.0.0.1:1080).",
+      tsExtraTrackersTitle: "Trackers Adicionales",
+      tsExtraTrackersDesc: "Una URL por línea (udp://, http://, https://). Se añade a nuevos magnets.",
+      tsApplyChanges: "Guardar Ajustes de Torrent",
+      tsSavedToast: "Ajustes de torrent guardados",
+      tsResetBtn: "Restablecer Ajustes de Torrent",
+      tsResetTitle: "Restablecer Ajustes de Torrent",
+      tsResetConfirm: "¿Restaurar todos los ajustes de torrent? No se borrarán descargas ni archivos.",
+      tsResetToast: "Ajustes de torrent restablecidos",
     },
     de: {
       discover: "ENTDECKEN",
@@ -224,6 +530,108 @@
       srcSortSeedersAsc: "Sortieren: Seeder (Niedrig → Hoch)",
       srcSortSizeDesc: "Sortieren: Größe (Groß → Klein)",
       srcSortSizeAsc: "Sortieren: Größe (Klein → Groß)",
+      dlEmptyTitle: "Noch keine Downloads",
+      dlEmptyDesc: "Öffne einen Film, eine Serie oder einen Anime, klicke auf Quellen und wähle ein Release.",
+      dlFolder: "Download-Ordner",
+      dlChangeFolder: "Ändern",
+      dlSave: "Speichern",
+      dlCancel: "Abbrechen",
+      dlDownload: "Herunterladen",
+      dlStartDownload: "Download starten",
+      dlStarting: "Wird gestartet...",
+      dlInspecting: "Torrent-Metadaten werden geladen...",
+      dlSelectFiles: "Dateien auswählen",
+      dlSelectAll: "Alle auswählen",
+      dlDeselectAll: "Auswahl aufheben",
+      dlTotalSize: "Gesamtgröße",
+      dlSelectedSize: "Ausgewählt",
+      dlFilesCount: "Dateien",
+      dlAlreadyAdded: "Bereits in Downloads",
+      dlStartedToast: "Download gestartet",
+      dlAlreadyAddedToast: "Torrent ist bereits in Downloads",
+      dlViewDownloads: "Downloads anzeigen",
+      dlPause: "Pausieren",
+      dlResume: "Fortsetzen",
+      dlOpenFolder: "Ordner öffnen",
+      dlRemove: "Entfernen",
+      dlRemoveTitle: "Download entfernen",
+      dlRemoveConfirm: "Diesen Torrent aus der Download-Liste entfernen?",
+      dlDeleteFilesLabel: "Dateien auch von der Festplatte löschen",
+      dlStatusInitializing: "Initialisierung",
+      dlStatusDownloading: "Wird geladen",
+      dlStatusPaused: "Pausiert",
+      dlStatusCompleted: "Abgeschlossen",
+      dlStatusError: "Fehler",
+      dlPeers: "Peers",
+      dlEta: "Restzeit",
+      dlSettingsTitle: "Download-Ordner",
+      dlSettingsDesc: "Standardordner für neue Torrent-Downloads.",
+      dlTorrentSettings: "Torrent-Einstellungen",
+      dlOpen: "Öffnen",
+      dlStatusQueued: "Warteschlange",
+      dlQueuedToast: "Zur Warteschlange hinzugefügt",
+      dlMoveUp: "Nach oben",
+      dlMoveDown: "Nach unten",
+      dlDragReorder: "Zum Sortieren ziehen",
+      dlPauseAll: "Alle pausieren",
+      dlResumeAll: "Alle fortsetzen",
+      tsAdvancedSettings: "Erweiterte Einstellungen",
+      tsSectionHeader: "Torrent",
+      tsRestartBanner: "Starte Cinesoft neu, um Netzwerk-/Startänderungen anzuwenden.",
+      tsRestartBadge: "Neustart erforderlich",
+      tsLiveBadge: "Live",
+      tsGroupStorage: "Speicher & Ablauf",
+      tsGroupQueue: "Warteschlange & Seeding",
+      tsGroupSpeed: "Geschwindigkeitslimits",
+      tsGroupNetwork: "Netzwerk, Suche & Tracker",
+      tsSkipJunkTitle: "Müll-Dateien automatisch überspringen",
+      tsSkipJunkDesc: ".txt, .nfo, Bilder, ausführbare Dateien und Sample-Videos abwählen.",
+      tsConfirmSingleTitle: "Einzeldatei-Downloads bestätigen",
+      tsConfirmSingleDesc: "Echte Dateigröße und Zielordner vor dem Start anzeigen.",
+      tsOpenOnAddTitle: "Downloads nach Start öffnen",
+      tsOpenOnAddDesc: "Nach dem Starten automatisch zur Downloads-Ansicht wechseln.",
+      tsMaxActiveTitle: "Max. aktive Downloads",
+      tsMaxActiveDesc: "Weitere Downloads warten in der Warteschlange.",
+      tsUnlimited: "Unbegrenzt",
+      tsAutoPauseTitle: "Bei Fertigstellung pausieren",
+      tsAutoPauseDesc: "Bei 100 % einmalig pausieren, um Seeding im Hintergrund zu stoppen.",
+      tsCleanUnselectedTitle: "Nicht ausgewählte Platzhalter nach Abschluss löschen",
+      tsCleanUnselectedDesc: "Löscht nicht ausgewählte Dateien und leere Unterordner nach Abschluss und Pause. Bei späterer Auswahl werden sie neu erstellt.",
+      dlFilesBtn: "Dateien",
+      dlEditFilesTitle: "Dateien bearbeiten",
+      dlSaveSelection: "Auswahl speichern",
+      dlSavingSelection: "Wird gespeichert...",
+      dlUncheckNote: "Abwählen stoppt den Download; vorhandene Dateien auf der Festplatte werden nicht gelöscht.",
+      dlCheckingFilesHint: "Dateien werden geprüft, bitte kurz warten",
+      dlFilesUpdatedToast: "Dateiauswahl aktualisiert",
+      tsDownLimitTitle: "Download-Limit (KB/s)",
+      tsDownLimitDesc: "Gilt sofort. Leer oder 0 für unbegrenzt.",
+      tsUpLimitTitle: "Upload-Limit (KB/s)",
+      tsUpLimitDesc: "Gilt sofort. Leer oder 0 für unbegrenzt.",
+      tsDhtTitle: "DHT aktivieren",
+      tsDhtDesc: "Peers unabhängig von Trackern finden.",
+      tsTrackersTitle: "Tracker aktivieren",
+      tsTrackersDesc: "Bei HTTP/UDP-Trackern in Magnet-Links anmelden.",
+      tsLsdTitle: "Lokale Suche (LSD) aktivieren",
+      tsLsdDesc: "Peers im lokalen Netzwerk finden.",
+      tsListenerTitle: "Eingehenden Listener aktivieren",
+      tsListenerDesc: "Eingehende Peer-Verbindungen auf einem TCP-Port annehmen.",
+      tsListenPortTitle: "Listen-Port",
+      tsListenPortDesc: "Port 0–65535 (0 wählt einen zufälligen Port).",
+      tsUpnpTitle: "UPnP-Portweiterleitung",
+      tsUpnpDesc: "Automatisch Portweiterleitung am Router anfordern, wenn Listener aktiv ist.",
+      tsTcpTitle: "Ausgehendes TCP aktivieren",
+      tsTcpDesc: "Über TCP verbinden (erforderlich ohne SOCKS5-Proxy).",
+      tsProxyTitle: "SOCKS5-Proxy-URL",
+      tsProxyDesc: "Optionaler socks5://- oder socks5h://-Proxy (z. B. socks5://127.0.0.1:1080).",
+      tsExtraTrackersTitle: "Zusätzliche Tracker",
+      tsExtraTrackersDesc: "Eine URL pro Zeile (udp://, http://, https://). Wird neuen Magnets hinzugefügt.",
+      tsApplyChanges: "Torrent-Einstellungen speichern",
+      tsSavedToast: "Torrent-Einstellungen gespeichert",
+      tsResetBtn: "Torrent-Einstellungen zurücksetzen",
+      tsResetTitle: "Torrent-Einstellungen zurücksetzen",
+      tsResetConfirm: "Alle Torrent-Einstellungen auf Standard zurücksetzen? Aktive Downloads und Dateien bleiben erhalten.",
+      tsResetToast: "Torrent-Einstellungen zurückgesetzt",
     },
     fr: {
       discover: "DÉCOUVRIR",
@@ -275,6 +683,108 @@
       srcSortSeedersAsc: "Trier : Seeders (Bas → Haut)",
       srcSortSizeDesc: "Trier : Taille (Grand → Petit)",
       srcSortSizeAsc: "Trier : Taille (Petit → Grand)",
+      dlEmptyTitle: "Aucun téléchargement",
+      dlEmptyDesc: "Ouvrez un film, une série ou un anime, cliquez sur Sources et choisissez un fichier.",
+      dlFolder: "Dossier de téléchargement",
+      dlChangeFolder: "Modifier",
+      dlSave: "Enregistrer",
+      dlCancel: "Annuler",
+      dlDownload: "Télécharger",
+      dlStartDownload: "Lancer le téléchargement",
+      dlStarting: "Démarrage...",
+      dlInspecting: "Récupération des métadonnées...",
+      dlSelectFiles: "Sélectionner les fichiers",
+      dlSelectAll: "Tout sélectionner",
+      dlDeselectAll: "Tout désélectionner",
+      dlTotalSize: "Taille totale",
+      dlSelectedSize: "Sélectionné",
+      dlFilesCount: "fichiers",
+      dlAlreadyAdded: "Déjà dans Téléchargements",
+      dlStartedToast: "Téléchargement lancé",
+      dlAlreadyAddedToast: "Ce torrent est déjà dans Téléchargements",
+      dlViewDownloads: "Voir les téléchargements",
+      dlPause: "Pause",
+      dlResume: "Reprendre",
+      dlOpenFolder: "Ouvrir le dossier",
+      dlRemove: "Supprimer",
+      dlRemoveTitle: "Supprimer le téléchargement",
+      dlRemoveConfirm: "Retirer ce torrent de votre liste de téléchargements ?",
+      dlDeleteFilesLabel: "Supprimer aussi les fichiers du disque",
+      dlStatusInitializing: "Initialisation",
+      dlStatusDownloading: "Téléchargement",
+      dlStatusPaused: "En pause",
+      dlStatusCompleted: "Terminé",
+      dlStatusError: "Erreur",
+      dlPeers: "pairs",
+      dlEta: "ETA",
+      dlSettingsTitle: "Dossier de téléchargement",
+      dlSettingsDesc: "Dossier par défaut où sont enregistrés les nouveaux téléchargements.",
+      dlTorrentSettings: "Paramètres Torrent",
+      dlOpen: "Ouvrir",
+      dlStatusQueued: "En file d'attente",
+      dlQueuedToast: "Ajouté à la file",
+      dlMoveUp: "Monter",
+      dlMoveDown: "Descendre",
+      dlDragReorder: "Glisser pour réorganiser",
+      dlPauseAll: "Tout mettre en pause",
+      dlResumeAll: "Tout reprendre",
+      tsAdvancedSettings: "Paramètres Avancés",
+      tsSectionHeader: "Torrent",
+      tsRestartBanner: "Redémarrez Cinesoft pour appliquer les changements réseau/démarrage.",
+      tsRestartBadge: "Redémarrage requis",
+      tsLiveBadge: "Direct",
+      tsGroupStorage: "Stockage et Flux",
+      tsGroupQueue: "File d'attente et Partage",
+      tsGroupSpeed: "Limites de Vitesse",
+      tsGroupNetwork: "Réseau, Découverte et Trackers",
+      tsSkipJunkTitle: "Ignorer les fichiers inutiles",
+      tsSkipJunkDesc: "Décocher automatiquement .txt, .nfo, images, exécutables et vidéos sample.",
+      tsConfirmSingleTitle: "Confirmer les fichiers uniques",
+      tsConfirmSingleDesc: "Afficher la taille réelle et la destination avant de lancer un torrent unique.",
+      tsOpenOnAddTitle: "Ouvrir Téléchargements à l'ajout",
+      tsOpenOnAddDesc: "Basculer automatiquement vers Téléchargements après le lancement.",
+      tsMaxActiveTitle: "Téléchargements actifs max",
+      tsMaxActiveDesc: "Les téléchargements supplémentaires patientent en file d'attente.",
+      tsUnlimited: "Illimité",
+      tsAutoPauseTitle: "Pause automatique à la fin",
+      tsAutoPauseDesc: "Mettre en pause à 100 % pour stopper le partage en arrière-plan.",
+      tsCleanUnselectedTitle: "Supprimer les fichiers non sélectionnés à la fin",
+      tsCleanUnselectedDesc: "Supprime en toute sécurité les fichiers non sélectionnés et dossiers vides une fois terminé et en pause. Ils seront recréés si sélectionnés plus tard.",
+      dlFilesBtn: "Fichiers",
+      dlEditFilesTitle: "Modifier les fichiers",
+      dlSaveSelection: "Enregistrer la sélection",
+      dlSavingSelection: "Enregistrement...",
+      dlUncheckNote: "Décocher arrête le téléchargement ; les fichiers existants sur le disque ne sont pas supprimés.",
+      dlCheckingFilesHint: "Vérification des fichiers, réessayez dans un instant",
+      dlFilesUpdatedToast: "Sélection de fichiers mise à jour",
+      tsDownLimitTitle: "Limite de téléchargement (Ko/s)",
+      tsDownLimitDesc: "Appliqué en direct. Vide ou 0 pour illimité.",
+      tsUpLimitTitle: "Limite d'envoi (Ko/s)",
+      tsUpLimitDesc: "Appliqué en direct. Vide ou 0 pour illimité.",
+      tsDhtTitle: "Activer DHT",
+      tsDhtDesc: "Découvrir des pairs sans dépendre uniquement des trackers.",
+      tsTrackersTitle: "Activer les Trackers",
+      tsTrackersDesc: "Annoncer aux trackers HTTP/UDP des liens magnet.",
+      tsLsdTitle: "Découverte Locale (LSD)",
+      tsLsdDesc: "Trouver des pairs sur votre réseau local.",
+      tsListenerTitle: "Activer l'écoute entrante",
+      tsListenerDesc: "Accepter les connexions entrantes sur un port TCP.",
+      tsListenPortTitle: "Port d'écoute",
+      tsListenPortDesc: "Port 0–65535 (0 choisit un port aléatoire).",
+      tsUpnpTitle: "Redirection de port UPnP",
+      tsUpnpDesc: "Demander automatiquement l'ouverture du port sur le routeur.",
+      tsTcpTitle: "Activer TCP sortant",
+      tsTcpDesc: "Se connecter aux pairs en TCP (requis sans proxy SOCKS5).",
+      tsProxyTitle: "URL Proxy SOCKS5",
+      tsProxyDesc: "Proxy optionnel socks5:// ou socks5h:// (ex. socks5://127.0.0.1:1080).",
+      tsExtraTrackersTitle: "Trackers supplémentaires",
+      tsExtraTrackersDesc: "Une URL par ligne (udp://, http://, https://). Ajoutés aux nouveaux magnets.",
+      tsApplyChanges: "Enregistrer les paramètres Torrent",
+      tsSavedToast: "Paramètres torrent enregistrés",
+      tsResetBtn: "Réinitialiser les paramètres Torrent",
+      tsResetTitle: "Réinitialiser les paramètres Torrent",
+      tsResetConfirm: "Rétablir tous les paramètres torrent par défaut ? Les téléchargements et fichiers ne seront pas supprimés.",
+      tsResetToast: "Paramètres torrent réinitialisés",
     },
   };
 
@@ -445,8 +955,82 @@
   let discoverObserver = null;
   let searchRequestId = 0;
   let detailRequestId = 0;
+  let downloadsPollTimer = null;
+  let downloadsRefreshInFlight = false;
+  let downloadsDirCache = "";
+  let torrentSettingsCache = null;
+  let lastDownloadsItems = [];
+  let pendingHighlightTorrentSettings = false;
+  let isReordering = false;
+  let bulkActionInFlight = false;
   const cardItemMap = new WeakMap();
   const animeSeasonsCache = new Map();
+
+  async function pickDownloadDir(onPicked) {
+    try {
+      const picked = await invoke("torrent_pick_download_dir");
+      if (!picked) return null;
+      downloadsDirCache = picked;
+      if (torrentSettingsCache) {
+        torrentSettingsCache.download_dir = picked;
+      }
+      showToast(`${t("dlFolder")}: ${picked}`);
+      onPicked?.(picked);
+      return picked;
+    } catch (err) {
+      showToast(String(err));
+      return null;
+    }
+  }
+
+  function isJunkTorrentFile(path) {
+    const lower = String(path || "").toLowerCase();
+    const base = lower.split(/[\\/]/).pop() || lower;
+    const extMatch = base.match(/\.([a-z0-9]+)$/);
+    const ext = extMatch ? `.${extMatch[1]}` : "";
+    const junkExts = new Set([
+      ".txt", ".nfo", ".url", ".exe", ".bat",
+      ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".lnk", ".sfv",
+    ]);
+    if (junkExts.has(ext)) return true;
+    if (/(^|[\\/._\-\s])sample([\\/._\-\s.]|$)/i.test(lower)) return true;
+    return false;
+  }
+
+  function stopDownloadsPolling() {
+    if (downloadsPollTimer) {
+      clearTimeout(downloadsPollTimer);
+      downloadsPollTimer = null;
+    }
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let val = n;
+    let idx = 0;
+    while (val >= 1024 && idx < units.length - 1) {
+      val /= 1024;
+      idx += 1;
+    }
+    return idx === 0 ? `${Math.round(val)} ${units[idx]}` : `${val.toFixed(idx >= 3 ? 2 : 1)} ${units[idx]}`;
+  }
+
+  function formatSpeed(bytesPerSec) {
+    const n = Number(bytesPerSec) || 0;
+    if (n <= 0) return "0 B/s";
+    return `${formatBytes(n)}/s`;
+  }
+
+  function highlightDownloadsNav() {
+    const navBtn = document.querySelector('.nav-item[data-view="downloads"]');
+    if (!navBtn) return;
+    navBtn.classList.remove("nav-pulse");
+    void navBtn.offsetWidth;
+    navBtn.classList.add("nav-pulse");
+    setTimeout(() => navBtn.classList.remove("nav-pulse"), 1800);
+  }
 
   function stopHeroSlideshow() {
     if (heroSlideTimer) {
@@ -871,6 +1455,7 @@
   function navigateTo(view) {
     stopHeroSlideshow();
     stopDiscoverObserver();
+    stopDownloadsPolling();
     closeCardActionMenu();
     if (view !== "detail") {
       state.previousView = view;
@@ -1474,19 +2059,1169 @@
     });
   }
 
-  // --- Downloads Placeholder View ---
-  function renderDownloadsView() {
-    mainEl.innerHTML = `
-      <div class="view-container">
-        <div class="view-header">
-          <h1 class="view-title">${escapeHtml(t("downloads"))}</h1>
+  // --- Downloads View ---
+  function openRemoveDownloadModal(item, onRemoved) {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("dlRemoveTitle"))}</div>
+          <button class="modal-close-btn" id="dl-rm-close" aria-label="Close">×</button>
         </div>
-        <div class="state-box">
-          <h3>${escapeHtml(t("downloadsSoonTitle"))}</h3>
-          <p>${escapeHtml(t("downloadsSoonDesc"))}</p>
+        <div class="modal-body">
+          <p class="dl-modal-hint">${escapeHtml(t("dlRemoveConfirm"))}</p>
+          <div class="dl-remove-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
+          <label class="dl-checkbox-row">
+            <input type="checkbox" id="dl-rm-delete-files" />
+            <span>${escapeHtml(t("dlDeleteFilesLabel"))}</span>
+          </label>
+          <div id="dl-rm-error" class="dl-inline-error"></div>
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="dl-rm-cancel">${escapeHtml(t("dlCancel"))}</button>
+            <button type="button" class="btn btn-danger btn-sm" id="dl-rm-confirm">${escapeHtml(t("dlRemove"))}</button>
+          </div>
         </div>
       </div>
     `;
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#dl-rm-close").addEventListener("click", close);
+    overlay.querySelector("#dl-rm-cancel").addEventListener("click", close);
+
+    const confirmBtn = overlay.querySelector("#dl-rm-confirm");
+    const checkbox = overlay.querySelector("#dl-rm-delete-files");
+    const errEl = overlay.querySelector("#dl-rm-error");
+
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      errEl.textContent = "";
+      try {
+        await invoke("torrent_delete", {
+          id: item.info_hash || String(item.id),
+          deleteFiles: Boolean(checkbox.checked),
+        });
+        close();
+        onRemoved?.();
+      } catch (err) {
+        errEl.textContent = String(err);
+        confirmBtn.disabled = false;
+      }
+    });
+
+    document.body.appendChild(overlay);
+  }
+
+  function openResetTorrentSettingsModal(onConfirmed) {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("tsResetTitle"))}</div>
+          <button class="modal-close-btn" id="ts-rst-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="dl-modal-hint">${escapeHtml(t("tsResetConfirm"))}</p>
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="ts-rst-cancel">${escapeHtml(t("dlCancel"))}</button>
+            <button type="button" class="btn btn-danger btn-sm" id="ts-rst-confirm">${escapeHtml(t("tsResetBtn"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#ts-rst-close").addEventListener("click", close);
+    overlay.querySelector("#ts-rst-cancel").addEventListener("click", close);
+    overlay.querySelector("#ts-rst-confirm").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      close();
+      await onConfirmed?.();
+    });
+
+    document.body.appendChild(overlay);
+  }
+
+  function getDownloadStatusLabel(stateKey) {
+    switch (stateKey) {
+      case "initializing":
+        return t("dlStatusInitializing");
+      case "downloading":
+        return t("dlStatusDownloading");
+      case "queued":
+        return t("dlStatusQueued");
+      case "paused":
+        return t("dlStatusPaused");
+      case "completed":
+        return t("dlStatusCompleted");
+      case "error":
+        return t("dlStatusError");
+      default:
+        return stateKey || "";
+    }
+  }
+
+  function sortDownloadsItems(items) {
+    const list = [...(items || [])];
+    list.sort((a, b) => (a.sort_order - b.sort_order) || (a.added_at - b.added_at) || (a.id - b.id));
+    return list;
+  }
+
+  function updateBulkButtonsState(items) {
+    const pauseAllBtn = document.getElementById("dl-pause-all-btn");
+    const resumeAllBtn = document.getElementById("dl-resume-all-btn");
+    if (!pauseAllBtn || !resumeAllBtn) return;
+
+    const list = items || [];
+    const canPauseAll = list.some(
+      (it) =>
+        it.state === "downloading" ||
+        it.state === "initializing" ||
+        it.state === "queued" ||
+        (it.state === "completed" && it.is_live)
+    );
+    const canResumeAll = list.some((it) => !it.finished && it.user_paused);
+
+    pauseAllBtn.disabled = bulkActionInFlight || !canPauseAll;
+    resumeAllBtn.disabled = bulkActionInFlight || !canResumeAll;
+  }
+
+  function renderDownloadsView() {
+    stopDownloadsPolling();
+
+    const folderIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+    const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>`;
+
+    mainEl.innerHTML = `
+      <div class="view-container">
+        <div class="view-header dl-view-header">
+          <h1 class="view-title">${escapeHtml(t("downloads"))}</h1>
+          <div class="dl-header-controls">
+            <div class="dl-dir-pill" id="dl-header-dir">
+              ${folderIcon}
+              <span class="dl-dir-path" id="dl-header-dir-path" title="${escapeHtml(downloadsDirCache || "")}">${escapeHtml(downloadsDirCache || "...")}</span>
+              <button type="button" class="dl-dir-change-btn" id="dl-header-dir-btn">${escapeHtml(t("dlChangeFolder"))}</button>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm dl-settings-shortcut" id="dl-torrent-settings-btn">
+              ${gearIcon}
+              <span>${escapeHtml(t("dlTorrentSettings"))}</span>
+            </button>
+          </div>
+        </div>
+        <div class="dl-action-strip">
+          <div class="dl-bulk-actions">
+            <button type="button" class="btn btn-dark btn-sm dl-bulk-btn" id="dl-pause-all-btn" disabled>
+              ${DL_PAUSE_SVG}
+              <span>${escapeHtml(t("dlPauseAll"))}</span>
+            </button>
+            <button type="button" class="btn btn-dark btn-sm dl-bulk-btn" id="dl-resume-all-btn" disabled>
+              ${DL_PLAY_SVG}
+              <span>${escapeHtml(t("dlResumeAll"))}</span>
+            </button>
+          </div>
+        </div>
+        <div id="downloads-list-area">${spinnerHtml("Loading downloads...")}</div>
+      </div>
+    `;
+
+    const dirPathEl = document.getElementById("dl-header-dir-path");
+    const dirBtn = document.getElementById("dl-header-dir-btn");
+    const settingsShortcutBtn = document.getElementById("dl-torrent-settings-btn");
+    const pauseAllBtn = document.getElementById("dl-pause-all-btn");
+    const resumeAllBtn = document.getElementById("dl-resume-all-btn");
+
+    invoke("torrent_get_download_dir")
+      .then((dir) => {
+        downloadsDirCache = dir;
+        if (dirPathEl && dirPathEl.isConnected) {
+          dirPathEl.textContent = dir;
+          dirPathEl.title = dir;
+        }
+      })
+      .catch(() => {});
+
+    dirBtn?.addEventListener("click", () => {
+      pickDownloadDir((savedPath) => {
+        if (dirPathEl && dirPathEl.isConnected) {
+          dirPathEl.textContent = savedPath;
+          dirPathEl.title = savedPath;
+        }
+      });
+    });
+
+    settingsShortcutBtn?.addEventListener("click", () => {
+      pendingHighlightTorrentSettings = true;
+      navigateTo("settings");
+    });
+
+    const runBulkAction = async (cmd) => {
+      if (bulkActionInFlight) return;
+      bulkActionInFlight = true;
+      isReordering = true;
+      updateBulkButtonsState(lastDownloadsItems);
+      try {
+        await invoke(cmd);
+      } catch (err) {
+        showToast(String(err));
+      } finally {
+        bulkActionInFlight = false;
+        isReordering = false;
+        await refreshDownloadsList();
+      }
+    };
+
+    pauseAllBtn?.addEventListener("click", () => runBulkAction("torrent_pause_all"));
+    resumeAllBtn?.addEventListener("click", () => runBulkAction("torrent_resume_all"));
+
+    refreshDownloadsList();
+  }
+
+  async function refreshDownloadsList() {
+    if (state.currentView !== "downloads") {
+      stopDownloadsPolling();
+      return;
+    }
+    if (downloadsRefreshInFlight) return;
+    downloadsRefreshInFlight = true;
+
+    const area = document.getElementById("downloads-list-area");
+    try {
+      const items = await invoke("torrent_list");
+      if (state.currentView !== "downloads" || !area || !area.isConnected) return;
+
+      lastDownloadsItems = items || [];
+      updateBulkButtonsState(lastDownloadsItems);
+
+      if (!isReordering) {
+        paintDownloadsList(area, lastDownloadsItems);
+      }
+
+      const hasActive = lastDownloadsItems.some(
+        (item) =>
+          item.state === "downloading" ||
+          item.state === "initializing" ||
+          (item.state === "completed" && item.is_live)
+      );
+      stopDownloadsPolling();
+      if (hasActive) {
+        downloadsPollTimer = setTimeout(() => {
+          refreshDownloadsList();
+        }, 1000);
+      }
+    } catch (err) {
+      if (state.currentView !== "downloads" || !area || !area.isConnected) return;
+      area.innerHTML = `
+        <div class="state-box">
+          <h3>Could not load downloads</h3>
+          <p>${escapeHtml(err)}</p>
+        </div>
+      `;
+    } finally {
+      downloadsRefreshInFlight = false;
+    }
+  }
+
+  const DL_PAUSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>`;
+  const DL_PLAY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+  const DL_FOLDER_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+  const DL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+  const DL_POSTER_FALLBACK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="7" y1="4" x2="7" y2="20"></line><line x1="17" y1="4" x2="17" y2="20"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>`;
+  const DL_CHEVRON_UP_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>`;
+  const DL_CHEVRON_DOWN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+  const DL_GRIP_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>`;
+  const DL_FILES_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>`;
+
+  function openEditTorrentFilesModal(item) {
+    let closed = false;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-md">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("dlEditFilesTitle"))}</div>
+          <button class="modal-close-btn" id="ef-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="ef-body">
+          ${spinnerHtml("Loading files...")}
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#ef-close").addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const bodyEl = overlay.querySelector("#ef-body");
+
+    invoke("torrent_get_files", { infoHash: item.info_hash || String(item.id) })
+      .then((res) => {
+        if (closed || !overlay.isConnected) return;
+
+        const files = Array.isArray(res.files) ? res.files : [];
+        const initialSelected = new Set(files.filter((f) => f.selected).map((f) => f.idx));
+        const selected = new Set(initialSelected);
+
+        const calcSelectedBytes = () =>
+          files.reduce((acc, f) => (selected.has(f.idx) ? acc + (Number(f.size) || 0) : acc), 0);
+
+        const hasUncheckedAny = () => {
+          for (const idx of initialSelected) {
+            if (!selected.has(idx)) return true;
+          }
+          return false;
+        };
+
+        bodyEl.innerHTML = `
+          <div class="ta-summary">
+            <div class="ta-name" title="${escapeHtml(res.name)}">${escapeHtml(res.name)}</div>
+            <div class="ta-meta-row">
+              <span class="ta-pill">${escapeHtml(t("dlTotalSize"))}: ${escapeHtml(formatBytes(res.total_bytes))}</span>
+              <span class="ta-pill">${files.length} ${escapeHtml(t("dlFilesCount"))}</span>
+              ${
+                res.is_initializing
+                  ? `<span class="ta-pill ta-pill-warn">${escapeHtml(t("dlCheckingFilesHint"))}</span>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <div class="ta-files-toolbar">
+            <span class="ta-selected-summary" id="ef-selected-summary"></span>
+            <div class="ta-toolbar-btns">
+              <button type="button" class="btn btn-dark btn-xs" id="ef-select-all">${escapeHtml(t("dlSelectAll"))}</button>
+              <button type="button" class="btn btn-dark btn-xs" id="ef-deselect-all">${escapeHtml(t("dlDeselectAll"))}</button>
+            </div>
+          </div>
+          <div class="ta-files-list" id="ef-files-list"></div>
+
+          <div class="ta-uncheck-note" id="ef-uncheck-note" style="display: none;">${escapeHtml(
+            t("dlUncheckNote")
+          )}</div>
+          <div id="ef-error" class="dl-inline-error"></div>
+
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="ef-cancel">${escapeHtml(t("dlCancel"))}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ef-save">${escapeHtml(
+              t("dlSaveSelection")
+            )}</button>
+          </div>
+        `;
+
+        const summaryEl = bodyEl.querySelector("#ef-selected-summary");
+        const saveBtn = bodyEl.querySelector("#ef-save");
+        const noteEl = bodyEl.querySelector("#ef-uncheck-note");
+        const errEl = bodyEl.querySelector("#ef-error");
+        const filesListEl = bodyEl.querySelector("#ef-files-list");
+
+        const syncUi = () => {
+          if (summaryEl) {
+            summaryEl.textContent = `${t("dlSelectedSize")}: ${selected.size} / ${files.length} (${formatBytes(
+              calcSelectedBytes()
+            )})`;
+          }
+          if (noteEl) {
+            noteEl.style.display = hasUncheckedAny() ? "block" : "none";
+          }
+          if (saveBtn) {
+            saveBtn.disabled = res.is_initializing || (files.length > 0 && selected.size === 0);
+          }
+        };
+
+        files.forEach((f) => {
+          const pct =
+            typeof f.progress_bytes === "number" && f.size > 0 && f.progress_bytes > 0
+              ? Math.min(100, Math.round((f.progress_bytes / f.size) * 100))
+              : null;
+          const row = document.createElement("label");
+          row.className = `ta-file-row${selected.has(f.idx) ? " selected" : ""}`;
+          row.innerHTML = `
+            <input type="checkbox" data-idx="${f.idx}" ${selected.has(f.idx) ? "checked" : ""} />
+            <span class="ta-file-path" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+            ${pct != null ? `<span class="ta-file-pct">${pct}%</span>` : ""}
+            <span class="ta-file-size">${escapeHtml(formatBytes(f.size))}</span>
+          `;
+          const cb = row.querySelector("input");
+          cb.addEventListener("change", () => {
+            if (cb.checked) selected.add(f.idx);
+            else selected.delete(f.idx);
+            row.classList.toggle("selected", cb.checked);
+            syncUi();
+          });
+          filesListEl.appendChild(row);
+        });
+
+        bodyEl.querySelector("#ef-select-all")?.addEventListener("click", () => {
+          files.forEach((f) => selected.add(f.idx));
+          filesListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+            cb.checked = true;
+            cb.closest(".ta-file-row")?.classList.add("selected");
+          });
+          syncUi();
+        });
+
+        bodyEl.querySelector("#ef-deselect-all")?.addEventListener("click", () => {
+          selected.clear();
+          filesListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+            cb.checked = false;
+            cb.closest(".ta-file-row")?.classList.remove("selected");
+          });
+          syncUi();
+        });
+
+        bodyEl.querySelector("#ef-cancel")?.addEventListener("click", close);
+
+        saveBtn?.addEventListener("click", async () => {
+          const onlyFiles = Array.from(selected).sort((a, b) => a - b);
+          if (onlyFiles.length === 0) return;
+          saveBtn.disabled = true;
+          saveBtn.textContent = t("dlSavingSelection");
+          errEl.textContent = "";
+
+          try {
+            const updatedItems = await invoke("torrent_update_files", {
+              infoHash: res.info_hash,
+              onlyFiles,
+            });
+            close();
+            showToast(t("dlFilesUpdatedToast"));
+            if (Array.isArray(updatedItems) && state.currentView === "downloads") {
+              lastDownloadsItems = updatedItems;
+              updateBulkButtonsState(lastDownloadsItems);
+              const area = document.getElementById("downloads-list-area");
+              if (area && area.isConnected) {
+                paintDownloadsList(area, lastDownloadsItems);
+              }
+              const hasActive = lastDownloadsItems.some(
+                (it) =>
+                  it.state === "downloading" ||
+                  it.state === "initializing" ||
+                  (it.state === "completed" && it.is_live)
+              );
+              stopDownloadsPolling();
+              if (hasActive) {
+                downloadsPollTimer = setTimeout(() => {
+                  refreshDownloadsList();
+                }, 1000);
+              }
+            }
+          } catch (err) {
+            const msg = String(err);
+            errEl.textContent = msg;
+            showToast(msg);
+            saveBtn.disabled = false;
+            saveBtn.textContent = t("dlSaveSelection");
+          }
+        });
+
+        syncUi();
+      })
+      .catch((err) => {
+        if (closed || !overlay.isConnected) return;
+        bodyEl.innerHTML = `
+          <div class="state-box">
+            <h3>Could not load files</h3>
+            <p>${escapeHtml(err)}</p>
+          </div>
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="ef-err-close">${escapeHtml(t("dlCancel"))}</button>
+          </div>
+        `;
+        bodyEl.querySelector("#ef-err-close")?.addEventListener("click", close);
+      });
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  }
+
+  function waitForTransitionEnd(el, fallbackMs = 220) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        el.removeEventListener("transitionend", onEnd);
+        resolve();
+      };
+      const onEnd = (e) => {
+        if (e.target === el && e.propertyName === "transform") finish();
+      };
+      el.addEventListener("transitionend", onEnd);
+      const timer = setTimeout(finish, fallbackMs);
+    });
+  }
+
+  function syncReorderRailStates(listEl) {
+    if (!listEl) return;
+    const cards = Array.from(listEl.querySelectorAll(":scope > .download-card[data-hash]"));
+    const single = cards.length < 2;
+    cards.forEach((card, idx) => {
+      const rail = card.querySelector(".dl-reorder-rail");
+      const upBtn = card.querySelector('[data-role="move-up"]');
+      const downBtn = card.querySelector('[data-role="move-down"]');
+      const grip = card.querySelector('[data-role="drag-handle"]');
+      if (rail) rail.classList.toggle("is-muted", single);
+      if (upBtn) upBtn.disabled = single || idx === 0;
+      if (downBtn) downBtn.disabled = single || idx === cards.length - 1;
+      if (grip) grip.setAttribute("aria-disabled", single ? "true" : "false");
+    });
+  }
+
+  async function commitManualOrderFromDom(listEl, prevOrderHashes) {
+    const cards = Array.from(listEl.querySelectorAll(":scope > .download-card[data-hash]"));
+    const orderedHashes = cards.map((c) => c.dataset.hash);
+
+    // Update cached sort_order values optimistically
+    const orderIdx = new Map(orderedHashes.map((h, i) => [h, i]));
+    lastDownloadsItems.forEach((it) => {
+      if (orderIdx.has(it.info_hash)) {
+        it.sort_order = orderIdx.get(it.info_hash);
+      }
+    });
+
+    syncReorderRailStates(listEl);
+
+    isReordering = true;
+    try {
+      const updatedItems = await invoke("torrent_reorder", { orderedHashes });
+      isReordering = false;
+      if (Array.isArray(updatedItems) && state.currentView === "downloads") {
+        lastDownloadsItems = updatedItems;
+        updateBulkButtonsState(lastDownloadsItems);
+        const area = document.getElementById("downloads-list-area");
+        if (area && area.isConnected) {
+          paintDownloadsList(area, lastDownloadsItems);
+        }
+        const hasActive = lastDownloadsItems.some(
+          (item) =>
+            item.state === "downloading" ||
+            item.state === "initializing" ||
+            (item.state === "completed" && item.is_live)
+        );
+        stopDownloadsPolling();
+        if (hasActive) {
+          downloadsPollTimer = setTimeout(() => {
+            refreshDownloadsList();
+          }, 1000);
+        }
+      }
+    } catch (err) {
+      isReordering = false;
+      showToast(String(err));
+      // Revert DOM order cleanly
+      const cardMap = new Map(cards.map((c) => [c.dataset.hash, c]));
+      prevOrderHashes.forEach((h, i) => {
+        const c = cardMap.get(h);
+        if (c && listEl.children[i] !== c) {
+          listEl.insertBefore(c, listEl.children[i] || null);
+        }
+      });
+      syncReorderRailStates(listEl);
+    }
+  }
+
+  async function moveDownloadCardByOffset(card, delta) {
+    const listEl = card.parentElement;
+    if (!listEl || isReordering) return;
+    const cards = Array.from(listEl.querySelectorAll(":scope > .download-card[data-hash]"));
+    if (cards.length < 2) return;
+
+    const fromIdx = cards.indexOf(card);
+    const toIdx = fromIdx + delta;
+    if (fromIdx < 0 || toIdx < 0 || toIdx >= cards.length) return;
+
+    const otherCard = cards[toIdx];
+    const prevOrder = cards.map((c) => c.dataset.hash);
+
+    isReordering = true;
+
+    const reduceMotion = prefersReducedMotion();
+    const firstTopA = reduceMotion ? 0 : card.getBoundingClientRect().top;
+    const firstTopB = reduceMotion ? 0 : otherCard.getBoundingClientRect().top;
+
+    if (delta < 0) {
+      listEl.insertBefore(card, otherCard);
+    } else {
+      listEl.insertBefore(card, otherCard.nextSibling);
+    }
+
+    if (!reduceMotion) {
+      const lastTopA = card.getBoundingClientRect().top;
+      const lastTopB = otherCard.getBoundingClientRect().top;
+      const dyA = firstTopA - lastTopA;
+      const dyB = firstTopB - lastTopB;
+
+      card.classList.add("is-shifting");
+      otherCard.classList.add("is-shifting");
+      card.style.transition = "none";
+      otherCard.style.transition = "none";
+      card.style.transform = `translate3d(0, ${dyA}px, 0)`;
+      otherCard.style.transform = `translate3d(0, ${dyB}px, 0)`;
+
+      // Force reflow before animating back to resting position
+      void listEl.offsetHeight;
+
+      const anim = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
+      card.style.transition = anim;
+      otherCard.style.transition = anim;
+      card.style.transform = "translate3d(0, 0, 0)";
+      otherCard.style.transform = "translate3d(0, 0, 0)";
+
+      await Promise.all([
+        waitForTransitionEnd(card, 240),
+        waitForTransitionEnd(otherCard, 240),
+      ]);
+
+      card.style.transition = "none";
+      otherCard.style.transition = "none";
+      card.style.transform = "";
+      otherCard.style.transform = "";
+      card.classList.remove("is-shifting");
+      otherCard.classList.remove("is-shifting");
+      void listEl.offsetHeight;
+      card.style.transition = "";
+      otherCard.style.transition = "";
+    }
+
+    await commitManualOrderFromDom(listEl, prevOrder);
+  }
+
+  function startPointerDragReorder(e, card, gripEl) {
+    if (e.button !== 0 || isReordering) return;
+    const listEl = card.parentElement;
+    if (!listEl) return;
+    const initialCards = Array.from(listEl.querySelectorAll(":scope > .download-card[data-hash]"));
+    if (initialCards.length < 2) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const startY = e.clientY;
+    const startScrollTop = mainEl.scrollTop;
+    const fromIdx = initialCards.indexOf(card);
+    const prevOrder = initialCards.map((c) => c.dataset.hash);
+
+    let activated = false;
+    let targetIdx = fromIdx;
+    let lastClientY = startY;
+    let autoScrollRaf = null;
+    let origTops = [];
+    let heights = [];
+    let gap = 12;
+    let minDy = 0;
+    let maxDy = 0;
+    let dragSlotStep = 0;
+
+    const activateDrag = () => {
+      activated = true;
+      isReordering = true;
+
+      const scrollNow = mainEl.scrollTop;
+      const rects = initialCards.map((c) => c.getBoundingClientRect());
+      origTops = rects.map((r) => r.top + scrollNow);
+      heights = rects.map((r) => r.height);
+
+      if (rects.length >= 2) {
+        const measuredGap = rects[1].top - rects[0].bottom;
+        gap = Number.isFinite(measuredGap) && measuredGap >= 0 ? measuredGap : 12;
+      }
+
+      dragSlotStep = heights[fromIdx] + gap;
+      const last = initialCards.length - 1;
+      minDy = origTops[0] - origTops[fromIdx] - 8;
+      maxDy = origTops[last] + heights[last] - (origTops[fromIdx] + heights[fromIdx]) + 8;
+
+      listEl.classList.add("dl-list-dragging");
+      card.classList.add("is-dragging");
+      card.style.transition = "none";
+      gripEl.classList.add("is-grabbing");
+      document.body.classList.add("dl-reordering-active");
+
+      const shiftTransition = prefersReducedMotion()
+        ? "none"
+        : "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+      initialCards.forEach((c, i) => {
+        if (i !== fromIdx) {
+          c.classList.add("is-shifting");
+          c.style.transition = shiftTransition;
+          c.style.transform = "translate3d(0, 0, 0)";
+        }
+      });
+    };
+
+    const updateDragFrame = (clientY) => {
+      if (!activated) return;
+      const scrollDelta = mainEl.scrollTop - startScrollTop;
+      const rawDy = clientY - startY + scrollDelta;
+      const dy = Math.max(minDy, Math.min(maxDy, rawDy));
+
+      card.style.transform = `translate3d(0, ${dy}px, 0) scale(1.015)`;
+
+      const dragCenter = origTops[fromIdx] + dy + heights[fromIdx] / 2;
+      let newIdx = 0;
+      for (let i = 0; i < initialCards.length; i++) {
+        if (i === fromIdx) continue;
+        const mid = origTops[i] + heights[i] / 2;
+        if (dragCenter > mid) {
+          newIdx += 1;
+        }
+      }
+      targetIdx = newIdx;
+
+      for (let i = 0; i < initialCards.length; i++) {
+        if (i === fromIdx) continue;
+        let shift = 0;
+        if (fromIdx < targetIdx && i > fromIdx && i <= targetIdx) {
+          shift = -dragSlotStep;
+        } else if (fromIdx > targetIdx && i >= targetIdx && i < fromIdx) {
+          shift = dragSlotStep;
+        }
+        initialCards[i].style.transform =
+          shift === 0 ? "translate3d(0, 0, 0)" : `translate3d(0, ${shift}px, 0)`;
+      }
+    };
+
+    const stopAutoScroll = () => {
+      if (autoScrollRaf != null) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    };
+
+    const tickAutoScroll = () => {
+      if (!activated) {
+        autoScrollRaf = null;
+        return;
+      }
+      const box = mainEl.getBoundingClientRect();
+      const edge = 56;
+      let speed = 0;
+      if (lastClientY < box.top + edge) {
+        speed = -Math.ceil(((box.top + edge - lastClientY) / edge) * 11);
+      } else if (lastClientY > box.bottom - edge) {
+        speed = Math.ceil(((lastClientY - (box.bottom - edge)) / edge) * 11);
+      }
+
+      if (speed !== 0) {
+        const before = mainEl.scrollTop;
+        mainEl.scrollTop = before + speed;
+        if (mainEl.scrollTop !== before) {
+          updateDragFrame(lastClientY);
+        }
+        autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+      } else {
+        autoScrollRaf = null;
+      }
+    };
+
+    const detachListeners = () => {
+      stopAutoScroll();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onCancel);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+
+    const clearAllDragStyles = () => {
+      listEl.classList.remove("dl-list-dragging");
+      gripEl.classList.remove("is-grabbing");
+      document.body.classList.remove("dl-reordering-active");
+      initialCards.forEach((c) => {
+        c.classList.remove("is-dragging", "is-shifting");
+        c.style.transition = "none";
+        c.style.transform = "";
+      });
+      void listEl.offsetHeight;
+      initialCards.forEach((c) => {
+        c.style.transition = "";
+      });
+    };
+
+    const onMove = (ev) => {
+      lastClientY = ev.clientY;
+      if (!activated) {
+        if (Math.abs(ev.clientY - startY) < 4) return;
+        activateDrag();
+      }
+      ev.preventDefault();
+      updateDragFrame(ev.clientY);
+      if (autoScrollRaf == null) {
+        autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+      }
+    };
+
+    const onUp = async () => {
+      detachListeners();
+      if (!activated) return;
+
+      let finalDy = 0;
+      if (targetIdx > fromIdx) {
+        finalDy = origTops[targetIdx] + heights[targetIdx] - (origTops[fromIdx] + heights[fromIdx]);
+      } else if (targetIdx < fromIdx) {
+        finalDy = origTops[targetIdx] - origTops[fromIdx];
+      }
+
+      if (!prefersReducedMotion()) {
+        card.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+        card.style.transform = `translate3d(0, ${finalDy}px, 0) scale(1)`;
+        await waitForTransitionEnd(card, 220);
+      }
+
+      // Single non-animated frame: commit DOM reorder and strip transforms cleanly
+      initialCards.forEach((c) => {
+        c.style.transition = "none";
+      });
+
+      if (targetIdx !== fromIdx) {
+        if (targetIdx > fromIdx) {
+          listEl.insertBefore(card, initialCards[targetIdx].nextSibling);
+        } else {
+          listEl.insertBefore(card, initialCards[targetIdx]);
+        }
+      }
+
+      clearAllDragStyles();
+
+      if (targetIdx !== fromIdx) {
+        await commitManualOrderFromDom(listEl, prevOrder);
+      } else {
+        isReordering = false;
+      }
+    };
+
+    const onCancel = async () => {
+      detachListeners();
+      if (!activated) return;
+
+      if (!prefersReducedMotion()) {
+        const settle = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+        initialCards.forEach((c) => {
+          c.style.transition = settle;
+          c.style.transform = "translate3d(0, 0, 0)";
+        });
+        await waitForTransitionEnd(card, 200);
+      }
+
+      clearAllDragStyles();
+      isReordering = false;
+    };
+
+    const onKeyDown = (ev) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        onCancel();
+      }
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onCancel);
+    document.addEventListener("keydown", onKeyDown);
+  }
+
+  function createDownloadCardElement(item) {
+    const card = document.createElement("div");
+    card.className = `download-card dl-state-${item.state}`;
+    card.dataset.hash = item.info_hash;
+
+    const posterHtml = item.poster_url
+      ? `<img class="dl-poster-img" src="${escapeHtml(item.poster_url)}" alt="${escapeHtml(
+          item.display_title || item.name
+        )}" loading="lazy" decoding="async" />`
+      : `<div class="dl-poster-placeholder">${DL_POSTER_FALLBACK_SVG}</div>`;
+
+    card.innerHTML = `
+      <div class="dl-reorder-rail">
+        <button type="button" class="dl-reorder-btn" data-role="move-up" aria-label="${escapeHtml(
+          t("dlMoveUp")
+        )}" title="${escapeHtml(t("dlMoveUp"))}">${DL_CHEVRON_UP_SVG}</button>
+        <div class="dl-drag-grip" data-role="drag-handle" role="button" tabindex="0" aria-label="${escapeHtml(
+          t("dlDragReorder")
+        )}" title="${escapeHtml(t("dlDragReorder"))}">${DL_GRIP_SVG}</div>
+        <button type="button" class="dl-reorder-btn" data-role="move-down" aria-label="${escapeHtml(
+          t("dlMoveDown")
+        )}" title="${escapeHtml(t("dlMoveDown"))}">${DL_CHEVRON_DOWN_SVG}</button>
+      </div>
+      <div class="dl-poster-thumb">${posterHtml}</div>
+      <div class="dl-card-content">
+        <div class="download-card-top">
+          <div class="download-title-wrap">
+            <div class="download-title"></div>
+            <span class="dl-status-badge"></span>
+          </div>
+          <div class="download-actions">
+            <button type="button" class="btn btn-dark btn-sm dl-action-btn" data-role="toggle"></button>
+            <button type="button" class="btn btn-dark btn-sm dl-action-btn" data-role="edit-files" title="${escapeHtml(
+              t("dlFilesBtn")
+            )}" style="display: none;">
+              ${DL_FILES_SVG}
+              <span>${escapeHtml(t("dlFilesBtn"))}</span>
+            </button>
+            <button type="button" class="btn btn-dark btn-sm dl-action-btn" data-role="folder" title="${escapeHtml(
+              t("dlOpenFolder")
+            )}">
+              ${DL_FOLDER_SVG}
+              <span>${escapeHtml(t("dlOpenFolder"))}</span>
+            </button>
+            <button type="button" class="btn btn-dark btn-sm dl-action-btn dl-remove-btn" data-role="remove" title="${escapeHtml(
+              t("dlRemove")
+            )}">
+              ${DL_TRASH_SVG}
+            </button>
+          </div>
+        </div>
+
+        <div class="download-progress-row">
+          <div class="download-progress-track">
+            <div class="download-progress-fill"></div>
+          </div>
+          <span class="download-pct"></span>
+        </div>
+
+        <div class="download-meta"></div>
+        <div class="download-error" style="display: none;"></div>
+      </div>
+    `;
+
+    card.querySelector('[data-role="move-up"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveDownloadCardByOffset(card, -1);
+    });
+
+    card.querySelector('[data-role="move-down"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveDownloadCardByOffset(card, 1);
+    });
+
+    const gripEl = card.querySelector('[data-role="drag-handle"]');
+    gripEl.addEventListener("pointerdown", (e) => {
+      startPointerDragReorder(e, card, gripEl);
+    });
+
+    card.querySelector('[data-role="toggle"]').addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const cur = card._item;
+      if (!cur) return;
+      const tid = cur.info_hash || String(cur.id);
+      const action = btn.dataset.action;
+      btn.disabled = true;
+      try {
+        await invoke(action === "pause" ? "torrent_pause" : "torrent_resume", { id: tid });
+        refreshDownloadsList();
+      } catch (err) {
+        showToast(String(err));
+        btn.disabled = false;
+      }
+    });
+
+    card.querySelector('[data-role="edit-files"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      const cur = card._item;
+      if (!cur || cur.state === "initializing") return;
+      openEditTorrentFilesModal(cur);
+    });
+
+    card.querySelector('[data-role="folder"]').addEventListener("click", async () => {
+      const cur = card._item;
+      if (!cur) return;
+      try {
+        await invoke("torrent_open_folder", { id: cur.info_hash || String(cur.id) });
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
+
+    card.querySelector('[data-role="remove"]').addEventListener("click", () => {
+      const cur = card._item;
+      if (!cur) return;
+      openRemoveDownloadModal(cur, () => {
+        refreshDownloadsList();
+      });
+    });
+
+    updateDownloadCardElement(card, item);
+    return card;
+  }
+
+  function updateDownloadCardElement(card, item) {
+    card._item = item;
+    card.className = `download-card dl-state-${item.state}`;
+
+    const pct =
+      item.total_bytes > 0
+        ? Math.min(100, (item.progress_bytes / item.total_bytes) * 100)
+        : item.finished
+        ? 100
+        : 0;
+    const pctStr = `${pct.toFixed(pct >= 100 || pct === 0 ? 0 : 1)}%`;
+    const isRunning = item.is_live || item.state === "downloading" || item.state === "initializing";
+
+    const titleEl = card.querySelector(".download-title");
+    if (titleEl.textContent !== item.name) {
+      titleEl.textContent = item.name;
+      titleEl.title = item.name;
+    }
+
+    const badgeEl = card.querySelector(".dl-status-badge");
+    const badgeClass = `dl-status-badge dl-badge-${item.state}`;
+    const badgeLabel = getDownloadStatusLabel(item.state);
+    if (badgeEl.className !== badgeClass) badgeEl.className = badgeClass;
+    if (badgeEl.textContent !== badgeLabel) badgeEl.textContent = badgeLabel;
+
+    const toggleBtn = card.querySelector('[data-role="toggle"]');
+    const nextAction = isRunning ? "pause" : "resume";
+    const nextLabel = isRunning ? t("dlPause") : t("dlResume");
+    if (toggleBtn.dataset.action !== nextAction || toggleBtn.disabled) {
+      toggleBtn.disabled = false;
+      toggleBtn.dataset.action = nextAction;
+      toggleBtn.title = nextLabel;
+      toggleBtn.innerHTML = `${isRunning ? DL_PAUSE_SVG : DL_PLAY_SVG}<span>${escapeHtml(nextLabel)}</span>`;
+    }
+
+    const filesBtn = card.querySelector('[data-role="edit-files"]');
+    if (filesBtn) {
+      const isMulti = (item.total_file_count || 0) > 1;
+      filesBtn.style.display = isMulti ? "inline-flex" : "none";
+      if (isMulti) {
+        const isInit = item.state === "initializing";
+        filesBtn.disabled = isInit;
+        filesBtn.title = isInit ? t("dlCheckingFilesHint") : t("dlEditFilesTitle");
+      }
+    }
+
+    const fillEl = card.querySelector(".download-progress-fill");
+    fillEl.style.width = `${pct.toFixed(2)}%`;
+
+    const pctEl = card.querySelector(".download-pct");
+    if (pctEl.textContent !== pctStr) pctEl.textContent = pctStr;
+
+    const fileCountText =
+      item.total_file_count > 1
+        ? `${item.selected_file_count} / ${item.total_file_count} ${t("dlFilesCount")}`
+        : "";
+
+    const metaParts = [
+      `<span class="download-stat">${escapeHtml(formatBytes(item.progress_bytes))} / ${escapeHtml(
+        formatBytes(item.total_bytes)
+      )}</span>`,
+    ];
+    if (item.state === "downloading") {
+      metaParts.push(
+        `<span class="download-stat dl-speed-down">↓ ${escapeHtml(formatSpeed(item.download_speed_bytes))}</span>`
+      );
+    }
+    if (item.upload_speed_bytes > 0) {
+      metaParts.push(
+        `<span class="download-stat dl-speed-up">↑ ${escapeHtml(formatSpeed(item.upload_speed_bytes))}</span>`
+      );
+    }
+    if (item.state === "downloading" && item.eta) {
+      metaParts.push(`<span class="download-stat">${escapeHtml(t("dlEta"))}: ${escapeHtml(item.eta)}</span>`);
+    }
+    if (isRunning) {
+      metaParts.push(`<span class="download-stat">${item.peers_live} ${escapeHtml(t("dlPeers"))}</span>`);
+    }
+    if (fileCountText) {
+      metaParts.push(`<span class="download-stat dl-files-stat">${escapeHtml(fileCountText)}</span>`);
+    }
+    card.querySelector(".download-meta").innerHTML = metaParts.join("");
+
+    const errEl = card.querySelector(".download-error");
+    if (item.error) {
+      errEl.textContent = item.error;
+      errEl.style.display = "block";
+    } else {
+      errEl.textContent = "";
+      errEl.style.display = "none";
+    }
+  }
+
+  function paintDownloadsList(area, items) {
+    if (!items || items.length === 0) {
+      area.innerHTML = `
+        <div class="state-box">
+          <h3>${escapeHtml(t("dlEmptyTitle"))}</h3>
+          <p>${escapeHtml(t("dlEmptyDesc"))}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const sorted = sortDownloadsItems(items);
+    let listEl = area.querySelector(".downloads-list");
+    if (!listEl) {
+      listEl = document.createElement("div");
+      listEl.className = "downloads-list";
+      area.innerHTML = "";
+      area.appendChild(listEl);
+    }
+
+    const existing = new Map();
+    listEl.querySelectorAll(".download-card[data-hash]").forEach((el) => {
+      existing.set(el.dataset.hash, el);
+    });
+
+    const nextHashes = new Set(sorted.map((it) => it.info_hash));
+    existing.forEach((el, hash) => {
+      if (!nextHashes.has(hash)) {
+        el.remove();
+        existing.delete(hash);
+      }
+    });
+
+    sorted.forEach((item, idx) => {
+      let card = existing.get(item.info_hash);
+      if (card) {
+        updateDownloadCardElement(card, item);
+      } else {
+        card = createDownloadCardElement(item);
+      }
+      const currentAtIdx = listEl.children[idx];
+      if (currentAtIdx !== card) {
+        listEl.insertBefore(card, currentAtIdx || null);
+      }
+    });
+
+    syncReorderRailStates(listEl);
   }
 
   // --- Settings View ---
@@ -1523,6 +3258,11 @@
                 <span class="switch-slider"></span>
               </label>
             </div>
+          </section>
+
+          <section class="settings-card" id="torrent-settings-card">
+            <div class="settings-card-header">${escapeHtml(t("tsSectionHeader"))}</div>
+            <div id="torrent-settings-body">${spinnerHtml("Loading torrent settings...")}</div>
           </section>
         </div>
       </div>
@@ -1581,12 +3321,442 @@
       state.settings.notifications = notifToggle.checked;
       saveSettings();
     });
+
+    loadAndRenderTorrentSettings();
+  }
+
+  async function loadAndRenderTorrentSettings() {
+    const bodyEl = document.getElementById("torrent-settings-body");
+    const cardEl = document.getElementById("torrent-settings-card");
+    if (!bodyEl) return;
+
+    try {
+      const resp = await invoke("torrent_get_settings");
+      if (state.currentView !== "settings" || !bodyEl.isConnected) return;
+      torrentSettingsCache = resp;
+      if (resp.download_dir) downloadsDirCache = resp.download_dir;
+      paintTorrentSettingsBody(bodyEl, resp);
+
+      if (pendingHighlightTorrentSettings && cardEl) {
+        pendingHighlightTorrentSettings = false;
+        requestAnimationFrame(() => {
+          cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          cardEl.classList.remove("settings-card-highlight");
+          void cardEl.offsetWidth;
+          cardEl.classList.add("settings-card-highlight");
+          setTimeout(() => cardEl.classList.remove("settings-card-highlight"), 1800);
+        });
+      }
+    } catch (err) {
+      if (!bodyEl.isConnected) return;
+      bodyEl.innerHTML = `<div class="settings-row"><div class="dl-inline-error">${escapeHtml(err)}</div></div>`;
+    }
+  }
+
+  function paintTorrentSettingsBody(bodyEl, cfg) {
+    const restartBadge = `<span class="ts-badge ts-badge-restart">${escapeHtml(t("tsRestartBadge"))}</span>`;
+    const liveBadge = `<span class="ts-badge ts-badge-live">${escapeHtml(t("tsLiveBadge"))}</span>`;
+
+    bodyEl.innerHTML = `
+      <div class="ts-restart-banner" id="ts-restart-banner" style="display: ${cfg.requires_restart ? "flex" : "none"};">
+        <span>${escapeHtml(t("tsRestartBanner"))}</span>
+      </div>
+
+      <div class="ts-group-label">${escapeHtml(t("tsGroupStorage"))}</div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("dlSettingsTitle"))}</div>
+          <div class="settings-row-desc ts-dir-value" id="ts-download-dir-val" title="${escapeHtml(cfg.download_dir || "")}">${escapeHtml(cfg.download_dir || t("dlSettingsDesc"))}</div>
+        </div>
+        <div class="ts-inline-btns">
+          <button type="button" class="btn btn-dark btn-sm" id="ts-dir-change-btn">${escapeHtml(t("dlChangeFolder"))}</button>
+          <button type="button" class="btn btn-dark btn-sm" id="ts-dir-open-btn">${escapeHtml(t("dlOpen"))}</button>
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsSkipJunkTitle"))}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsSkipJunkDesc"))}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ts-skip-junk" ${cfg.auto_skip_junk_files ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsConfirmSingleTitle"))}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsConfirmSingleDesc"))}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ts-confirm-single" ${cfg.confirm_single_file_download ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsOpenOnAddTitle"))}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsOpenOnAddDesc"))}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ts-open-on-add" ${cfg.open_downloads_on_add ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="ts-group-label">${escapeHtml(t("tsGroupQueue"))}</div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsMaxActiveTitle"))} ${liveBadge}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsMaxActiveDesc"))}</div>
+        </div>
+        <div id="ts-max-active-slot"></div>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsAutoPauseTitle"))} ${liveBadge}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsAutoPauseDesc"))}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ts-auto-pause" ${cfg.auto_pause_on_complete ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsCleanUnselectedTitle"))} ${liveBadge}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsCleanUnselectedDesc"))}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ts-clean-unselected" ${cfg.clean_unselected_on_complete !== false ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="ts-group-label">${escapeHtml(t("tsGroupSpeed"))}</div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsDownLimitTitle"))} ${liveBadge}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsDownLimitDesc"))}</div>
+        </div>
+        <input type="number" min="0" step="50" class="ts-input ts-input-num" id="ts-down-limit" placeholder="0" value="${cfg.download_limit_kbps ? escapeHtml(cfg.download_limit_kbps) : ""}" />
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-title">${escapeHtml(t("tsUpLimitTitle"))} ${liveBadge}</div>
+          <div class="settings-row-desc">${escapeHtml(t("tsUpLimitDesc"))}</div>
+        </div>
+        <input type="number" min="0" step="50" class="ts-input ts-input-num" id="ts-up-limit" placeholder="0" value="${cfg.upload_limit_kbps ? escapeHtml(cfg.upload_limit_kbps) : ""}" />
+      </div>
+
+      <div class="ts-advanced-accordion" id="ts-advanced-accordion">
+        <button type="button" class="ts-advanced-toggle" id="ts-advanced-toggle" aria-expanded="false">
+          <span class="ts-advanced-toggle-left">
+            <span>${escapeHtml(t("tsAdvancedSettings"))}</span>
+            <span class="ts-badge ts-badge-restart" id="ts-adv-restart-pill" style="display: ${
+              cfg.requires_restart ? "inline-flex" : "none"
+            };">${escapeHtml(t("tsRestartBadge"))}</span>
+          </span>
+          <svg class="ts-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <div class="ts-advanced-body" id="ts-advanced-body" hidden>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsDhtTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsDhtDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-dht" ${cfg.enable_dht ? "checked" : ""} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsTrackersTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsTrackersDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-trackers" ${cfg.enable_trackers ? "checked" : ""} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsLsdTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsLsdDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-lsd" ${cfg.enable_lsd ? "checked" : ""} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsListenerTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsListenerDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-listener" ${cfg.enable_listener ? "checked" : ""} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row ts-listener-dep${cfg.enable_listener ? "" : " is-disabled"}" id="ts-listen-port-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsListenPortTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsListenPortDesc"))}</div>
+            </div>
+            <input type="number" min="0" max="65535" class="ts-input ts-input-num" id="ts-listen-port" value="${escapeHtml(cfg.listen_port ?? 4240)}" ${cfg.enable_listener ? "" : "disabled"} />
+          </div>
+
+          <div class="settings-row ts-listener-dep${cfg.enable_listener ? "" : " is-disabled"}" id="ts-upnp-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsUpnpTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsUpnpDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-upnp" ${cfg.enable_upnp ? "checked" : ""} ${cfg.enable_listener ? "" : "disabled"} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsTcpTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsTcpDesc"))}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ts-tcp" ${cfg.enable_tcp ? "checked" : ""} />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsProxyTitle"))} ${restartBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsProxyDesc"))}</div>
+            </div>
+            <input type="text" class="ts-input ts-input-wide" id="ts-proxy-url" placeholder="socks5://127.0.0.1:1080" value="${escapeHtml(cfg.proxy_url || "")}" autocomplete="off" />
+          </div>
+
+          <div class="settings-row settings-row-col">
+            <div class="settings-row-info">
+              <div class="settings-row-title">${escapeHtml(t("tsExtraTrackersTitle"))} ${liveBadge}</div>
+              <div class="settings-row-desc">${escapeHtml(t("tsExtraTrackersDesc"))}</div>
+            </div>
+            <textarea class="ts-textarea" id="ts-extra-trackers" rows="3" placeholder="udp://tracker.opentrackr.org:1337/announce">${escapeHtml(
+              (cfg.extra_trackers || []).join("\n")
+            )}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-row ts-footer-row">
+        <div class="dl-inline-error" id="ts-error"></div>
+        <div class="ts-footer-actions">
+          <button type="button" class="btn btn-dark btn-sm" id="ts-reset-btn">${escapeHtml(t("tsResetBtn"))}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="ts-save-btn">${escapeHtml(t("tsApplyChanges"))}</button>
+        </div>
+      </div>
+    `;
+
+    let maxActiveVal = cfg.max_active_downloads ?? 2;
+    const maxActiveSlot = bodyEl.querySelector("#ts-max-active-slot");
+    maxActiveSlot.appendChild(
+      createCustomDropdown({
+        options: [
+          { label: "1", value: "1" },
+          { label: "2", value: "2" },
+          { label: "3", value: "3" },
+          { label: "5", value: "5" },
+          { label: t("tsUnlimited"), value: "0" },
+        ],
+        value: String(maxActiveVal),
+        minWidth: "140px",
+        showCheck: false,
+        onChange: (val) => {
+          maxActiveVal = Number(val);
+          persistCurrentForm(false);
+        },
+      })
+    );
+
+    const errEl = bodyEl.querySelector("#ts-error");
+    const bannerEl = bodyEl.querySelector("#ts-restart-banner");
+    const advAccordion = bodyEl.querySelector("#ts-advanced-accordion");
+    const advToggleBtn = bodyEl.querySelector("#ts-advanced-toggle");
+    const advBodyEl = bodyEl.querySelector("#ts-advanced-body");
+    const advRestartPill = bodyEl.querySelector("#ts-adv-restart-pill");
+    const dirValEl = bodyEl.querySelector("#ts-download-dir-val");
+    const listenerCb = bodyEl.querySelector("#ts-listener");
+    const portInput = bodyEl.querySelector("#ts-listen-port");
+    const upnpCb = bodyEl.querySelector("#ts-upnp");
+    const portRow = bodyEl.querySelector("#ts-listen-port-row");
+    const upnpRow = bodyEl.querySelector("#ts-upnp-row");
+
+    const setAdvancedExpanded = (expanded) => {
+      advToggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+      advAccordion.classList.toggle("is-open", expanded);
+      advBodyEl.hidden = !expanded;
+    };
+
+    advToggleBtn.addEventListener("click", () => {
+      const isOpen = advToggleBtn.getAttribute("aria-expanded") === "true";
+      setAdvancedExpanded(!isOpen);
+    });
+
+    const syncListenerDeps = () => {
+      const enabled = listenerCb.checked;
+      portInput.disabled = !enabled;
+      upnpCb.disabled = !enabled;
+      portRow.classList.toggle("is-disabled", !enabled);
+      upnpRow.classList.toggle("is-disabled", !enabled);
+    };
+
+    const collectSettingsFromForm = () => {
+      const portNum = Number(portInput.value);
+      if (!Number.isInteger(portNum) || portNum < 0 || portNum > 65535) {
+        const e = new Error("Listen port must be an integer between 0 and 65535.");
+        e.isAdvanced = true;
+        throw e;
+      }
+
+      const downRaw = bodyEl.querySelector("#ts-down-limit").value.trim();
+      const upRaw = bodyEl.querySelector("#ts-up-limit").value.trim();
+      const downNum = downRaw === "" ? 0 : Number(downRaw);
+      const upNum = upRaw === "" ? 0 : Number(upRaw);
+      if (!Number.isFinite(downNum) || downNum < 0 || !Number.isFinite(upNum) || upNum < 0) {
+        throw new Error("Speed limits must be 0 or a positive number (KB/s).");
+      }
+
+      const trackersRaw = bodyEl
+        .querySelector("#ts-extra-trackers")
+        .value.split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const proxyTrimmed = bodyEl.querySelector("#ts-proxy-url").value.trim();
+
+      return {
+        download_dir: downloadsDirCache || cfg.download_dir || "",
+        auto_skip_junk_files: bodyEl.querySelector("#ts-skip-junk").checked,
+        confirm_single_file_download: bodyEl.querySelector("#ts-confirm-single").checked,
+        open_downloads_on_add: bodyEl.querySelector("#ts-open-on-add").checked,
+        max_active_downloads: maxActiveVal,
+        auto_pause_on_complete: bodyEl.querySelector("#ts-auto-pause").checked,
+        clean_unselected_on_complete: bodyEl.querySelector("#ts-clean-unselected").checked,
+        download_limit_kbps: downNum > 0 ? Math.floor(downNum) : null,
+        upload_limit_kbps: upNum > 0 ? Math.floor(upNum) : null,
+        enable_dht: bodyEl.querySelector("#ts-dht").checked,
+        enable_trackers: bodyEl.querySelector("#ts-trackers").checked,
+        enable_lsd: bodyEl.querySelector("#ts-lsd").checked,
+        enable_listener: listenerCb.checked,
+        listen_port: portNum,
+        enable_upnp: upnpCb.checked,
+        enable_tcp: bodyEl.querySelector("#ts-tcp").checked,
+        proxy_url: proxyTrimmed ? proxyTrimmed : null,
+        extra_trackers: trackersRaw,
+      };
+    };
+
+    const persistCurrentForm = async (showSavedToast = true) => {
+      errEl.textContent = "";
+      let nextSettings;
+      try {
+        nextSettings = collectSettingsFromForm();
+      } catch (validationErr) {
+        if (validationErr?.isAdvanced) setAdvancedExpanded(true);
+        errEl.textContent = validationErr.message || String(validationErr);
+        return false;
+      }
+
+      try {
+        const updated = await invoke("torrent_update_settings", { settings: nextSettings });
+        torrentSettingsCache = updated;
+        if (updated.download_dir) downloadsDirCache = updated.download_dir;
+        bannerEl.style.display = updated.requires_restart ? "flex" : "none";
+        if (advRestartPill) {
+          advRestartPill.style.display = updated.requires_restart ? "inline-flex" : "none";
+        }
+        if (showSavedToast) showToast(t("tsSavedToast"));
+        return true;
+      } catch (err) {
+        const errStr = String(err);
+        if (/proxy|tcp|tracker|port/i.test(errStr)) {
+          setAdvancedExpanded(true);
+        }
+        errEl.textContent = errStr;
+        return false;
+      }
+    };
+
+    bodyEl.querySelector("#ts-dir-change-btn").addEventListener("click", () => {
+      pickDownloadDir((savedPath) => {
+        if (dirValEl && dirValEl.isConnected) {
+          dirValEl.textContent = savedPath;
+          dirValEl.title = savedPath;
+        }
+      });
+    });
+
+    bodyEl.querySelector("#ts-dir-open-btn").addEventListener("click", async () => {
+      try {
+        await invoke("torrent_open_download_dir");
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
+
+    // Auto-save toggles immediately
+    ["#ts-skip-junk", "#ts-confirm-single", "#ts-open-on-add", "#ts-auto-pause", "#ts-clean-unselected", "#ts-dht", "#ts-trackers", "#ts-lsd", "#ts-upnp", "#ts-tcp"].forEach(
+      (sel) => {
+        bodyEl.querySelector(sel)?.addEventListener("change", () => {
+          persistCurrentForm(false);
+        });
+      }
+    );
+
+    listenerCb.addEventListener("change", () => {
+      syncListenerDeps();
+      persistCurrentForm(false);
+    });
+
+    bodyEl.querySelector("#ts-save-btn").addEventListener("click", () => {
+      persistCurrentForm(true);
+    });
+
+    bodyEl.querySelector("#ts-reset-btn").addEventListener("click", () => {
+      openResetTorrentSettingsModal(async () => {
+        try {
+          const resetResp = await invoke("torrent_reset_settings");
+          torrentSettingsCache = resetResp;
+          if (resetResp.download_dir) downloadsDirCache = resetResp.download_dir;
+          paintTorrentSettingsBody(bodyEl, resetResp);
+          showToast(t("tsResetToast"));
+        } catch (err) {
+          errEl.textContent = String(err);
+        }
+      });
+    });
   }
 
   // --- Detail View ---
   async function openDetail(mediaType, id) {
     stopHeroSlideshow();
     stopDiscoverObserver();
+    stopDownloadsPolling();
     closeCardActionMenu();
     if (state.currentView !== "detail") {
       state.previousView = state.currentView;
@@ -1834,6 +4004,8 @@
         title,
         year,
         imdbId,
+        posterUrl: resolveImg(details.poster_path, "w342") || "",
+        mediaType: type,
         isEpisodic,
         isAnime: type === "anime",
         anilistId: type === "anime" ? details.id : null,
@@ -1917,6 +4089,8 @@
     title,
     year = "",
     imdbId,
+    posterUrl = "",
+    mediaType = "movie",
     isEpisodic,
     isAnime = false,
     anilistId = null,
@@ -2101,6 +4275,10 @@
         isEpisodic,
         selectedEpisode,
         isSeasonPack,
+        closeSourcesModal: close,
+        posterUrl,
+        displayTitle: title,
+        mediaType,
       });
     };
 
@@ -2255,8 +4433,310 @@
     loadModalSources(isEpisodic ? selectedSeason : null, isEpisodic ? selectedEpisode : null);
   }
 
+  function openTorrentAddModal(
+    stream,
+    { isEpisodic = false, closeSourcesModal = null, posterUrl = "", displayTitle = "", mediaType = "" } = {}
+  ) {
+    let cancelled = false;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-md">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(t("dlSelectFiles"))}</div>
+          <button class="modal-close-btn" id="ta-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="ta-body">
+          ${spinnerHtml(t("dlInspecting"))}
+          <div class="dl-modal-actions dl-modal-actions-center">
+            <button type="button" class="btn btn-dark btn-sm" id="ta-loading-cancel">${escapeHtml(t("dlCancel"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      cancelled = true;
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#ta-close").addEventListener("click", close);
+    overlay.querySelector("#ta-loading-cancel").addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const bodyEl = overlay.querySelector("#ta-body");
+
+    const startTorrentDownload = async (meta, onlyFiles, settings) => {
+      const filesCount = Array.isArray(meta.files) ? meta.files.length : 0;
+      const res = await invoke("torrent_add_download", {
+        magnet: meta.magnet,
+        outputFolder: null,
+        onlyFiles,
+        posterUrl: posterUrl || null,
+        displayTitle: displayTitle || null,
+        mediaType: mediaType || null,
+        torrentName: meta.name || null,
+        isMultiFile: filesCount > 1,
+      });
+      close();
+      if (res.already_added) {
+        showToast(t("dlAlreadyAddedToast"));
+      } else if (res.queued) {
+        showToast(`${t("dlQueuedToast")}: ${res.name}`);
+      } else {
+        showToast(`${t("dlStartedToast")}: ${res.name}`);
+      }
+      if (!res.already_added && settings.open_downloads_on_add) {
+        closeSourcesModal?.();
+        navigateTo("downloads");
+      } else {
+        highlightDownloadsNav();
+      }
+    };
+
+    Promise.all([
+      invoke("torrent_inspect_magnet", {
+        magnetOrHash: stream.info_hash,
+        displayName: stream.filename || stream.title || null,
+        sources: Array.isArray(stream.sources) ? stream.sources : [],
+      }),
+      invoke("torrent_get_settings").catch(() => torrentSettingsCache || {
+        download_dir: downloadsDirCache || "",
+        auto_skip_junk_files: true,
+        confirm_single_file_download: true,
+        open_downloads_on_add: true,
+      }),
+    ])
+      .then(async ([meta, settings]) => {
+        if (cancelled || !overlay.isConnected) return;
+        torrentSettingsCache = settings;
+        const downloadDir = settings.download_dir || downloadsDirCache || "";
+        if (downloadDir) downloadsDirCache = downloadDir;
+
+        const files = Array.isArray(meta.files) ? meta.files : [];
+        const isSingleFile = files.length === 1;
+
+        // Skip confirmation for single-file torrents when user disabled confirm_single_file_download
+        if (isSingleFile && !meta.already_added && settings.confirm_single_file_download === false) {
+          bodyEl.innerHTML = spinnerHtml(t("dlStarting"));
+          try {
+            await startTorrentDownload(meta, [files[0].idx], settings);
+            return;
+          } catch (err) {
+            if (cancelled || !overlay.isConnected) return;
+            bodyEl.innerHTML = `
+              <div class="state-box">
+                <h3>Could not start download</h3>
+                <p>${escapeHtml(err)}</p>
+              </div>
+              <div class="dl-modal-actions">
+                <button type="button" class="btn btn-dark btn-sm" id="ta-err-close">${escapeHtml(t("dlCancel"))}</button>
+              </div>
+            `;
+            bodyEl.querySelector("#ta-err-close")?.addEventListener("click", close);
+            return;
+          }
+        }
+
+        const selected = new Set();
+        if (isSingleFile) {
+          selected.add(files[0].idx);
+        } else if (files.length > 1) {
+          let preselected = null;
+          if (isEpisodic && stream.file_idx != null && files.some((f) => f.idx === stream.file_idx)) {
+            preselected = stream.file_idx;
+          } else if (isEpisodic && stream.filename) {
+            const targetName = stream.filename.toLowerCase();
+            const match = files.find(
+              (f) => f.path.toLowerCase().endsWith(targetName) || f.path.toLowerCase().includes(targetName)
+            );
+            if (match) preselected = match.idx;
+          }
+
+          if (preselected != null) {
+            selected.add(preselected);
+          } else if (settings.auto_skip_junk_files !== false) {
+            const kept = files.filter((f) => !isJunkTorrentFile(f.path));
+            (kept.length > 0 ? kept : files).forEach((f) => selected.add(f.idx));
+          } else {
+            files.forEach((f) => selected.add(f.idx));
+          }
+        }
+
+        const calcSelectedBytes = () =>
+          files.reduce((acc, f) => (selected.has(f.idx) ? acc + (Number(f.size) || 0) : acc), 0);
+
+        bodyEl.innerHTML = `
+          <div class="ta-summary">
+            <div class="ta-name" title="${escapeHtml(meta.name)}">${escapeHtml(meta.name)}</div>
+            <div class="ta-meta-row">
+              <span class="ta-pill">${escapeHtml(t("dlTotalSize"))}: ${escapeHtml(formatBytes(meta.total_bytes))}</span>
+              <span class="ta-pill">${files.length} ${escapeHtml(t("dlFilesCount"))}</span>
+              ${
+                meta.already_added
+                  ? `<span class="ta-pill ta-pill-warn">${escapeHtml(t("dlAlreadyAdded"))}</span>`
+                  : ""
+              }
+            </div>
+            ${
+              downloadDir
+                ? `<div class="ta-folder" title="${escapeHtml(downloadDir)}">${escapeHtml(
+                    t("dlFolder")
+                  )}: ${escapeHtml(downloadDir)}</div>`
+                : ""
+            }
+          </div>
+
+          ${
+            !isSingleFile && files.length > 0
+              ? `
+            <div class="ta-files-toolbar">
+              <span class="ta-selected-summary" id="ta-selected-summary"></span>
+              <div class="ta-toolbar-btns">
+                <button type="button" class="btn btn-dark btn-xs" id="ta-select-all">${escapeHtml(t("dlSelectAll"))}</button>
+                <button type="button" class="btn btn-dark btn-xs" id="ta-deselect-all">${escapeHtml(t("dlDeselectAll"))}</button>
+              </div>
+            </div>
+            <div class="ta-files-list" id="ta-files-list"></div>
+          `
+              : isSingleFile
+              ? `
+            <div class="ta-single-file">
+              <span class="ta-file-path" title="${escapeHtml(files[0].path)}">${escapeHtml(files[0].path)}</span>
+              <span class="ta-file-size">${escapeHtml(formatBytes(files[0].size))}</span>
+            </div>
+          `
+              : ""
+          }
+
+          <div id="ta-error" class="dl-inline-error"></div>
+
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="ta-cancel">${escapeHtml(t("dlCancel"))}</button>
+            ${
+              meta.already_added
+                ? `<button type="button" class="btn btn-primary btn-sm" id="ta-view-downloads">${escapeHtml(
+                    t("dlViewDownloads")
+                  )}</button>`
+                : `<button type="button" class="btn btn-primary btn-sm" id="ta-confirm">${escapeHtml(
+                    t("dlStartDownload")
+                  )}</button>`
+            }
+          </div>
+        `;
+
+        const summaryEl = bodyEl.querySelector("#ta-selected-summary");
+        const confirmBtn = bodyEl.querySelector("#ta-confirm");
+        const errEl = bodyEl.querySelector("#ta-error");
+
+        const syncSelectionUi = () => {
+          if (summaryEl) {
+            summaryEl.textContent = `${t("dlSelectedSize")}: ${selected.size} / ${files.length} (${formatBytes(
+              calcSelectedBytes()
+            )})`;
+          }
+          if (confirmBtn) {
+            confirmBtn.disabled = files.length > 0 && selected.size === 0;
+          }
+        };
+
+        const filesListEl = bodyEl.querySelector("#ta-files-list");
+        if (filesListEl) {
+          files.forEach((f) => {
+            const row = document.createElement("label");
+            row.className = `ta-file-row${selected.has(f.idx) ? " selected" : ""}`;
+            row.innerHTML = `
+              <input type="checkbox" data-idx="${f.idx}" ${selected.has(f.idx) ? "checked" : ""} />
+              <span class="ta-file-path" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+              <span class="ta-file-size">${escapeHtml(formatBytes(f.size))}</span>
+            `;
+            const cb = row.querySelector("input");
+            cb.addEventListener("change", () => {
+              if (cb.checked) selected.add(f.idx);
+              else selected.delete(f.idx);
+              row.classList.toggle("selected", cb.checked);
+              syncSelectionUi();
+            });
+            filesListEl.appendChild(row);
+          });
+
+          bodyEl.querySelector("#ta-select-all")?.addEventListener("click", () => {
+            files.forEach((f) => selected.add(f.idx));
+            filesListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+              cb.checked = true;
+              cb.closest(".ta-file-row")?.classList.add("selected");
+            });
+            syncSelectionUi();
+          });
+
+          bodyEl.querySelector("#ta-deselect-all")?.addEventListener("click", () => {
+            selected.clear();
+            filesListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+              cb.checked = false;
+              cb.closest(".ta-file-row")?.classList.remove("selected");
+            });
+            syncSelectionUi();
+          });
+        }
+
+        syncSelectionUi();
+
+        bodyEl.querySelector("#ta-cancel")?.addEventListener("click", close);
+        bodyEl.querySelector("#ta-view-downloads")?.addEventListener("click", () => {
+          close();
+          closeSourcesModal?.();
+          navigateTo("downloads");
+        });
+
+        confirmBtn?.addEventListener("click", async () => {
+          const onlyFiles = files.length > 0 ? Array.from(selected).sort((a, b) => a - b) : null;
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = t("dlStarting");
+          errEl.textContent = "";
+
+          try {
+            await startTorrentDownload(meta, onlyFiles, settings);
+          } catch (err) {
+            errEl.textContent = String(err);
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = t("dlStartDownload");
+          }
+        });
+      })
+      .catch((err) => {
+        if (cancelled || !overlay.isConnected) return;
+        bodyEl.innerHTML = `
+          <div class="state-box">
+            <h3>Could not inspect torrent</h3>
+            <p>${escapeHtml(err)}</p>
+          </div>
+          <div class="dl-modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="ta-err-close">${escapeHtml(t("dlCancel"))}</button>
+          </div>
+        `;
+        bodyEl.querySelector("#ta-err-close")?.addEventListener("click", close);
+      });
+  }
+
   function paintSourcesList(container, streams, opts = {}) {
-    const { isEpisodic = false, selectedEpisode = 1, isSeasonPack = () => false } = opts;
+    const {
+      isEpisodic = false,
+      selectedEpisode = 1,
+      isSeasonPack = () => false,
+      closeSourcesModal = null,
+      posterUrl = "",
+      displayTitle = "",
+      mediaType = "",
+    } = opts;
     const listEl = document.createElement("div");
     listEl.className = "sources-list";
 
@@ -2293,15 +4773,13 @@
       `;
 
       row.querySelector(".download-btn").addEventListener("click", () => {
-        const extra = [
-          stream.filename ? `File: ${stream.filename}` : null,
-          stream.file_idx != null ? `FileIdx: ${stream.file_idx}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n");
-        alert(
-          `Download (Step 2 placeholder)\n\nTitle: ${stream.title}\nQuality: ${stream.quality}\nSize: ${sizeLabel}\nSeeders: ${stream.seeders}\nInfoHash: ${stream.info_hash}${extra ? `\n${extra}` : ""}`
-        );
+        openTorrentAddModal(stream, {
+          isEpisodic,
+          closeSourcesModal,
+          posterUrl,
+          displayTitle,
+          mediaType,
+        });
       });
 
       listEl.appendChild(row);
