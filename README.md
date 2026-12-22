@@ -18,39 +18,17 @@
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="screenshots/home.jpg" alt="Home" width="100%" />
-      <br />
-      <sub><b>Home</b></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="100%" />
-      <br />
-      <sub><b>Catalog &amp; Discovery</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="screenshots/download.jpg" alt="Built-in Downloads" width="100%" />
-      <br />
-      <sub><b>Built-in Downloads</b></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="screenshots/library.jpg" alt="Local Library" width="100%" />
-      <br />
-      <sub><b>Local Library</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <img src="screenshots/settings.jpg" alt="Settings" width="50%" />
-      <br />
-      <sub><b>Settings</b></sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="screenshots/home.jpg" alt="Home" width="49%" />
+  <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="49%" />
+</p>
+<p align="center">
+  <img src="screenshots/download.jpg" alt="Built-in Downloads" width="49%" />
+  <img src="screenshots/library.jpg" alt="Local Library" width="49%" />
+</p>
+<p align="center">
+  <img src="screenshots/settings.jpg" alt="Settings" width="49%" />
+</p>
 
 ---
 
