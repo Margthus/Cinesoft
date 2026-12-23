@@ -634,6 +634,118 @@ impl TorrentEngine {
         }
     }
 
+    pub async fn inspect_torrent_file(
+        &self,
+        file_path: &str,
+    ) -> Result<TorrentInspectResult, String> {
+        let trimmed = file_path.trim();
+        if trimmed.is_empty() {
+            return Err("Torrent file path is empty.".to_string());
+        }
+        let path = PathBuf::from(trimmed);
+        let meta = fs::metadata(&path)
+            .map_err(|e| format!("Could not read torrent file '{}': {e}", path.display()))?;
+        if meta.len() == 0 {
+            return Err("The selected .torrent file is empty.".to_string());
+        }
+        if meta.len() > 50 * 1024 * 1024 {
+            return Err("The selected file is too large to be a valid .torrent file.".to_string());
+        }
+        let bytes = fs::read(&path)
+            .map_err(|e| format!("Failed to read torrent file '{}': {e}", path.display()))?;
+        let fallback_name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .map(|s| s.to_string());
+
+        let session = self.get_session().await?;
+        let opts = AddTorrentOptions {
+            list_only: true,
+            ..Default::default()
+        };
+
+        let response = session
+            .add_torrent(AddTorrent::from_bytes(bytes), Some(opts))
+            .await
+            .map_err(|e| format!("Invalid or unreadable .torrent file: {e:#}"))?;
+
+        match response {
+            AddTorrentResponse::ListOnly(resp) => {
+                let info_hash_str = resp.info_hash.as_string();
+                let already_added = session.get(TorrentIdOrHash::Hash(resp.info_hash)).is_some();
+                let name = resp
+                    .info
+                    .name()
+                    .map(|n| n.into_owned())
+                    .filter(|n| !n.trim().is_empty())
+                    .or(fallback_name)
+                    .unwrap_or_else(|| info_hash_str.clone());
+
+                let mut files = Vec::new();
+                let mut total_bytes: u64 = 0;
+                for (idx, details) in resp.info.iter_file_details().enumerate() {
+                    total_bytes = total_bytes.saturating_add(details.len);
+                    files.push(TorrentFileInfo {
+                        idx,
+                        path: details.filename.to_string(),
+                        size: details.len,
+                    });
+                }
+
+                Ok(TorrentInspectResult {
+                    magnet: format!("magnet:?xt=urn:btih:{info_hash_str}"),
+                    info_hash: info_hash_str,
+                    name,
+                    total_bytes,
+                    files,
+                    already_added,
+                })
+            }
+            AddTorrentResponse::AlreadyManaged(_, handle) => {
+                let info_hash_str = handle.info_hash().as_string();
+                let name = handle
+                    .name()
+                    .filter(|n| !n.trim().is_empty())
+                    .or(fallback_name)
+                    .unwrap_or_else(|| info_hash_str.clone());
+
+                let mut files = Vec::new();
+                let mut total_bytes: u64 = 0;
+                if let Some(meta) = handle.metadata.load().as_ref() {
+                    for (idx, details) in meta.info.iter_file_details().enumerate() {
+                        total_bytes = total_bytes.saturating_add(details.len);
+                        files.push(TorrentFileInfo {
+                            idx,
+                            path: details.filename.to_string(),
+                            size: details.len,
+                        });
+                    }
+                }
+
+                Ok(TorrentInspectResult {
+                    magnet: format!("magnet:?xt=urn:btih:{info_hash_str}"),
+                    info_hash: info_hash_str,
+                    name,
+                    total_bytes,
+                    files,
+                    already_added: true,
+                })
+            }
+            AddTorrentResponse::Added(_, handle) => {
+                let info_hash_str = handle.info_hash().as_string();
+                let name = handle.name().unwrap_or_else(|| info_hash_str.clone());
+                Ok(TorrentInspectResult {
+                    magnet: format!("magnet:?xt=urn:btih:{info_hash_str}"),
+                    info_hash: info_hash_str,
+                    name,
+                    total_bytes: 0,
+                    files: Vec::new(),
+                    already_added: true,
+                })
+            }
+        }
+    }
+
     pub async fn add_download(
         &self,
         magnet: &str,
@@ -649,7 +761,68 @@ impl TorrentEngine {
         if trimmed_magnet.is_empty() {
             return Err("Magnet link or infoHash is empty.".to_string());
         }
+        let incoming_hash = extract_info_hash_from_magnet(trimmed_magnet);
+        self.add_download_source(
+            AddTorrent::from_url(trimmed_magnet),
+            incoming_hash,
+            output_folder,
+            only_files,
+            poster_url,
+            display_title,
+            media_type,
+            torrent_name,
+            is_multi_file,
+        )
+        .await
+    }
 
+    pub async fn add_download_from_file(
+        &self,
+        file_path: &str,
+        output_folder: Option<String>,
+        only_files: Option<Vec<usize>>,
+        poster_url: Option<String>,
+        display_title: Option<String>,
+        media_type: Option<String>,
+        torrent_name: Option<String>,
+        is_multi_file: Option<bool>,
+        info_hash: Option<String>,
+    ) -> Result<AddDownloadResult, String> {
+        let trimmed = file_path.trim();
+        if trimmed.is_empty() {
+            return Err("Torrent file path is empty.".to_string());
+        }
+        let bytes = fs::read(trimmed)
+            .map_err(|e| format!("Failed to read torrent file '{trimmed}': {e}"))?;
+        if bytes.is_empty() {
+            return Err("The selected .torrent file is empty.".to_string());
+        }
+        self.add_download_source(
+            AddTorrent::from_bytes(bytes),
+            info_hash.map(|h| h.trim().to_lowercase()).filter(|h| !h.is_empty()),
+            output_folder,
+            only_files,
+            poster_url,
+            display_title,
+            media_type,
+            torrent_name,
+            is_multi_file,
+        )
+        .await
+    }
+
+    async fn add_download_source(
+        &self,
+        source: AddTorrent<'_>,
+        incoming_hash: Option<String>,
+        output_folder: Option<String>,
+        only_files: Option<Vec<usize>>,
+        poster_url: Option<String>,
+        display_title: Option<String>,
+        media_type: Option<String>,
+        torrent_name: Option<String>,
+        is_multi_file: Option<bool>,
+    ) -> Result<AddDownloadResult, String> {
         if let Some(ref files) = only_files {
             if files.is_empty() {
                 return Err("Please select at least one file to download.".to_string());
@@ -670,7 +843,6 @@ impl TorrentEngine {
                 .map(sanitize_folder_name)
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "Torrent".to_string());
-            let incoming_hash = extract_info_hash_from_magnet(trimmed_magnet);
             resolve_unique_multi_file_dir(&base_dir, &folder_label, incoming_hash.as_deref(), &self.meta)
         } else {
             base_dir
@@ -705,7 +877,7 @@ impl TorrentEngine {
         };
 
         let response = session
-            .add_torrent(AddTorrent::from_url(trimmed_magnet), Some(opts))
+            .add_torrent(source, Some(opts))
             .await
             .map_err(|e| format!("Failed to start torrent download: {e:#}"))?;
 

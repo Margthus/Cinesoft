@@ -167,6 +167,18 @@
       dlDragReorder: "Drag to reorder",
       dlPauseAll: "Pause All",
       dlResumeAll: "Resume All",
+      dlAddTorrent: "Add Torrent",
+      dlAddModalTitle: "Add Torrent",
+      dlAddSubtitle: "Paste a magnet link or open a local .torrent file",
+      dlAddPaste: "Paste",
+      dlAddMagnetLabel: "Magnet Link or InfoHash",
+      dlAddMagnetPlaceholder: "magnet:?xt=urn:btih:... or 40-character infoHash",
+      dlAddMagnetBtn: "Continue",
+      dlAddOr: "or",
+      dlAddFileLabel: "Torrent File (.torrent)",
+      dlAddFileDesc: "Select a .torrent file from your computer.",
+      dlAddFileBtn: "Choose .torrent File",
+      dlAddInvalidInput: "Please paste a valid magnet link or 40-character infoHash.",
       tsAdvancedSettings: "Advanced Settings",
       tsSectionHeader: "Torrent",
       tsRestartBanner: "Restart Cinesoft to apply network/startup changes.",
@@ -375,6 +387,18 @@
       dlDragReorder: "Sıralamak için sürükle",
       dlPauseAll: "Tümünü Duraklat",
       dlResumeAll: "Tümüne Devam Et",
+      dlAddTorrent: "Torrent Ekle",
+      dlAddModalTitle: "Torrent Ekle",
+      dlAddSubtitle: "Bir magnet bağlantısı yapıştırın veya .torrent dosyası açın",
+      dlAddPaste: "Yapıştır",
+      dlAddMagnetLabel: "Magnet Bağlantısı veya InfoHash",
+      dlAddMagnetPlaceholder: "magnet:?xt=urn:btih:... veya 40 karakterli infoHash",
+      dlAddMagnetBtn: "Devam Et",
+      dlAddOr: "veya",
+      dlAddFileLabel: "Torrent Dosyası (.torrent)",
+      dlAddFileDesc: "Bilgisayarınızdan bir .torrent dosyası seçin.",
+      dlAddFileBtn: ".torrent Dosyası Seç",
+      dlAddInvalidInput: "Lütfen geçerli bir magnet bağlantısı veya 40 karakterli infoHash yapıştırın.",
       tsAdvancedSettings: "Gelişmiş Ayarlar",
       tsSectionHeader: "Torrent",
       tsRestartBanner: "Ağ/başlangıç değişikliklerinin uygulanması için Cinesoft'u yeniden başlatın.",
@@ -583,6 +607,18 @@
       dlDragReorder: "Arrastrar para reordenar",
       dlPauseAll: "Pausar Todo",
       dlResumeAll: "Reanudar Todo",
+      dlAddTorrent: "Añadir Torrent",
+      dlAddModalTitle: "Añadir Torrent",
+      dlAddSubtitle: "Pega un enlace magnet o abre un archivo .torrent local",
+      dlAddPaste: "Pegar",
+      dlAddMagnetLabel: "Enlace Magnet o InfoHash",
+      dlAddMagnetPlaceholder: "magnet:?xt=urn:btih:... o infoHash de 40 caracteres",
+      dlAddMagnetBtn: "Continuar",
+      dlAddOr: "o",
+      dlAddFileLabel: "Archivo Torrent (.torrent)",
+      dlAddFileDesc: "Selecciona un archivo .torrent de tu ordenador.",
+      dlAddFileBtn: "Elegir archivo .torrent",
+      dlAddInvalidInput: "Pega un enlace magnet válido o un infoHash de 40 caracteres.",
       tsAdvancedSettings: "Ajustes Avanzados",
       tsSectionHeader: "Torrent",
       tsRestartBanner: "Reinicia Cinesoft para aplicar los cambios de red/inicio.",
@@ -791,6 +827,18 @@
       dlDragReorder: "Zum Sortieren ziehen",
       dlPauseAll: "Alle pausieren",
       dlResumeAll: "Alle fortsetzen",
+      dlAddTorrent: "Torrent hinzufügen",
+      dlAddModalTitle: "Torrent hinzufügen",
+      dlAddSubtitle: "Füge einen Magnet-Link ein oder öffne eine lokale .torrent-Datei",
+      dlAddPaste: "Einfügen",
+      dlAddMagnetLabel: "Magnet-Link oder InfoHash",
+      dlAddMagnetPlaceholder: "magnet:?xt=urn:btih:... oder 40-stelliger InfoHash",
+      dlAddMagnetBtn: "Weiter",
+      dlAddOr: "oder",
+      dlAddFileLabel: "Torrent-Datei (.torrent)",
+      dlAddFileDesc: "Wähle eine .torrent-Datei von deinem Computer.",
+      dlAddFileBtn: ".torrent-Datei wählen",
+      dlAddInvalidInput: "Bitte einen gültigen Magnet-Link oder 40-stelligen InfoHash einfügen.",
       tsAdvancedSettings: "Erweiterte Einstellungen",
       tsSectionHeader: "Torrent",
       tsRestartBanner: "Starte Cinesoft neu, um Netzwerk-/Startänderungen anzuwenden.",
@@ -999,6 +1047,18 @@
       dlDragReorder: "Glisser pour réorganiser",
       dlPauseAll: "Tout mettre en pause",
       dlResumeAll: "Tout reprendre",
+      dlAddTorrent: "Ajouter un Torrent",
+      dlAddModalTitle: "Ajouter un Torrent",
+      dlAddSubtitle: "Collez un lien magnet ou ouvrez un fichier .torrent local",
+      dlAddPaste: "Coller",
+      dlAddMagnetLabel: "Lien Magnet ou InfoHash",
+      dlAddMagnetPlaceholder: "magnet:?xt=urn:btih:... ou infoHash de 40 caractères",
+      dlAddMagnetBtn: "Continuer",
+      dlAddOr: "ou",
+      dlAddFileLabel: "Fichier Torrent (.torrent)",
+      dlAddFileDesc: "Sélectionnez un fichier .torrent sur votre ordinateur.",
+      dlAddFileBtn: "Choisir un fichier .torrent",
+      dlAddInvalidInput: "Veuillez coller un lien magnet valide ou un infoHash de 40 caractères.",
       tsAdvancedSettings: "Paramètres Avancés",
       tsSectionHeader: "Torrent",
       tsRestartBanner: "Redémarrez Cinesoft pour appliquer les changements réseau/démarrage.",
@@ -3793,6 +3853,7 @@
 
     const folderIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
     const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>`;
+    const plusIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
 
     mainEl.innerHTML = `
       <div class="view-container">
@@ -3812,6 +3873,10 @@
         </div>
         <div class="dl-action-strip">
           <div class="dl-bulk-actions">
+            <button type="button" class="btn btn-primary btn-sm dl-add-btn" id="dl-add-torrent-btn">
+              ${plusIcon}
+              <span>${escapeHtml(t("dlAddTorrent"))}</span>
+            </button>
             <button type="button" class="btn btn-dark btn-sm dl-bulk-btn" id="dl-pause-all-btn" disabled>
               ${DL_PAUSE_SVG}
               <span>${escapeHtml(t("dlPauseAll"))}</span>
@@ -3829,8 +3894,13 @@
     const dirPathEl = document.getElementById("dl-header-dir-path");
     const dirBtn = document.getElementById("dl-header-dir-btn");
     const settingsShortcutBtn = document.getElementById("dl-torrent-settings-btn");
+    const addTorrentBtn = document.getElementById("dl-add-torrent-btn");
     const pauseAllBtn = document.getElementById("dl-pause-all-btn");
     const resumeAllBtn = document.getElementById("dl-resume-all-btn");
+
+    addTorrentBtn?.addEventListener("click", () => {
+      openManualTorrentModal();
+    });
 
     invoke("torrent_get_download_dir")
       .then((dir) => {
@@ -6157,11 +6227,154 @@
     loadModalSources(isEpisodic ? selectedSeason : null, isEpisodic ? selectedEpisode : null);
   }
 
+  function openManualTorrentModal() {
+    const headerIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+    const linkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>`;
+    const pasteIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>`;
+    const arrowIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
+    const fileIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>`;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm dl-add-modal">
+        <div class="modal-header dl-add-header">
+          <div class="dl-add-header-left">
+            <div class="dl-add-header-icon">${headerIcon}</div>
+            <div>
+              <div class="modal-title">${escapeHtml(t("dlAddModalTitle"))}</div>
+              <div class="dl-add-subtitle">${escapeHtml(t("dlAddSubtitle"))}</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="dl-add-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body dl-add-body">
+          <div class="dl-add-card">
+            <div class="dl-add-card-top">
+              <label class="dl-add-label" for="dl-add-magnet-input">
+                ${linkIcon}
+                <span>${escapeHtml(t("dlAddMagnetLabel"))}</span>
+              </label>
+              <button type="button" class="dl-add-paste-btn" id="dl-add-paste-btn">
+                ${pasteIcon}
+                <span>${escapeHtml(t("dlAddPaste"))}</span>
+              </button>
+            </div>
+            <textarea
+              id="dl-add-magnet-input"
+              class="ts-textarea dl-add-magnet-input"
+              rows="3"
+              placeholder="${escapeHtml(t("dlAddMagnetPlaceholder"))}"
+              spellcheck="false"
+            ></textarea>
+            <div id="dl-add-error" class="dl-inline-error"></div>
+            <button type="button" class="btn btn-primary dl-add-submit-btn" id="dl-add-magnet-submit">
+              <span>${escapeHtml(t("dlAddMagnetBtn"))}</span>
+              ${arrowIcon}
+            </button>
+          </div>
+
+          <div class="dl-add-divider"><span>${escapeHtml(t("dlAddOr"))}</span></div>
+
+          <button type="button" class="dl-add-dropzone" id="dl-add-file-btn">
+            <div class="dl-add-dropzone-icon">${fileIcon}</div>
+            <div class="dl-add-dropzone-text">
+              <div class="dl-add-dropzone-title">${escapeHtml(t("dlAddFileBtn"))}</div>
+              <div class="dl-add-dropzone-desc">${escapeHtml(t("dlAddFileDesc"))}</div>
+            </div>
+            <span class="dl-add-ext-pill">.torrent</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#dl-add-close")?.addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const inputEl = overlay.querySelector("#dl-add-magnet-input");
+    const errEl = overlay.querySelector("#dl-add-error");
+    const submitBtn = overlay.querySelector("#dl-add-magnet-submit");
+    const pasteBtn = overlay.querySelector("#dl-add-paste-btn");
+    const fileBtn = overlay.querySelector("#dl-add-file-btn");
+
+    const isValidMagnetOrHash = (val) => {
+      if (/^magnet:\?/i.test(val)) return true;
+      const stripped = val.replace(/^urn:btih:/i, "").trim();
+      return /^[0-9a-fA-F]{40}$/.test(stripped);
+    };
+
+    const submitMagnet = () => {
+      const raw = (inputEl?.value || "").trim();
+      if (!raw || !isValidMagnetOrHash(raw)) {
+        if (errEl) errEl.textContent = t("dlAddInvalidInput");
+        inputEl?.focus();
+        return;
+      }
+      close();
+      openTorrentAddModal({ info_hash: raw });
+    };
+
+    pasteBtn?.addEventListener("click", async () => {
+      if (!navigator.clipboard?.readText) return;
+      try {
+        const clip = (await navigator.clipboard.readText()).trim();
+        if (clip && inputEl) {
+          inputEl.value = clip;
+          if (errEl) errEl.textContent = "";
+          inputEl.focus();
+        }
+      } catch (_) {}
+    });
+
+    submitBtn?.addEventListener("click", submitMagnet);
+    inputEl?.addEventListener("input", () => {
+      if (errEl) errEl.textContent = "";
+    });
+    inputEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitMagnet();
+      }
+    });
+
+    fileBtn?.addEventListener("click", async () => {
+      if (fileBtn.disabled) return;
+      fileBtn.disabled = true;
+      if (errEl) errEl.textContent = "";
+      try {
+        const pickedPath = await invoke("torrent_pick_file");
+        if (!overlay.isConnected) return;
+        if (pickedPath) {
+          close();
+          openTorrentAddModal({ torrent_file_path: pickedPath });
+        }
+      } catch (err) {
+        if (errEl && overlay.isConnected) errEl.textContent = String(err);
+      } finally {
+        if (fileBtn.isConnected) fileBtn.disabled = false;
+      }
+    });
+
+    setTimeout(() => inputEl?.focus(), 0);
+  }
+
   function openTorrentAddModal(
     stream,
     { isEpisodic = false, closeSourcesModal = null, posterUrl = "", displayTitle = "", mediaType = "" } = {}
   ) {
     let cancelled = false;
+    const isLocalFile = Boolean(stream?.torrent_file_path);
 
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay modal-overlay-top";
@@ -6201,16 +6414,28 @@
 
     const startTorrentDownload = async (meta, onlyFiles, settings) => {
       const filesCount = Array.isArray(meta.files) ? meta.files.length : 0;
-      const res = await invoke("torrent_add_download", {
-        magnet: meta.magnet,
-        outputFolder: null,
-        onlyFiles,
-        posterUrl: posterUrl || null,
-        displayTitle: displayTitle || null,
-        mediaType: mediaType || null,
-        torrentName: meta.name || null,
-        isMultiFile: filesCount > 1,
-      });
+      const res = isLocalFile
+        ? await invoke("torrent_add_file", {
+            filePath: stream.torrent_file_path,
+            outputFolder: null,
+            onlyFiles,
+            posterUrl: posterUrl || null,
+            displayTitle: displayTitle || null,
+            mediaType: mediaType || null,
+            torrentName: meta.name || null,
+            isMultiFile: filesCount > 1,
+            infoHash: meta.info_hash || null,
+          })
+        : await invoke("torrent_add_download", {
+            magnet: meta.magnet,
+            outputFolder: null,
+            onlyFiles,
+            posterUrl: posterUrl || null,
+            displayTitle: displayTitle || null,
+            mediaType: mediaType || null,
+            torrentName: meta.name || null,
+            isMultiFile: filesCount > 1,
+          });
       close();
       if (res.already_added) {
         showToast(t("dlAlreadyAddedToast"));
@@ -6221,14 +6446,23 @@
       }
       highlightDownloadsNav();
       syncSidebarDownloadsBadge();
+      if (state.currentView === "downloads") {
+        refreshDownloadsList();
+      }
     };
 
+    const inspectPromise = isLocalFile
+      ? invoke("torrent_inspect_file", {
+          filePath: stream.torrent_file_path,
+        })
+      : invoke("torrent_inspect_magnet", {
+          magnetOrHash: stream.info_hash,
+          displayName: stream.filename || stream.title || null,
+          sources: Array.isArray(stream.sources) ? stream.sources : [],
+        });
+
     Promise.all([
-      invoke("torrent_inspect_magnet", {
-        magnetOrHash: stream.info_hash,
-        displayName: stream.filename || stream.title || null,
-        sources: Array.isArray(stream.sources) ? stream.sources : [],
-      }),
+      inspectPromise,
       invoke("torrent_get_settings").catch(() => torrentSettingsCache || {
         download_dir: downloadsDirCache || "",
         auto_skip_junk_files: true,

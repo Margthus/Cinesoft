@@ -212,6 +212,38 @@ async fn torrent_inspect_magnet(
 }
 
 #[tauri::command]
+async fn torrent_pick_file(app: AppHandle) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("Torrent Files", &["torrent"])
+        .pick_file(move |file_path| {
+            let _ = tx.send(file_path);
+        });
+
+    let picked = rx
+        .await
+        .map_err(|_| "File picker closed unexpectedly.".to_string())?;
+
+    if let Some(fp) = picked {
+        let path_buf = fp
+            .into_path()
+            .map_err(|e| format!("Invalid file path selected: {e}"))?;
+        return Ok(Some(path_buf.to_string_lossy().into_owned()));
+    }
+
+    Ok(None)
+}
+
+#[tauri::command]
+async fn torrent_inspect_file(
+    engine: State<'_, Arc<TorrentEngine>>,
+    file_path: String,
+) -> Result<TorrentInspectResult, String> {
+    engine.inspect_torrent_file(&file_path).await
+}
+
+#[tauri::command]
 async fn torrent_add_download(
     engine: State<'_, Arc<TorrentEngine>>,
     magnet: String,
@@ -233,6 +265,34 @@ async fn torrent_add_download(
             media_type,
             torrent_name,
             is_multi_file,
+        )
+        .await
+}
+
+#[tauri::command]
+async fn torrent_add_file(
+    engine: State<'_, Arc<TorrentEngine>>,
+    file_path: String,
+    output_folder: Option<String>,
+    only_files: Option<Vec<usize>>,
+    poster_url: Option<String>,
+    display_title: Option<String>,
+    media_type: Option<String>,
+    torrent_name: Option<String>,
+    is_multi_file: Option<bool>,
+    info_hash: Option<String>,
+) -> Result<AddDownloadResult, String> {
+    engine
+        .add_download_from_file(
+            &file_path,
+            output_folder,
+            only_files,
+            poster_url,
+            display_title,
+            media_type,
+            torrent_name,
+            is_multi_file,
+            info_hash,
         )
         .await
 }
@@ -693,7 +753,10 @@ pub fn run() {
             resolve_anime_seasons,
             get_torrents,
             torrent_inspect_magnet,
+            torrent_pick_file,
+            torrent_inspect_file,
             torrent_add_download,
+            torrent_add_file,
             torrent_list,
             torrent_pause,
             torrent_resume,
