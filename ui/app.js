@@ -1081,9 +1081,15 @@
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
 
-  function t(key) {
+  function t(key, params) {
     const lang = I18N[state.settings?.language] ? state.settings.language : "en";
-    return I18N[lang][key] || I18N.en[key] || key;
+    let str = I18N[lang][key] || I18N.en[key] || key;
+    if (params && typeof params === "object") {
+      str = str.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match
+      );
+    }
+    return str;
   }
 
   function getTmdbLanguage() {

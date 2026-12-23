@@ -1883,10 +1883,26 @@ body {
 
 /* Settings View */
 .settings-stack {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   gap: 24px;
-  max-width: 820px;
+  align-items: start;
+}
+
+.settings-stack > .settings-card:first-child {
+  position: sticky;
+  top: 24px;
+}
+
+@media (max-width: 1320px) {
+  .settings-stack {
+    grid-template-columns: 1fr;
+    max-width: 820px;
+  }
+
+  .settings-stack > .settings-card:first-child {
+    position: static;
+  }
 }
 
 .settings-card {
