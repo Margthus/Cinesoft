@@ -62,6 +62,7 @@
 ### Personal Library & Watchlist
 - **My List & Watched Tracking**: Bookmark titles to your watchlist and keep track of what you have already watched.
 - **Automatic Local Library**: Completed video downloads on disk are automatically organized into your Library with season/episode detection, watched progress tracking, and one-click playback in your system's default media player or file manager.
+- **Built-in Subtitle Downloader**: Download subtitles directly from Library cards and episode lists via **OpenSubtitles**, with 64-bit `moviehash` & release-source compatibility scoring, automatic UTF-8 encoding conversion, and auto-renaming to match your video file (`<video>.<lang>.srt`).
 
 ### Desktop Experience
 - **System Tray Support**: Minimize to the system tray when closing the window so downloads continue in the background, with quick tray actions (*Show*, *Pause All*, *Resume All*, *Quit*).
@@ -80,7 +81,7 @@
 | **Backend** | Rust (Edition 2024), `tokio`, `reqwest`, `serde` |
 | **BitTorrent Engine** | [`librqbit`](https://github.com/ikatson/rqbit) |
 | **Frontend** | Vanilla HTML5, CSS3, JavaScript (zero framework bloat) |
-| **Metadata & Sources** | TMDB, AniList GraphQL API, ARM ID Mapper, Torrentio |
+| **Metadata & Sources** | TMDB, AniList GraphQL API, ARM ID Mapper, Torrentio, OpenSubtitles |
 | **Updates & Packaging** | `tauri-plugin-updater`, GitHub Actions (`tauri-apps/tauri-action`) |
 
 ---
@@ -131,6 +132,7 @@ Cinesoft/
 │   │   ├── anilist.rs       # AniList GraphQL client & ID resolution
 │   │   ├── torrentio.rs     # Torrentio stream fetcher & parser
 │   │   ├── torrent.rs       # librqbit engine, queue, settings & local library
+│   │   ├── subtitles.rs     # OpenSubtitles hash matching, search & auto-renaming download
 │   │   └── models.rs        # Shared data structures
 │   ├── Cargo.toml
 │   └── tauri.conf.json
