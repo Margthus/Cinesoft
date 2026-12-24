@@ -2317,7 +2317,7 @@ impl TorrentEngine {
         Ok(items)
     }
 
-    pub fn open_library_file(&self, raw_path: &str) -> Result<(), String> {
+    pub fn validate_library_video_path(&self, raw_path: &str) -> Result<PathBuf, String> {
         let trimmed = raw_path.trim();
         if trimmed.is_empty() {
             return Err("File path is empty.".to_string());
@@ -2327,13 +2327,18 @@ impl TorrentEngine {
             return Err(format!("File does not exist on disk: {trimmed}"));
         }
         if !is_video_file(&path) {
-            return Err("Only video files can be opened from the Library.".to_string());
+            return Err("Only video files are supported.".to_string());
         }
         let canonical = fs::canonicalize(&path)
             .map_err(|e| format!("Failed to resolve file path: {e}"))?;
         if !self.is_path_within_allowed_roots(&canonical) {
             return Err("Access denied: file is outside configured download folders.".to_string());
         }
+        Ok(canonical)
+    }
+
+    pub fn open_library_file(&self, raw_path: &str) -> Result<(), String> {
+        let canonical = self.validate_library_video_path(raw_path)?;
         open_path_in_file_manager(&canonical)
     }
 
@@ -2764,9 +2769,9 @@ fn parse_episode_info(file_name: &str) -> (Option<u32>, Option<u32>) {
     let mut i = 0;
     while i < len {
         if i == 0 || !bytes[i - 1].is_ascii_alphanumeric() {
-            let prefix_len = if lower[i..].starts_with("episode") {
+            let prefix_len = if bytes[i..].starts_with(b"episode") {
                 Some(7)
-            } else if lower[i..].starts_with("ep") {
+            } else if bytes[i..].starts_with(b"ep") {
                 Some(2)
             } else if bytes[i] == b'e' && i + 2 < len && bytes[i + 1].is_ascii_digit() {
                 Some(1)

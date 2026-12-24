@@ -26,6 +26,7 @@ tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 reqwest = { version = "0.12", features = ["json"] }
+encoding_rs = "0.8"
 tokio = { version = "1", features = ["macros", "sync", "time"] }
 librqbit = "9.1.0"
 

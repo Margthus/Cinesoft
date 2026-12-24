@@ -244,6 +244,24 @@
       libEpisodesCount: "{n} episodes",
       libMovieFile: "Video File",
       libMarkWatched: "Watched",
+      libSubtitles: "Subtitles",
+      libSubTitle: "Subtitles",
+      libSubLoading: "Searching synchronized subtitles...",
+      libSubLanguage: "Language",
+      libSubNoResults: "No subtitles found",
+      libSubNoResultsDesc: "No subtitles were found for this video on OpenSubtitles.",
+      libSubNoLangResults: "No subtitles available in this language.",
+      libSubHashActive: "Hash Sync",
+      libSubMatchHash: "Hash Match · Exact Sync",
+      libSubMatchBest: "Best Match · Same Source",
+      libSubMatchMismatch: "Different Source",
+      libSubMatchAlt: "Alternative #{n}",
+      libSubSavedLocal: "Saved next to video:",
+      libSubDownloadBtn: "Download",
+      libSubDownloading: "Downloading...",
+      libSubDownloadedBtn: "Saved",
+      libSubSavedToast: "Subtitle saved: {file}",
+      libSubSyncHint: "Subtitles are automatically named to match the video. If timing is off, try the next alternative.",
     },
     tr: {
       discover: "KEŞFET",
@@ -464,6 +482,24 @@
       libEpisodesCount: "{n} bölüm",
       libMovieFile: "Video Dosyası",
       libMarkWatched: "İzlendi",
+      libSubtitles: "Altyazı",
+      libSubTitle: "Altyazılar",
+      libSubLoading: "Uyumlu altyazılar aranıyor...",
+      libSubLanguage: "Dil",
+      libSubNoResults: "Altyazı bulunamadı",
+      libSubNoResultsDesc: "Bu video için OpenSubtitles üzerinde altyazı bulunamadı.",
+      libSubNoLangResults: "Bu dilde altyazı bulunamadı.",
+      libSubHashActive: "Hash Senkron",
+      libSubMatchHash: "Hash Eşleşmesi · Tam Senkron",
+      libSubMatchBest: "En Uyumlu · Aynı Kaynak",
+      libSubMatchMismatch: "Farklı Kaynak",
+      libSubMatchAlt: "Alternatif #{n}",
+      libSubSavedLocal: "Videonun yanında kayıtlı:",
+      libSubDownloadBtn: "İndir",
+      libSubDownloading: "İndiriliyor...",
+      libSubDownloadedBtn: "Kaydedildi",
+      libSubSavedToast: "Altyazı kaydedildi: {file}",
+      libSubSyncHint: "Altyazı video ile aynı isimde otomatik kaydedilir. Senkron tutmazsa sıradaki alternatifi deneyin.",
     },
     es: {
       discover: "DESCUBRIR",
@@ -684,6 +720,24 @@
       libEpisodesCount: "{n} episodios",
       libMovieFile: "Archivo de vídeo",
       libMarkWatched: "Visto",
+      libSubtitles: "Subtítulos",
+      libSubTitle: "Subtítulos",
+      libSubLoading: "Buscando subtítulos sincronizados...",
+      libSubLanguage: "Idioma",
+      libSubNoResults: "No se encontraron subtítulos",
+      libSubNoResultsDesc: "No se encontraron subtítulos para este vídeo en OpenSubtitles.",
+      libSubNoLangResults: "No hay subtítulos disponibles en este idioma.",
+      libSubHashActive: "Sync por Hash",
+      libSubMatchHash: "Coincidencia Hash · Exacta",
+      libSubMatchBest: "Mejor coincidencia · Misma fuente",
+      libSubMatchMismatch: "Fuente diferente",
+      libSubMatchAlt: "Alternativa #{n}",
+      libSubSavedLocal: "Guardados junto al vídeo:",
+      libSubDownloadBtn: "Descargar",
+      libSubDownloading: "Descargando...",
+      libSubDownloadedBtn: "Guardado",
+      libSubSavedToast: "Subtítulo guardado: {file}",
+      libSubSyncHint: "El archivo se renombra automáticamente como el vídeo. Si se desfasa, prueba la siguiente alternativa.",
     },
     de: {
       discover: "ENTDECKEN",
@@ -904,6 +958,24 @@
       libEpisodesCount: "{n} Folgen",
       libMovieFile: "Videodatei",
       libMarkWatched: "Gesehen",
+      libSubtitles: "Untertitel",
+      libSubTitle: "Untertitel",
+      libSubLoading: "Suche synchronisierte Untertitel...",
+      libSubLanguage: "Sprache",
+      libSubNoResults: "Keine Untertitel gefunden",
+      libSubNoResultsDesc: "Für dieses Video wurden keine Untertitel auf OpenSubtitles gefunden.",
+      libSubNoLangResults: "Keine Untertitel in dieser Sprache verfügbar.",
+      libSubHashActive: "Hash-Sync",
+      libSubMatchHash: "Hash-Treffer · Exakt",
+      libSubMatchBest: "Beste Übereinstimmung · Gleiche Quelle",
+      libSubMatchMismatch: "Andere Quelle",
+      libSubMatchAlt: "Alternative #{n}",
+      libSubSavedLocal: "Neben dem Video gespeichert:",
+      libSubDownloadBtn: "Herunterladen",
+      libSubDownloading: "Lädt...",
+      libSubDownloadedBtn: "Gespeichert",
+      libSubSavedToast: "Untertitel gespeichert: {file}",
+      libSubSyncHint: "Untertitel werden automatisch wie das Video benannt. Bei Zeitversatz die nächste Alternative testen.",
     },
     fr: {
       discover: "DÉCOUVRIR",
@@ -1124,6 +1196,24 @@
       libEpisodesCount: "{n} épisodes",
       libMovieFile: "Fichier vidéo",
       libMarkWatched: "Vu",
+      libSubtitles: "Sous-titres",
+      libSubTitle: "Sous-titres",
+      libSubLoading: "Recherche de sous-titres synchronisés...",
+      libSubLanguage: "Langue",
+      libSubNoResults: "Aucun sous-titre trouvé",
+      libSubNoResultsDesc: "Aucun sous-titre n'a été trouvé pour cette vidéo sur OpenSubtitles.",
+      libSubNoLangResults: "Aucun sous-titre disponible dans cette langue.",
+      libSubHashActive: "Synchro Hash",
+      libSubMatchHash: "Match Hash · Exact",
+      libSubMatchBest: "Meilleure correspondance · Même source",
+      libSubMatchMismatch: "Source différente",
+      libSubMatchAlt: "Alternative #{n}",
+      libSubSavedLocal: "Enregistrés avec la vidéo :",
+      libSubDownloadBtn: "Télécharger",
+      libSubDownloading: "Téléchargement...",
+      libSubDownloadedBtn: "Enregistré",
+      libSubSavedToast: "Sous-titre enregistré : {file}",
+      libSubSyncHint: "Le fichier est renommé automatiquement comme la vidéo. En cas de décalage, essayez l'alternative suivante.",
     },
   };
 
@@ -1278,6 +1368,7 @@
   const state = {
     currentView: "home",
     previousView: "home",
+    viewScrollPositions: {},
     homeData: null,
     homeDataLang: null,
     discover: {
@@ -1967,7 +2058,7 @@
     });
   }
 
-  function navigateTo(view) {
+  function navigateTo(view, { restoreScroll = false } = {}) {
     stopHeroSlideshow();
     stopDiscoverObserver();
     stopDownloadsPolling();
@@ -1983,7 +2074,10 @@
         ? state.searchOriginView || "home"
         : view
     );
-    mainEl.scrollTop = 0;
+    const savedScrollTop = restoreScroll ? state.viewScrollPositions[view] || 0 : 0;
+    if (!restoreScroll) {
+      mainEl.scrollTop = 0;
+    }
 
     if (view !== "downloads") {
       syncSidebarDownloadsBadge();
@@ -1992,27 +2086,28 @@
       sidebarDownloadsTimer = null;
     }
 
+    let renderPromise = null;
     switch (view) {
       case "home":
-        renderHomeView();
+        renderPromise = renderHomeView();
         break;
       case "search":
-        renderSearchView();
+        renderSearchView({ skipFocus: restoreScroll });
         break;
       case "movies":
-        renderDiscoverView("movies", t("movies"), "movie", MOVIE_GENRES);
+        renderPromise = renderDiscoverView("movies", t("movies"), "movie", MOVIE_GENRES);
         break;
       case "tv":
-        renderDiscoverView("tv", t("tv"), "tv", TV_GENRES);
+        renderPromise = renderDiscoverView("tv", t("tv"), "tv", TV_GENRES);
         break;
       case "anime":
-        renderDiscoverView("anime", t("anime"), "anime", ANIME_GENRES);
+        renderPromise = renderDiscoverView("anime", t("anime"), "anime", ANIME_GENRES);
         break;
       case "mylist":
         renderMyListView();
         break;
       case "library":
-        renderLibraryView();
+        renderPromise = renderLibraryView();
         break;
       case "downloads":
         renderDownloadsView();
@@ -2020,6 +2115,23 @@
       case "settings":
         renderSettingsView();
         break;
+    }
+
+    if (restoreScroll && savedScrollTop > 0) {
+      const applyScroll = () => {
+        if (state.currentView !== view) return;
+        mainEl.scrollTop = savedScrollTop;
+        requestAnimationFrame(() => {
+          if (state.currentView === view) {
+            mainEl.scrollTop = savedScrollTop;
+          }
+        });
+      };
+      if (renderPromise && typeof renderPromise.then === "function") {
+        renderPromise.then(applyScroll);
+      } else {
+        applyScroll();
+      }
     }
   }
 
@@ -2240,6 +2352,7 @@
     clearTimeout(searchDebounce);
     if (state.currentView !== "search" && state.currentView !== "detail") {
       state.searchOriginView = state.currentView;
+      state.viewScrollPositions[state.currentView] = mainEl.scrollTop;
     }
     state.searchQuery = query;
     state.searchResults = [];
@@ -2627,7 +2740,7 @@
   }
 
   // --- Search View ---
-  function renderSearchView() {
+  function renderSearchView({ skipFocus = false } = {}) {
     mainEl.innerHTML = `
       <div class="view-container">
         <div class="view-header search-view-header">
@@ -2663,14 +2776,16 @@
     `;
 
     document.getElementById("search-back-btn")?.addEventListener("click", () => {
-      navigateTo(state.searchOriginView || "home");
+      navigateTo(state.searchOriginView || "home", { restoreScroll: true });
     });
 
     const inputEl = document.getElementById("search-input");
     const clearBtn = document.getElementById("search-clear-btn");
-    inputEl.focus();
-    const len = inputEl.value.length;
-    inputEl.setSelectionRange(len, len);
+    if (!skipFocus) {
+      inputEl.focus({ preventScroll: true });
+      const len = inputEl.value.length;
+      inputEl.setSelectionRange(len, len);
+    }
 
     inputEl.addEventListener("input", () => {
       state.searchQuery = inputEl.value;
@@ -3215,6 +3330,12 @@
           >${WATCHED_EYE_SVG}</button>
           <button
             type="button"
+            class="lib-card-corner-btn lib-card-sub-btn"
+            title="${escapeHtml(t("libSubtitles"))}"
+            aria-label="${escapeHtml(t("libSubtitles"))}"
+          >${SUBTITLE_CC_SVG}</button>
+          <button
+            type="button"
             class="lib-card-play-btn"
             title="${escapeHtml(t("libOpenFile"))}"
             aria-label="${escapeHtml(t("libOpenFile"))}"
@@ -3271,6 +3392,18 @@
       const nextWatched = !(total > 0 && watched === total);
       files.forEach((f) => setLibraryFileWatched(f.path, nextWatched));
       updateLibraryCardBadge(card, item);
+    });
+
+    card.querySelector(".lib-card-sub-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (files.length === 0) return;
+      if (isEpisodic && files.length > 1) {
+        openLibraryItemModal(item, () => {
+          updateLibraryCardBadge(card, item);
+        });
+      } else {
+        openSubtitleDownloadModal({ item, file: files[0] });
+      }
     });
 
     card.addEventListener("click", (e) => {
@@ -3408,6 +3541,10 @@
             <span>${escapeHtml(t("libMarkWatched"))}</span>
           </label>
           <div class="lib-movie-action-btns">
+            <button type="button" class="btn btn-dark btn-sm lib-icon-btn" id="lib-movie-sub-btn">
+              ${SUBTITLE_CC_SVG}
+              <span>${escapeHtml(t("libSubtitles"))}</span>
+            </button>
             <button type="button" class="btn btn-dark btn-sm lib-icon-btn" id="lib-movie-folder-btn">
               ${DL_FOLDER_SVG}
               <span>${escapeHtml(t("dlOpenFolder"))}</span>
@@ -3428,6 +3565,9 @@
         onUpdated?.();
       });
 
+      bodyEl.querySelector("#lib-movie-sub-btn").addEventListener("click", () => {
+        openSubtitleDownloadModal({ item, file });
+      });
       bodyEl.querySelector("#lib-movie-open-btn").addEventListener("click", () => {
         openFilePath(file.path);
       });
@@ -3491,10 +3631,16 @@
               }
             </div>
           </div>
-          <button type="button" class="lib-ep-open-btn" title="${escapeHtml(t("libOpenFile"))}">
-            ${DL_PLAY_SVG}
-            <span>${escapeHtml(t("libOpenFile"))}</span>
-          </button>
+          <div class="lib-ep-actions">
+            <button type="button" class="lib-ep-sub-btn" title="${escapeHtml(t("libSubtitles"))}" aria-label="${escapeHtml(t("libSubtitles"))}">
+              ${SUBTITLE_CC_SVG}
+              <span>${escapeHtml(t("libSubtitles"))}</span>
+            </button>
+            <button type="button" class="lib-ep-open-btn" title="${escapeHtml(t("libOpenFile"))}">
+              ${DL_PLAY_SVG}
+              <span>${escapeHtml(t("libOpenFile"))}</span>
+            </button>
+          </div>
         `;
 
         const checkBtn = row.querySelector(".lib-ep-check-btn");
@@ -3507,6 +3653,11 @@
           checkBtn.setAttribute("aria-pressed", next ? "true" : "false");
           syncHeaderSub();
           onUpdated?.();
+        });
+
+        row.querySelector(".lib-ep-sub-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openSubtitleDownloadModal({ item, file });
         });
 
         row.querySelector(".lib-ep-open-btn").addEventListener("click", (e) => {
@@ -3525,6 +3676,287 @@
     }
 
     document.body.appendChild(overlay);
+  }
+
+  const libraryImdbCache = new Map();
+
+  function openSubtitleDownloadModal({ item, file }) {
+    if (!item || !file?.path) return;
+
+    const epBadge = formatEpisodeBadge(file);
+    const heading = epBadge
+      ? `${t("libSubTitle")} — ${item.title} · ${epBadge}`
+      : `${t("libSubTitle")} — ${item.title}`;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-sub";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-md sub-modal-panel">
+        <div class="modal-header">
+          <div class="sub-modal-head-info">
+            <div class="modal-title" title="${escapeHtml(heading)}">${escapeHtml(heading)}</div>
+            <div class="sub-modal-filename" title="${escapeHtml(file.file_name)}">${escapeHtml(file.file_name)}</div>
+          </div>
+          <button class="modal-close-btn" id="sub-modal-close" aria-label="Close">×</button>
+        </div>
+        <div class="sub-modal-toolbar" id="sub-modal-toolbar" hidden>
+          <div class="sub-toolbar-left">
+            <span class="filter-label">${escapeHtml(t("libSubLanguage"))}</span>
+            <div id="sub-lang-slot"></div>
+          </div>
+          <div class="sub-toolbar-right" id="sub-toolbar-right"></div>
+        </div>
+        <div class="sub-local-bar" id="sub-local-bar" hidden></div>
+        <div class="modal-body sub-modal-body" id="sub-modal-body">
+          ${spinnerHtml(t("libSubLoading"))}
+        </div>
+        <div class="sub-modal-footer" id="sub-modal-footer" hidden>
+          <span>${escapeHtml(t("libSubSyncHint"))}</span>
+        </div>
+      </div>
+    `;
+
+    let closed = false;
+    const close = () => {
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#sub-modal-close").addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const toolbarEl = overlay.querySelector("#sub-modal-toolbar");
+    const langSlotEl = overlay.querySelector("#sub-lang-slot");
+    const toolbarRightEl = overlay.querySelector("#sub-toolbar-right");
+    const localBarEl = overlay.querySelector("#sub-local-bar");
+    const bodyEl = overlay.querySelector("#sub-modal-body");
+    const footerEl = overlay.querySelector("#sub-modal-footer");
+
+    let allCandidates = [];
+    let localSubtitles = [];
+    let selectedLang = (state.settings.language || "en").toLowerCase();
+
+    const renderLocalBar = () => {
+      if (!localSubtitles || localSubtitles.length === 0) {
+        localBarEl.hidden = true;
+        localBarEl.innerHTML = "";
+        return;
+      }
+      localBarEl.hidden = false;
+      localBarEl.innerHTML = `
+        <span class="sub-local-label">${escapeHtml(t("libSubSavedLocal"))}</span>
+        <div class="sub-local-chips">
+          ${localSubtitles
+            .map(
+              (sub) =>
+                `<span class="sub-local-chip" title="${escapeHtml(sub.file_name)}">${escapeHtml(
+                  sub.lang_code ? sub.lang_code.toUpperCase() : "SRT"
+                )} · ${escapeHtml(sub.file_name)}</span>`
+            )
+            .join("")}
+        </div>
+      `;
+    };
+
+    const renderCandidates = () => {
+      const filtered = allCandidates.filter((c) => c.lang_code === selectedLang);
+      if (filtered.length === 0) {
+        bodyEl.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(t("libSubNoResults"))}</h3>
+            <p>${escapeHtml(t("libSubNoLangResults"))}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const listEl = document.createElement("div");
+      listEl.className = "sub-list";
+
+      filtered.forEach((cand) => {
+        const badgeText =
+          cand.match_quality === "hash"
+            ? t("libSubMatchHash")
+            : cand.match_quality === "best"
+            ? t("libSubMatchBest")
+            : cand.match_quality === "mismatch"
+            ? t("libSubMatchMismatch")
+            : t("libSubMatchAlt").replace("{n}", String(cand.rank));
+
+        const badgeClass =
+          cand.match_quality === "hash"
+            ? "sub-match-badge is-hash"
+            : cand.match_quality === "best"
+            ? "sub-match-badge is-best"
+            : cand.match_quality === "mismatch"
+            ? "sub-match-badge is-mismatch"
+            : "sub-match-badge";
+
+        const metaTags = [cand.release_format, cand.release_group, cand.fps]
+          .filter(Boolean)
+          .map((tag) => `<span class="sub-meta-tag">${escapeHtml(tag)}</span>`)
+          .join("");
+
+        const row = document.createElement("div");
+        row.className = "sub-row";
+        row.innerHTML = `
+          <div class="sub-row-info">
+            <div class="sub-row-filename" title="${escapeHtml(cand.file_name)}">${escapeHtml(cand.file_name)}</div>
+            <div class="sub-row-top">
+              <span class="sub-rank-num">#${cand.rank}</span>
+              <span class="${badgeClass}">${escapeHtml(badgeText)}</span>
+              ${metaTags}
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm sub-dl-btn">
+            <span>${escapeHtml(t("libSubDownloadBtn"))}</span>
+          </button>
+        `;
+
+        const dlBtn = row.querySelector(".sub-dl-btn");
+        dlBtn.addEventListener("click", async () => {
+          if (dlBtn.disabled) return;
+          dlBtn.disabled = true;
+          dlBtn.textContent = t("libSubDownloading");
+          try {
+            const res = await invoke("library_download_subtitle", {
+              videoPath: file.path,
+              subtitleUrl: cand.url,
+              langCode: cand.lang_code,
+            });
+            if (closed) return;
+            dlBtn.classList.add("is-saved");
+            dlBtn.textContent = `✓ ${t("libSubDownloadedBtn")}`;
+            showToast(t("libSubSavedToast").replace("{file}", res.file_name));
+
+            // Refresh local subtitles list
+            try {
+              const updatedLocal = await invoke("library_list_local_subtitles", {
+                videoPath: file.path,
+              });
+              if (!closed && Array.isArray(updatedLocal)) {
+                localSubtitles = updatedLocal;
+                renderLocalBar();
+              }
+            } catch {
+              // ignore refresh error
+            }
+          } catch (err) {
+            if (closed) return;
+            dlBtn.disabled = false;
+            dlBtn.textContent = t("libSubDownloadBtn");
+            showToast(String(err));
+          }
+        });
+
+        listEl.appendChild(row);
+      });
+
+      bodyEl.innerHTML = "";
+      bodyEl.appendChild(listEl);
+    };
+
+    const loadSubtitles = async () => {
+      try {
+        const cachedImdb = libraryImdbCache.get(item.id) || null;
+        const result = await invoke("library_search_subtitles", {
+          videoPath: file.path,
+          title: item.title,
+          mediaType: item.media_type,
+          season: typeof file.season === "number" ? file.season : null,
+          episode: typeof file.episode === "number" ? file.episode : null,
+          imdbId: cachedImdb,
+        });
+        if (closed) return;
+
+        if (result.imdb_id) {
+          libraryImdbCache.set(item.id, result.imdb_id);
+        }
+
+        allCandidates = Array.isArray(result.candidates) ? result.candidates : [];
+        localSubtitles = Array.isArray(result.local_subtitles) ? result.local_subtitles : [];
+        renderLocalBar();
+
+        if (allCandidates.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="state-box">
+              <h3>${escapeHtml(t("libSubNoResults"))}</h3>
+              <p>${escapeHtml(t("libSubNoResultsDesc"))}</p>
+            </div>
+          `;
+          return;
+        }
+
+        // Build language list with counts, prioritizing app language + common languages
+        const langMap = new Map();
+        allCandidates.forEach((c) => {
+          const prev = langMap.get(c.lang_code);
+          if (prev) {
+            prev.count += 1;
+          } else {
+            langMap.set(c.lang_code, { code: c.lang_code, label: c.lang_label, count: 1 });
+          }
+        });
+
+        const preferredOrder = [state.settings.language || "en", "tr", "en", "es", "de", "fr"];
+        const langOptions = Array.from(langMap.values()).sort((a, b) => {
+          const ia = preferredOrder.indexOf(a.code);
+          const ib = preferredOrder.indexOf(b.code);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.label.localeCompare(b.label);
+        });
+
+        if (!langMap.has(selectedLang)) {
+          selectedLang = langOptions[0].code;
+        }
+
+        langSlotEl.innerHTML = "";
+        langSlotEl.appendChild(
+          createCustomDropdown({
+            options: langOptions.map((l) => ({
+              label: `${l.label} (${l.count})`,
+              value: l.code,
+            })),
+            value: selectedLang,
+            minWidth: "200px",
+            onChange: (val) => {
+              selectedLang = val;
+              renderCandidates();
+            },
+          })
+        );
+
+        const hasHashMatch = allCandidates.some((c) => c.match_quality === "hash");
+        toolbarRightEl.innerHTML = hasHashMatch && result.video_hash
+          ? `<span class="sub-hash-pill" title="OpenSubtitles Hash: ${escapeHtml(result.video_hash)}">● ${escapeHtml(
+              t("libSubHashActive")
+            )}</span>`
+          : "";
+
+        toolbarEl.hidden = false;
+        footerEl.hidden = false;
+        renderCandidates();
+      } catch (err) {
+        if (closed) return;
+        bodyEl.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(t("libSubNoResults"))}</h3>
+            <p>${escapeHtml(String(err))}</p>
+          </div>
+        `;
+      }
+    };
+
+    loadSubtitles();
   }
 
   async function renderLibraryView(silent = false) {
@@ -3997,6 +4429,7 @@
   const DL_PAUSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>`;
   const DL_PLAY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
   const DL_FOLDER_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+  const SUBTITLE_CC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"></rect><path d="M10 9.5a2.5 2.5 0 1 0 0 5"></path><path d="M17 9.5a2.5 2.5 0 1 0 0 5"></path></svg>`;
   const DL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
   const DL_POSTER_FALLBACK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="7" y1="4" x2="7" y2="20"></line><line x1="17" y1="4" x2="17" y2="20"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>`;
   const DL_CHEVRON_UP_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>`;
@@ -5541,6 +5974,7 @@
     closeCardActionMenu();
     if (state.currentView !== "detail") {
       state.previousView = state.currentView;
+      state.viewScrollPositions[state.currentView] = mainEl.scrollTop;
     }
     state.currentView = "detail";
     const reqId = ++detailRequestId;
@@ -5566,7 +6000,7 @@
         </div>
       `;
       document.getElementById("detail-err-back")?.addEventListener("click", () => {
-        navigateTo(state.previousView || "home");
+        navigateTo(state.previousView || "home", { restoreScroll: true });
       });
     }
   }
@@ -5754,7 +6188,7 @@
     `;
 
     document.getElementById("detail-back-btn").addEventListener("click", () => {
-      navigateTo(state.previousView || "home");
+      navigateTo(state.previousView || "home", { restoreScroll: true });
     });
 
     const listBtn = document.getElementById("detail-list-btn");
@@ -5904,7 +6338,7 @@
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
     overlay.innerHTML = `
-      <div class="modal-panel">
+      <div class="modal-panel modal-panel-sources">
         <div class="modal-header">
           <div class="modal-title">${escapeHtml(t("sources"))} — ${escapeHtml(title)}</div>
           <div class="modal-header-right">

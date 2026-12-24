@@ -1,5 +1,6 @@
 mod anilist;
 mod models;
+mod subtitles;
 mod tmdb;
 mod torrent;
 mod torrentio;
@@ -23,6 +24,7 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 
 use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
+use subtitles::{LocalSubtitleInfo, SubtitleDownloadResult, SubtitleSearchResult};
 use torrent::{
     AddDownloadResult, LibraryItem, TorrentEngine, TorrentFilesResult, TorrentInspectResult,
     TorrentSettings, TorrentSettingsResponse, TorrentSnapshot,
@@ -570,6 +572,51 @@ async fn library_open_folder(
     engine.open_library_folder(&path)
 }
 
+#[tauri::command]
+async fn library_list_local_subtitles(
+    engine: State<'_, Arc<TorrentEngine>>,
+    video_path: String,
+) -> Result<Vec<LocalSubtitleInfo>, String> {
+    let canonical = engine.validate_library_video_path(&video_path)?;
+    Ok(subtitles::list_local_subtitles_for_video(&canonical))
+}
+
+#[tauri::command]
+async fn library_search_subtitles(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    video_path: String,
+    title: String,
+    media_type: String,
+    season: Option<u32>,
+    episode: Option<u32>,
+    imdb_id: Option<String>,
+) -> Result<SubtitleSearchResult, String> {
+    let canonical = engine.validate_library_video_path(&video_path)?;
+    subtitles::search_subtitles(
+        &state.http,
+        &canonical,
+        &title,
+        &media_type,
+        season,
+        episode,
+        imdb_id.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn library_download_subtitle(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    video_path: String,
+    subtitle_url: String,
+    lang_code: String,
+) -> Result<SubtitleDownloadResult, String> {
+    let canonical = engine.validate_library_video_path(&video_path)?;
+    subtitles::download_and_save_subtitle(&state.http, &canonical, &subtitle_url, &lang_code).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let http = Client::builder()
@@ -783,6 +830,9 @@ pub fn run() {
             library_list,
             library_open_file,
             library_open_folder,
+            library_list_local_subtitles,
+            library_search_subtitles,
+            library_download_subtitle,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
