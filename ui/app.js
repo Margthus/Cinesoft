@@ -5401,7 +5401,7 @@
             }
           });
         } else {
-          const ver = currentAppVersion || (await invoke("app_get_version").catch(() => "")) || "1.2.0";
+          const ver = currentAppVersion || (await invoke("app_get_version").catch(() => "")) || "1.3.0";
           const msg = t("updateUpToDate", { version: ver });
           if (updateStatusEl) updateStatusEl.textContent = msg;
           showToast(msg);

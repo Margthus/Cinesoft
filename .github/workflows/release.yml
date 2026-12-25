@@ -33,7 +33,21 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
-          releaseBody: "See assets below for the Windows installer."
+          releaseBody: |
+            ## Security
+            - **Subtitle Download Hardening**: Enforced HTTPS-only subtitle URLs with session URL authorization, DNS resolution & public-IP validation on every redirect hop (blocking private/loopback/link-local/CGNAT/IPv6-private ranges), DNS IP pinning, a 5 MB streaming size limit, and symlink overwrite protection.
+            - **Torrent IPC Hardening**: Enforced strict `magnet:?` / BitTorrent infoHash validation on downloads, restricted `.torrent` inspection and downloads to files selected via the native file picker (with extension and 50 MB read cap), removed arbitrary `output_folder` / `torrent_set_download_dir` IPC paths, and protected `download_dir` from mutation via `torrent_update_settings`.
+            - **Native Notifications & Safe File Manager Launch**: Replaced hidden PowerShell/osascript/notify-send subprocess notifications with native `tauri-plugin-notification` and pinned file manager launches to absolute system executable paths with canonicalized directory validation.
+
+            ## Bug Fixes & Improvements
+            - **Auto-Pause on Completion**: Completed torrents are now paused instead of removed from the session, preserving metadata, manual resume, and post-completion file editing.
+            - **Open Downloads on Add**: Fixed the `Open Downloads on Add` setting so starting a download switches to the Downloads view as configured.
+            - **Library Performance & Metadata**: Switched TMDB library enrichment to bounded concurrent lookups, added 24-hour negative caching, tightened media-type matching, cached TMDB/IMDb IDs for faster subtitle lookup, offloaded disk I/O to blocking worker threads, and throttled window-focus refreshes.
+            - **Notifications**: Error toasts now remain visible even when notifications are disabled, and OS download/tray notifications now respect the `Enable Notifications` setting.
+            - **Subtitles & Modals**: Fixed `Escape` closing both Library and Subtitle modals at once, allowed switching back between subtitle alternatives without locking buttons, and enabled `gzip` decompression for HTTP/subtitle responses.
+            - **Reliability & UX**: Made atomic config/metadata writes collision-free under concurrency, fixed UNC share path handling, cleaned up empty multi-file folders on failed/duplicate adds, added search input debouncing, fixed title parsing for movies with years in their name (e.g. *Blade Runner 2049*), included `queued` downloads in polling, and removed dead code.
+
+            See assets below for the Windows installer.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
