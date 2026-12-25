@@ -1426,7 +1426,7 @@
       onPicked?.(picked);
       return picked;
     } catch (err) {
-      showToast(String(err));
+      showErrorToast(err);
       return null;
     }
   }
@@ -1786,14 +1786,28 @@
       .replace(/'/g, "&#39;");
   }
 
-  function showToast(message) {
-    if (!state.settings.notifications) return;
+  function showToast(message, { force = false } = {}) {
+    if (!force && !state.settings.notifications) return;
     toastEl.textContent = message;
     toastEl.classList.add("visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("visible");
-    }, 2400);
+    }, force ? 3400 : 2400);
+  }
+
+  function showErrorToast(err) {
+    showToast(String(err), { force: true });
+  }
+
+  function shouldPollDownloads(items) {
+    return (Array.isArray(items) ? items : []).some(
+      (item) =>
+        item.state === "downloading" ||
+        item.state === "initializing" ||
+        item.state === "queued" ||
+        (item.state === "completed" && item.is_live)
+    );
   }
 
   function spinnerHtml(label = "Loading...") {
@@ -2188,12 +2202,19 @@
     `;
     const homeSearchInput = homeTopBar.querySelector("#home-search-input");
     homeSearchInput?.addEventListener("input", () => {
-      if (homeSearchInput.value.trim()) {
-        launchGlobalSearch(homeSearchInput.value);
+      clearTimeout(searchDebounce);
+      const val = homeSearchInput.value;
+      if (val.trim().length >= 2) {
+        searchDebounce = setTimeout(() => {
+          if (state.currentView === "home" && homeSearchInput.isConnected && homeSearchInput.value.trim().length >= 2) {
+            launchGlobalSearch(homeSearchInput.value);
+          }
+        }, 320);
       }
     });
     homeSearchInput?.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && homeSearchInput.value.trim()) {
+        clearTimeout(searchDebounce);
         launchGlobalSearch(homeSearchInput.value);
       }
     });
@@ -2397,13 +2418,20 @@
     const searchInputEl = document.getElementById("discover-search-input");
 
     searchInputEl?.addEventListener("input", () => {
-      if (searchInputEl.value.trim()) {
-        launchGlobalSearch(searchInputEl.value);
+      clearTimeout(searchDebounce);
+      const val = searchInputEl.value;
+      if (val.trim().length >= 2) {
+        searchDebounce = setTimeout(() => {
+          if (state.currentView === bucketKey && searchInputEl.isConnected && searchInputEl.value.trim().length >= 2) {
+            launchGlobalSearch(searchInputEl.value);
+          }
+        }, 320);
       }
     });
 
     searchInputEl?.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && searchInputEl.value.trim()) {
+        clearTimeout(searchDebounce);
         launchGlobalSearch(searchInputEl.value);
       }
     });
@@ -2462,126 +2490,6 @@
     } else {
       await loadDiscoverPage(bucketKey, apiType, false);
     }
-  }
-
-  async function executeDiscoverSearch(bucketKey, query, append = false) {
-    const trimmed = query.trim();
-    const gridArea = document.getElementById("discover-grid-area");
-    const loadMoreArea = document.getElementById("discover-load-more");
-    if (!gridArea || !trimmed) return;
-
-    if (append && state.searchIsLoading) return;
-    stopDiscoverObserver();
-
-    const nextPage = append ? state.searchPage + 1 : 1;
-    const reqId = ++searchRequestId;
-    const language = getTmdbLanguage();
-    state.searchIsLoading = true;
-
-    if (!append) {
-      state.searchPage = 1;
-      state.searchTotalPages = 1;
-      gridArea.innerHTML = spinnerHtml(t("searchingFor").replace("{q}", trimmed));
-      if (loadMoreArea) loadMoreArea.innerHTML = "";
-    } else if (loadMoreArea) {
-      loadMoreArea.innerHTML = spinnerHtml(t("loadMore") + "...");
-    }
-
-    try {
-      const res = await invoke("search_media", { query: trimmed, page: nextPage, language });
-      if (
-        reqId !== searchRequestId ||
-        state.currentView !== bucketKey ||
-        state.searchQuery.trim() !== trimmed ||
-        getTmdbLanguage() !== language
-      ) {
-        return;
-      }
-      state.searchIsLoading = false;
-      state.searchPage = nextPage;
-      state.searchTotalPages = Math.min(res.total_pages || 1, MAX_DISCOVER_PAGES);
-      state.searchLang = language;
-
-      let addedItems = [];
-      if (append) {
-        const existingKeys = new Set(state.searchResults.map((x) => mediaKey(x)));
-        (res.results || []).forEach((item) => {
-          const k = mediaKey(item);
-          if (!existingKeys.has(k)) {
-            existingKeys.add(k);
-            state.searchResults.push(item);
-            addedItems.push(item);
-          }
-        });
-      } else {
-        state.searchResults = res.results || [];
-        addedItems = state.searchResults;
-      }
-
-      paintDiscoverSearchResults(bucketKey, append, addedItems);
-    } catch (err) {
-      if (reqId !== searchRequestId || state.currentView !== bucketKey) return;
-      state.searchIsLoading = false;
-      if (append) {
-        paintDiscoverSearchLoadMore(bucketKey);
-        showToast(String(err));
-      } else {
-        gridArea.innerHTML = `
-          <div class="state-box">
-            <h3>${escapeHtml(t("searchFailedTitle"))}</h3>
-            <p>${escapeHtml(err)}</p>
-          </div>
-        `;
-      }
-    }
-  }
-
-  function paintDiscoverSearchLoadMore(bucketKey) {
-    const loadMoreArea = document.getElementById("discover-load-more");
-    if (!loadMoreArea) return;
-    loadMoreArea.innerHTML = "";
-    if (state.searchPage < state.searchTotalPages && state.searchResults.length > 0) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn btn-dark btn-sm";
-      btn.textContent = t("loadMore");
-      btn.addEventListener("click", () => {
-        executeDiscoverSearch(bucketKey, state.searchQuery, true);
-      });
-      loadMoreArea.appendChild(btn);
-    }
-  }
-
-  function paintDiscoverSearchResults(bucketKey, append = false, addedItems = []) {
-    const gridArea = document.getElementById("discover-grid-area");
-    const loadMoreArea = document.getElementById("discover-load-more");
-    if (!gridArea) return;
-
-    if (state.searchResults.length === 0) {
-      if (loadMoreArea) loadMoreArea.innerHTML = "";
-      gridArea.innerHTML = `
-        <div class="state-box">
-          <h3>${escapeHtml(t("searchNoMatchesTitle"))}</h3>
-          <p>${escapeHtml(t("searchNoMatchesDesc").replace("{q}", state.searchQuery.trim()))}</p>
-        </div>
-      `;
-      return;
-    }
-
-    const existingGrid = append ? gridArea.querySelector(".media-grid") : null;
-    if (existingGrid) {
-      const frag = document.createDocumentFragment();
-      addedItems.forEach((item) => frag.appendChild(createMediaCard(item)));
-      existingGrid.appendChild(frag);
-    } else {
-      const grid = document.createElement("div");
-      grid.className = "media-grid";
-      state.searchResults.forEach((item) => grid.appendChild(createMediaCard(item)));
-      gridArea.innerHTML = "";
-      gridArea.appendChild(grid);
-    }
-
-    paintDiscoverSearchLoadMore(bucketKey);
   }
 
   async function loadDiscoverPage(bucketKey, apiType, append) {
@@ -2892,7 +2800,7 @@
       state.searchIsLoading = false;
       if (append) {
         paintSearchLoadMore();
-        showToast(String(err));
+        showErrorToast(err);
       } else {
         area.innerHTML = `
           <div class="state-box">
@@ -2999,6 +2907,8 @@
   // --- Library View ---
   let isLibraryReordering = false;
   let suppressLibraryClickUntil = 0;
+  let lastLibraryRefreshAt = 0;
+  let libraryLoadInFlight = false;
 
   function loadLibraryOrder() {
     try {
@@ -3360,7 +3270,7 @@
         try {
           await invoke("library_open_file", { path: files[0].path });
         } catch (err) {
-          showToast(String(err));
+          showErrorToast(err);
         }
       }
     };
@@ -3381,7 +3291,7 @@
       try {
         await invoke("library_open_folder", { path: folderPath });
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     });
 
@@ -3469,7 +3379,7 @@
       overlay.remove();
     };
     const onKey = (e) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape" && !document.querySelector(".modal-overlay-sub")) close();
     };
     document.addEventListener("keydown", onKey);
     overlay.addEventListener("click", (e) => {
@@ -3485,7 +3395,7 @@
       try {
         await invoke("library_open_file", { path: filePath });
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     };
 
@@ -3493,7 +3403,7 @@
       try {
         await invoke("library_open_folder", { path: folderPath });
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     };
 
@@ -3742,6 +3652,7 @@
     let allCandidates = [];
     let localSubtitles = [];
     let selectedLang = (state.settings.language || "en").toLowerCase();
+    let savedSubtitleUrl = null;
 
     const renderLocalBar = () => {
       if (!localSubtitles || localSubtitles.length === 0) {
@@ -3815,8 +3726,14 @@
               ${metaTags}
             </div>
           </div>
-          <button type="button" class="btn btn-primary btn-sm sub-dl-btn">
-            <span>${escapeHtml(t("libSubDownloadBtn"))}</span>
+          <button type="button" class="btn btn-primary btn-sm sub-dl-btn${
+            cand.url === savedSubtitleUrl ? " is-saved" : ""
+          }">
+            <span>${escapeHtml(
+              cand.url === savedSubtitleUrl
+                ? `✓ ${t("libSubDownloadedBtn")}`
+                : t("libSubDownloadBtn")
+            )}</span>
           </button>
         `;
 
@@ -3832,6 +3749,15 @@
               langCode: cand.lang_code,
             });
             if (closed) return;
+            savedSubtitleUrl = cand.url;
+            listEl.querySelectorAll(".sub-dl-btn.is-saved").forEach((otherBtn) => {
+              if (otherBtn !== dlBtn) {
+                otherBtn.classList.remove("is-saved");
+                otherBtn.disabled = false;
+                otherBtn.textContent = t("libSubDownloadBtn");
+              }
+            });
+            dlBtn.disabled = false;
             dlBtn.classList.add("is-saved");
             dlBtn.textContent = `✓ ${t("libSubDownloadedBtn")}`;
             showToast(t("libSubSavedToast").replace("{file}", res.file_name));
@@ -3852,7 +3778,7 @@
             if (closed) return;
             dlBtn.disabled = false;
             dlBtn.textContent = t("libSubDownloadBtn");
-            showToast(String(err));
+            showErrorToast(err);
           }
         });
 
@@ -3872,7 +3798,8 @@
           mediaType: item.media_type,
           season: typeof file.season === "number" ? file.season : null,
           episode: typeof file.episode === "number" ? file.episode : null,
-          imdbId: cachedImdb,
+          imdbId: cachedImdb || item.imdb_id || null,
+          tmdbId: typeof item.tmdb_id === "number" ? item.tmdb_id : null,
         });
         if (closed) return;
 
@@ -3960,6 +3887,7 @@
   }
 
   async function renderLibraryView(silent = false) {
+    if (silent && libraryLoadInFlight) return;
     let area = document.getElementById("library-area");
     if (!silent || !area) {
       mainEl.innerHTML = `
@@ -3973,8 +3901,10 @@
       area = document.getElementById("library-area");
     }
 
+    libraryLoadInFlight = true;
     try {
       const items = await invoke("library_list", { language: getTmdbLanguage() });
+      lastLibraryRefreshAt = Date.now();
       if (state.currentView !== "library" || !area || !area.isConnected || isLibraryReordering) return;
 
       if (!items || items.length === 0) {
@@ -3994,6 +3924,7 @@
       area.innerHTML = "";
       area.appendChild(grid);
     } catch (err) {
+      lastLibraryRefreshAt = Date.now();
       if (state.currentView !== "library" || !area || !area.isConnected) return;
       area.innerHTML = `
         <div class="state-box">
@@ -4001,6 +3932,8 @@
           <p>${escapeHtml(err)}</p>
         </div>
       `;
+    } finally {
+      libraryLoadInFlight = false;
     }
   }
 
@@ -4152,7 +4085,7 @@
       try {
         await invoke("app_confirm_quit");
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     });
 
@@ -4228,7 +4161,7 @@
         closeBtn.disabled = false;
         installBtn.textContent = t("updateInstallBtn");
         onInstallStateChange?.("error", String(err));
-        showToast(t("updateError", { error: String(err) }));
+        showToast(t("updateError", { error: String(err) }), { force: true });
       }
     });
 
@@ -4366,7 +4299,7 @@
       try {
         await invoke(cmd);
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       } finally {
         bulkActionInFlight = false;
         isReordering = false;
@@ -4401,12 +4334,7 @@
         paintDownloadsList(area, lastDownloadsItems);
       }
 
-      const hasActive = lastDownloadsItems.some(
-        (item) =>
-          item.state === "downloading" ||
-          item.state === "initializing" ||
-          (item.state === "completed" && item.is_live)
-      );
+      const hasActive = shouldPollDownloads(lastDownloadsItems);
       stopDownloadsPolling();
       if (hasActive) {
         downloadsPollTimer = setTimeout(() => {
@@ -4610,12 +4538,7 @@
               if (area && area.isConnected) {
                 paintDownloadsList(area, lastDownloadsItems);
               }
-              const hasActive = lastDownloadsItems.some(
-                (it) =>
-                  it.state === "downloading" ||
-                  it.state === "initializing" ||
-                  (it.state === "completed" && it.is_live)
-              );
+              const hasActive = shouldPollDownloads(lastDownloadsItems);
               stopDownloadsPolling();
               if (hasActive) {
                 downloadsPollTimer = setTimeout(() => {
@@ -4626,7 +4549,7 @@
           } catch (err) {
             const msg = String(err);
             errEl.textContent = msg;
-            showToast(msg);
+            showErrorToast(msg);
             saveBtn.disabled = false;
             saveBtn.textContent = t("dlSaveSelection");
           }
@@ -4712,12 +4635,7 @@
         if (area && area.isConnected) {
           paintDownloadsList(area, lastDownloadsItems);
         }
-        const hasActive = lastDownloadsItems.some(
-          (item) =>
-            item.state === "downloading" ||
-            item.state === "initializing" ||
-            (item.state === "completed" && item.is_live)
-        );
+        const hasActive = shouldPollDownloads(lastDownloadsItems);
         stopDownloadsPolling();
         if (hasActive) {
           downloadsPollTimer = setTimeout(() => {
@@ -4727,7 +4645,7 @@
       }
     } catch (err) {
       isReordering = false;
-      showToast(String(err));
+      showErrorToast(err);
       // Revert DOM order cleanly
       const cardMap = new Map(cards.map((c) => [c.dataset.hash, c]));
       prevOrderHashes.forEach((h, i) => {
@@ -5132,7 +5050,7 @@
         await invoke(action === "pause" ? "torrent_pause" : "torrent_resume", { id: tid });
         refreshDownloadsList();
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
         btn.disabled = false;
       }
     });
@@ -5150,7 +5068,7 @@
       try {
         await invoke("torrent_open_folder", { id: cur.info_hash || String(cur.id) });
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     });
 
@@ -5418,9 +5336,20 @@
     );
 
     const notifToggle = document.getElementById("setting-notifications-toggle");
-    notifToggle.addEventListener("change", () => {
-      state.settings.notifications = notifToggle.checked;
+    notifToggle.addEventListener("change", async () => {
+      const nextVal = notifToggle.checked;
+      state.settings.notifications = nextVal;
       saveSettings();
+      if (torrentSettingsCache) torrentSettingsCache.notifications_enabled = nextVal;
+      try {
+        await invoke("app_set_notifications_enabled", { enabled: nextVal });
+      } catch (err) {
+        notifToggle.checked = !nextVal;
+        state.settings.notifications = !nextVal;
+        saveSettings();
+        if (torrentSettingsCache) torrentSettingsCache.notifications_enabled = !nextVal;
+        showErrorToast(err);
+      }
     });
 
     const closeToTrayToggle = document.getElementById("setting-close-to-tray-toggle");
@@ -5436,7 +5365,7 @@
         state.settings.closeToTray = !nextVal;
         saveSettings();
         if (torrentSettingsCache) torrentSettingsCache.close_to_tray = !nextVal;
-        showToast(String(err));
+        showErrorToast(err);
       }
     });
 
@@ -5472,7 +5401,7 @@
             }
           });
         } else {
-          const ver = currentAppVersion || "0.1.0";
+          const ver = currentAppVersion || (await invoke("app_get_version").catch(() => "")) || "1.2.0";
           const msg = t("updateUpToDate", { version: ver });
           if (updateStatusEl) updateStatusEl.textContent = msg;
           showToast(msg);
@@ -5481,7 +5410,7 @@
         if (!checkUpdateBtn.isConnected) return;
         const msg = t("updateError", { error: String(err) });
         if (updateStatusEl) updateStatusEl.textContent = msg;
-        showToast(msg);
+        showToast(msg, { force: true });
       } finally {
         if (checkUpdateBtn.isConnected) checkUpdateBtn.disabled = false;
       }
@@ -5505,6 +5434,12 @@
         saveSettings();
         const closeToTrayEl = document.getElementById("setting-close-to-tray-toggle");
         if (closeToTrayEl) closeToTrayEl.checked = resp.close_to_tray;
+      }
+      if (typeof resp.notifications_enabled === "boolean") {
+        state.settings.notifications = resp.notifications_enabled;
+        saveSettings();
+        const notifEl = document.getElementById("setting-notifications-toggle");
+        if (notifEl) notifEl.checked = resp.notifications_enabled;
       }
       paintTorrentSettingsBody(bodyEl, resp);
 
@@ -5845,6 +5780,12 @@
             state.settings.closeToTray ??
             true
         ),
+        notifications_enabled: Boolean(
+          document.getElementById("setting-notifications-toggle")?.checked ??
+            torrentSettingsCache?.notifications_enabled ??
+            state.settings.notifications ??
+            true
+        ),
       };
     };
 
@@ -5919,7 +5860,7 @@
       try {
         await invoke("torrent_open_download_dir");
       } catch (err) {
-        showToast(String(err));
+        showErrorToast(err);
       }
     });
 
@@ -6851,7 +6792,6 @@
       const res = isLocalFile
         ? await invoke("torrent_add_file", {
             filePath: stream.torrent_file_path,
-            outputFolder: null,
             onlyFiles,
             posterUrl: posterUrl || null,
             displayTitle: displayTitle || null,
@@ -6862,7 +6802,6 @@
           })
         : await invoke("torrent_add_download", {
             magnet: meta.magnet,
-            outputFolder: null,
             onlyFiles,
             posterUrl: posterUrl || null,
             displayTitle: displayTitle || null,
@@ -6880,7 +6819,10 @@
       }
       highlightDownloadsNav();
       syncSidebarDownloadsBadge();
-      if (state.currentView === "downloads") {
+      if (settings?.open_downloads_on_add && state.currentView !== "downloads") {
+        closeSourcesModal?.();
+        navigateTo("downloads");
+      } else if (state.currentView === "downloads") {
         refreshDownloadsList();
       }
     };
@@ -6901,7 +6843,7 @@
         download_dir: downloadsDirCache || "",
         auto_skip_junk_files: true,
         confirm_single_file_download: true,
-        open_downloads_on_add: false,
+        open_downloads_on_add: true,
       }),
     ])
       .then(async ([meta, settings]) => {
@@ -7235,7 +7177,12 @@
     updateMyListBadge();
 
     window.addEventListener("focus", () => {
-      if (state.currentView === "library" && !isLibraryReordering && !document.querySelector(".modal-overlay")) {
+      if (
+        state.currentView === "library" &&
+        !isLibraryReordering &&
+        !document.querySelector(".modal-overlay") &&
+        Date.now() - lastLibraryRefreshAt >= 15000
+      ) {
         renderLibraryView(true);
       }
     });
@@ -7292,6 +7239,7 @@
     const tauriListen = window.__TAURI__?.event?.listen;
     if (typeof tauriListen === "function") {
       tauriListen("app:closed-to-tray-downloading", () => {
+        if (!state.settings.notifications) return;
         invoke("app_send_notification", {
           title: "Cinesoft",
           body: t("trayDownloadsContinue"),

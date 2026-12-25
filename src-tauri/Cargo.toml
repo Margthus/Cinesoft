@@ -1,10 +1,10 @@
 [package]
 name = "app"
 version = "1.2.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+description = "Discover movies, TV shows, and anime with a built-in BitTorrent client and local media library."
+authors = ["Margthus"]
+license = "MIT"
+repository = "https://github.com/Margthus/Cinesoft"
 edition = "2024"
 rust-version = "1.92"
 
@@ -25,9 +25,9 @@ tauri = { version = "2.13.1", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", features = ["json", "gzip"] }
 encoding_rs = "0.8"
-tokio = { version = "1", features = ["macros", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 librqbit = "9.1.0"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

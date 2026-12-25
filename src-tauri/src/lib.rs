@@ -32,6 +32,7 @@ use torrent::{
 
 struct AppState {
     http: Client,
+    subtitle_urls: subtitles::SubtitleUrlRegistry,
 }
 
 struct QuittingState(AtomicBool);
@@ -214,7 +215,10 @@ async fn torrent_inspect_magnet(
 }
 
 #[tauri::command]
-async fn torrent_pick_file(app: AppHandle) -> Result<Option<String>, String> {
+async fn torrent_pick_file(
+    app: AppHandle,
+    engine: State<'_, Arc<TorrentEngine>>,
+) -> Result<Option<String>, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
@@ -231,7 +235,8 @@ async fn torrent_pick_file(app: AppHandle) -> Result<Option<String>, String> {
         let path_buf = fp
             .into_path()
             .map_err(|e| format!("Invalid file path selected: {e}"))?;
-        return Ok(Some(path_buf.to_string_lossy().into_owned()));
+        let registered = engine.register_picked_torrent_file(&path_buf)?;
+        return Ok(Some(registered));
     }
 
     Ok(None)
@@ -249,7 +254,6 @@ async fn torrent_inspect_file(
 async fn torrent_add_download(
     engine: State<'_, Arc<TorrentEngine>>,
     magnet: String,
-    output_folder: Option<String>,
     only_files: Option<Vec<usize>>,
     poster_url: Option<String>,
     display_title: Option<String>,
@@ -260,7 +264,6 @@ async fn torrent_add_download(
     engine
         .add_download(
             &magnet,
-            output_folder,
             only_files,
             poster_url,
             display_title,
@@ -275,7 +278,6 @@ async fn torrent_add_download(
 async fn torrent_add_file(
     engine: State<'_, Arc<TorrentEngine>>,
     file_path: String,
-    output_folder: Option<String>,
     only_files: Option<Vec<usize>>,
     poster_url: Option<String>,
     display_title: Option<String>,
@@ -287,7 +289,6 @@ async fn torrent_add_file(
     engine
         .add_download_from_file(
             &file_path,
-            output_folder,
             only_files,
             poster_url,
             display_title,
@@ -386,14 +387,6 @@ async fn torrent_get_download_dir(
 }
 
 #[tauri::command]
-async fn torrent_set_download_dir(
-    engine: State<'_, Arc<TorrentEngine>>,
-    path: String,
-) -> Result<String, String> {
-    engine.set_download_dir(&path)
-}
-
-#[tauri::command]
 async fn torrent_pick_download_dir(
     app: AppHandle,
     engine: State<'_, Arc<TorrentEngine>>,
@@ -459,6 +452,14 @@ async fn app_set_close_to_tray(
     enabled: bool,
 ) -> Result<bool, String> {
     engine.set_close_to_tray(enabled)
+}
+
+#[tauri::command]
+async fn app_set_notifications_enabled(
+    engine: State<'_, Arc<TorrentEngine>>,
+    enabled: bool,
+) -> Result<bool, String> {
+    engine.set_notifications_enabled(enabled)
 }
 
 #[tauri::command]
@@ -591,16 +592,19 @@ async fn library_search_subtitles(
     season: Option<u32>,
     episode: Option<u32>,
     imdb_id: Option<String>,
+    tmdb_id: Option<u64>,
 ) -> Result<SubtitleSearchResult, String> {
     let canonical = engine.validate_library_video_path(&video_path)?;
     subtitles::search_subtitles(
         &state.http,
+        &state.subtitle_urls,
         &canonical,
         &title,
         &media_type,
         season,
         episode,
         imdb_id.as_deref(),
+        tmdb_id,
     )
     .await
 }
@@ -614,13 +618,19 @@ async fn library_download_subtitle(
     lang_code: String,
 ) -> Result<SubtitleDownloadResult, String> {
     let canonical = engine.validate_library_video_path(&video_path)?;
-    subtitles::download_and_save_subtitle(&state.http, &canonical, &subtitle_url, &lang_code).await
+    subtitles::download_and_save_subtitle(
+        &state.subtitle_urls,
+        &canonical,
+        &subtitle_url,
+        &lang_code,
+    )
+    .await
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let http = Client::builder()
-        .user_agent("Cinesoft/2.0 (Tauri)")
+        .user_agent(concat!("Cinesoft/", env!("CARGO_PKG_VERSION"), " (Tauri)"))
         .timeout(Duration::from_secs(15))
         .build()
         .expect("failed to build reqwest client");
@@ -637,7 +647,10 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .manage(AppState { http })
+        .manage(AppState {
+            http,
+            subtitle_urls: subtitles::SubtitleUrlRegistry::new(),
+        })
         .manage(QuittingState(AtomicBool::new(false)))
         .on_window_event(|window, event| {
             if window.label() != "main" {
@@ -693,7 +706,11 @@ pub fn run() {
                 .map(|d| d.join("Cinesoft"))
                 .unwrap_or_else(|_| app_data_dir.join("Downloads"));
 
-            let engine = Arc::new(TorrentEngine::new(app_data_dir, default_download_dir));
+            let engine = Arc::new(TorrentEngine::new(
+                app_data_dir,
+                default_download_dir,
+                Some(app.handle().clone()),
+            ));
             app.manage(Arc::clone(&engine));
 
             #[cfg(desktop)]
@@ -815,13 +832,13 @@ pub fn run() {
             torrent_resume_all,
             torrent_open_folder,
             torrent_get_download_dir,
-            torrent_set_download_dir,
             torrent_pick_download_dir,
             torrent_open_download_dir,
             torrent_get_settings,
             torrent_update_settings,
             torrent_reset_settings,
             app_set_close_to_tray,
+            app_set_notifications_enabled,
             app_confirm_quit,
             app_send_notification,
             app_get_version,

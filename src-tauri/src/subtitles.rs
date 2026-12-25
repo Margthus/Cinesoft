@@ -1,7 +1,9 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use encoding_rs::{
@@ -16,6 +18,220 @@ use crate::tmdb;
 
 const OPENSUBTITLES_STREMIO_BASE: &str = "https://opensubtitles-v3.strem.io/subtitles";
 const HASH_CHUNK_SIZE: u64 = 65_536;
+const MAX_SUBTITLE_BYTES: usize = 5 * 1024 * 1024;
+const MAX_SUBTITLE_REDIRECTS: usize = 5;
+const MAX_TRACKED_SUBTITLE_URLS: usize = 2048;
+const SUBTITLE_DOWNLOAD_TIMEOUT_SECS: u64 = 20;
+const SUBTITLE_USER_AGENT: &str = concat!("Cinesoft/", env!("CARGO_PKG_VERSION"), " (Tauri)");
+
+#[derive(Default)]
+struct SubtitleUrlRegistryInner {
+    set: HashSet<String>,
+    order: VecDeque<String>,
+}
+
+pub struct SubtitleUrlRegistry {
+    inner: Mutex<SubtitleUrlRegistryInner>,
+}
+
+impl Default for SubtitleUrlRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SubtitleUrlRegistry {
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(SubtitleUrlRegistryInner::default()),
+        }
+    }
+
+    pub fn register(&self, url: &str) {
+        let trimmed = url.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if inner.set.insert(trimmed.to_string()) {
+            inner.order.push_back(trimmed.to_string());
+            while inner.order.len() > MAX_TRACKED_SUBTITLE_URLS {
+                if let Some(oldest) = inner.order.pop_front() {
+                    inner.set.remove(&oldest);
+                }
+            }
+        }
+    }
+
+    pub fn contains(&self, url: &str) -> bool {
+        let trimmed = url.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        inner.set.contains(trimmed)
+    }
+}
+
+fn is_public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            if v4.is_private()
+                || v4.is_loopback()
+                || v4.is_link_local()
+                || v4.is_broadcast()
+                || v4.is_documentation()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+            {
+                return false;
+            }
+            let o = v4.octets();
+            // 0.0.0.0/8 ("this" network)
+            if o[0] == 0 {
+                return false;
+            }
+            // 100.64.0.0/10 (CGNAT)
+            if o[0] == 100 && (o[1] & 0b1100_0000) == 64 {
+                return false;
+            }
+            // 192.0.0.0/24 (IETF protocol assignments)
+            if o[0] == 192 && o[1] == 0 && o[2] == 0 {
+                return false;
+            }
+            // 198.18.0.0/15 (benchmarking)
+            if o[0] == 198 && (o[1] == 18 || o[1] == 19) {
+                return false;
+            }
+            // 240.0.0.0/4 (reserved / future use)
+            if o[0] >= 240 {
+                return false;
+            }
+            true
+        }
+        IpAddr::V6(v6) => {
+            if v6.to_ipv4_mapped().is_some() {
+                return false;
+            }
+            let segs = v6.segments();
+            // 64:ff9b::/96 (NAT64 well-known prefix)
+            if segs[0] == 0x0064
+                && segs[1] == 0xff9b
+                && segs[2] == 0
+                && segs[3] == 0
+                && segs[4] == 0
+                && segs[5] == 0
+            {
+                return false;
+            }
+            // Require global unicast 2000::/3
+            if (segs[0] & 0xe000) != 0x2000 {
+                return false;
+            }
+            // 2001:db8::/32 (documentation)
+            if segs[0] == 0x2001 && segs[1] == 0x0db8 {
+                return false;
+            }
+            // 2001:2::/48 (benchmarking)
+            if segs[0] == 0x2001 && segs[1] == 0x0002 && segs[2] == 0 {
+                return false;
+            }
+            // 2001:10::/28 and 2001:20::/28 (ORCHID / ORCHIDv2)
+            if segs[0] == 0x2001
+                && ((segs[1] & 0xfff0) == 0x0010 || (segs[1] & 0xfff0) == 0x0020)
+            {
+                return false;
+            }
+            // 2002::/16 (6to4)
+            if segs[0] == 0x2002 {
+                return false;
+            }
+            true
+        }
+    }
+}
+
+fn validate_subtitle_url_syntax(raw: &str) -> Result<reqwest::Url, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.bytes().any(|b| b < 0x20 || b == 0x7f) {
+        return Err("Invalid subtitle URL.".to_string());
+    }
+
+    let parsed = reqwest::Url::parse(trimmed).map_err(|_| "Invalid subtitle URL.".to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("Only HTTPS subtitle URLs are allowed.".to_string());
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("Subtitle URLs must not contain embedded credentials.".to_string());
+    }
+    if !matches!(parsed.port(), None | Some(443)) {
+        return Err("Subtitle URLs must use the default HTTPS port (443).".to_string());
+    }
+
+    let host = parsed
+        .host_str()
+        .ok_or_else(|| "Invalid subtitle URL: missing host.".to_string())?;
+    let bare_host = host
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+
+    if bare_host.is_empty()
+        || bare_host == "localhost"
+        || bare_host.ends_with(".localhost")
+        || bare_host.ends_with(".local")
+        || bare_host.ends_with(".internal")
+        || bare_host.ends_with(".home.arpa")
+    {
+        return Err("Subtitle URL points to a disallowed local host.".to_string());
+    }
+
+    if let Ok(ip) = bare_host.parse::<IpAddr>()
+        && !is_public_ip(ip)
+    {
+        return Err("Subtitle URL points to a disallowed private or local address.".to_string());
+    }
+
+    Ok(parsed)
+}
+
+async fn resolve_and_validate_subtitle_host(
+    url: &reqwest::Url,
+) -> Result<Option<(String, Vec<SocketAddr>)>, String> {
+    let host = url
+        .host_str()
+        .ok_or_else(|| "Invalid subtitle URL: missing host.".to_string())?;
+    let port = url.port_or_known_default().unwrap_or(443);
+    let bare_host = host.trim_start_matches('[').trim_end_matches(']');
+
+    if let Ok(ip) = bare_host.parse::<IpAddr>() {
+        if !is_public_ip(ip) {
+            return Err("Subtitle URL points to a disallowed private or local address.".to_string());
+        }
+        return Ok(None);
+    }
+
+    let host_owned = host.to_string();
+    let resolve_target = host_owned.clone();
+    let addrs = tokio::task::spawn_blocking(move || {
+        (resolve_target.as_str(), port)
+            .to_socket_addrs()
+            .map(|iter| iter.collect::<Vec<SocketAddr>>())
+    })
+    .await
+    .map_err(|_| "Subtitle host resolution task failed.".to_string())?
+    .map_err(|e| format!("Failed to resolve subtitle host: {e}"))?;
+
+    if addrs.is_empty() {
+        return Err("Subtitle host did not resolve to any address.".to_string());
+    }
+    if addrs.iter().any(|addr| !is_public_ip(addr.ip())) {
+        return Err("Subtitle host resolved to a disallowed private or local address.".to_string());
+    }
+
+    Ok(Some((host_owned, addrs)))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SubtitleCandidate {
@@ -273,10 +489,30 @@ async fn resolve_imdb_id(
     media_type: &str,
     file_name: &str,
     provided_imdb_id: Option<&str>,
+    provided_tmdb_id: Option<u64>,
 ) -> Result<String, String> {
     if let Some(id) = provided_imdb_id.map(str::trim) {
         if is_valid_imdb_id(id) {
             return Ok(id.to_string());
+        }
+    }
+
+    let want_tv = matches!(media_type, "tv" | "anime" | "series");
+
+    if let Some(tid) = provided_tmdb_id {
+        let resolved_type = if want_tv { "tv" } else { "movie" };
+        if let Ok(details) =
+            tmdb::get_details(http, resolved_type.to_string(), tid, Some("en-US".to_string())).await
+        {
+            if let Some(imdb) = details
+                .imdb_id
+                .as_deref()
+                .or_else(|| details.external_ids.as_ref().and_then(|e| e.imdb_id.as_deref()))
+                .map(str::trim)
+                .filter(|id| is_valid_imdb_id(id))
+            {
+                return Ok(imdb.to_string());
+            }
         }
     }
 
@@ -286,7 +522,6 @@ async fn resolve_imdb_id(
     }
 
     let year_hint = extract_year_from_text(file_name).or_else(|| extract_year_from_text(query));
-    let want_tv = matches!(media_type, "tv" | "anime" | "series");
 
     let search = tmdb::search_media(http, query.to_string(), Some(1), Some("en-US".to_string()))
         .await
@@ -377,12 +612,14 @@ async fn fetch_stremio_subtitles(
 
 pub async fn search_subtitles(
     http: &Client,
+    url_registry: &SubtitleUrlRegistry,
     video_path: &Path,
     title: &str,
     media_type: &str,
     season: Option<u32>,
     episode: Option<u32>,
     provided_imdb_id: Option<&str>,
+    provided_tmdb_id: Option<u64>,
 ) -> Result<SubtitleSearchResult, String> {
     let file_name = video_path
         .file_name()
@@ -390,9 +627,25 @@ pub async fn search_subtitles(
         .unwrap_or("video.mkv")
         .to_string();
 
-    let (video_hash, video_size) = compute_opensubtitles_hash(video_path)?;
-    let imdb_id = resolve_imdb_id(http, title, media_type, &file_name, provided_imdb_id).await?;
-    let local_subtitles = list_local_subtitles_for_video(video_path);
+    let hash_path = video_path.to_path_buf();
+    let local_path = video_path.to_path_buf();
+    let (video_hash, video_size) =
+        tokio::task::spawn_blocking(move || compute_opensubtitles_hash(&hash_path))
+            .await
+            .map_err(|_| "Subtitle hash task failed.".to_string())??;
+    let imdb_id = resolve_imdb_id(
+        http,
+        title,
+        media_type,
+        &file_name,
+        provided_imdb_id,
+        provided_tmdb_id,
+    )
+    .await?;
+    let local_subtitles =
+        tokio::task::spawn_blocking(move || list_local_subtitles_for_video(&local_path))
+            .await
+            .map_err(|_| "Local subtitle scan task failed.".to_string())?;
 
     let is_series = season.is_some() && episode.is_some();
     let (stremio_type, content_id) = if is_series {
@@ -440,10 +693,10 @@ pub async fn search_subtitles(
     let mut per_lang: HashMap<String, Vec<ScoredCandidate>> = HashMap::new();
 
     for (orig_index, raw) in raw_subs.into_iter().enumerate() {
-        let url = raw.url.trim().to_string();
-        if url.is_empty() || (!url.starts_with("https://") && !url.starts_with("http://")) {
+        let Ok(validated_url) = validate_subtitle_url_syntax(&raw.url) else {
             continue;
-        }
+        };
+        let url = validated_url.to_string();
         if !seen_urls.insert(url.clone()) {
             continue;
         }
@@ -540,6 +793,8 @@ pub async fn search_subtitles(
         } else {
             raw.id.trim().to_string()
         };
+
+        url_registry.register(&url);
 
         per_lang
             .entry(lang_code.clone())
@@ -775,14 +1030,15 @@ fn sanitize_lang_suffix(lang_code: &str) -> String {
 }
 
 pub async fn download_and_save_subtitle(
-    http: &Client,
+    url_registry: &SubtitleUrlRegistry,
     video_path: &Path,
     subtitle_url: &str,
     lang_code: &str,
 ) -> Result<SubtitleDownloadResult, String> {
     let trimmed_url = subtitle_url.trim();
-    if !trimmed_url.starts_with("https://") && !trimmed_url.starts_with("http://") {
-        return Err("Invalid subtitle URL.".to_string());
+    let mut current_url = validate_subtitle_url_syntax(trimmed_url)?;
+    if !url_registry.contains(current_url.as_str()) && !url_registry.contains(trimmed_url) {
+        return Err("Subtitle URL is not authorized. Please search for subtitles again.".to_string());
     }
 
     let parent = video_path
@@ -794,24 +1050,78 @@ pub async fn download_and_save_subtitle(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "Could not determine video file name.".to_string())?;
 
-    let resp = http
-        .get(trimmed_url)
-        .timeout(Duration::from_secs(20))
-        .send()
-        .await
-        .map_err(|e| format!("Failed to download subtitle: {e}"))?;
+    let bytes = tokio::time::timeout(
+        Duration::from_secs(SUBTITLE_DOWNLOAD_TIMEOUT_SECS),
+        async {
+            for hop in 0..=MAX_SUBTITLE_REDIRECTS {
+                let pinned = resolve_and_validate_subtitle_host(&current_url).await?;
+                let mut builder = Client::builder()
+                    .user_agent(SUBTITLE_USER_AGENT)
+                    .redirect(reqwest::redirect::Policy::none())
+                    .timeout(Duration::from_secs(SUBTITLE_DOWNLOAD_TIMEOUT_SECS));
+                if let Some((ref domain, ref addrs)) = pinned {
+                    builder = builder.resolve_to_addrs(domain, addrs);
+                }
+                let hop_client = builder
+                    .build()
+                    .map_err(|e| format!("Failed to initialize subtitle HTTP client: {e}"))?;
 
-    if !resp.status().is_success() {
-        return Err(format!(
-            "Subtitle server returned HTTP {}. Try another subtitle from the list.",
-            resp.status().as_u16()
-        ));
-    }
+                let mut resp = hop_client
+                    .get(current_url.clone())
+                    .send()
+                    .await
+                    .map_err(|e| format!("Failed to download subtitle: {e}"))?;
 
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| format!("Failed to read subtitle data: {e}"))?;
+                if resp.status().is_redirection() {
+                    if hop == MAX_SUBTITLE_REDIRECTS {
+                        return Err("Too many redirects while downloading subtitle.".to_string());
+                    }
+                    let loc = resp
+                        .headers()
+                        .get(reqwest::header::LOCATION)
+                        .ok_or_else(|| "Subtitle redirect missing Location header.".to_string())?
+                        .to_str()
+                        .map_err(|_| "Subtitle redirect contained invalid Location header.".to_string())?;
+                    let next_url = current_url
+                        .join(loc)
+                        .map_err(|_| "Subtitle redirect contained an invalid URL.".to_string())?;
+                    current_url = validate_subtitle_url_syntax(next_url.as_str())?;
+                    continue;
+                }
+
+                if !resp.status().is_success() {
+                    return Err(format!(
+                        "Subtitle server returned HTTP {}. Try another subtitle from the list.",
+                        resp.status().as_u16()
+                    ));
+                }
+
+                if let Some(len) = resp.content_length()
+                    && len > MAX_SUBTITLE_BYTES as u64
+                {
+                    return Err("Subtitle file exceeds the 5 MB size limit.".to_string());
+                }
+
+                let mut buf = Vec::new();
+                while let Some(chunk) = resp
+                    .chunk()
+                    .await
+                    .map_err(|e| format!("Failed to read subtitle data: {e}"))?
+                {
+                    if buf.len().saturating_add(chunk.len()) > MAX_SUBTITLE_BYTES {
+                        return Err("Subtitle file exceeds the 5 MB size limit.".to_string());
+                    }
+                    buf.extend_from_slice(&chunk);
+                }
+
+                return Ok(buf);
+            }
+
+            Err("Too many redirects while downloading subtitle.".to_string())
+        },
+    )
+    .await
+    .map_err(|_| "Subtitle download timed out.".to_string())??;
 
     if bytes.is_empty() {
         return Err("Downloaded subtitle file was empty.".to_string());
@@ -841,14 +1151,106 @@ pub async fn download_and_save_subtitle(
 
     let target_file_name = format!("{stem}.{lang_suffix}.srt");
     let target_path: PathBuf = parent.join(&target_file_name);
+    let target_path_write = target_path.clone();
+    let size_bytes = final_srt.len();
+    let data = final_srt.into_bytes();
 
-    fs::write(&target_path, final_srt.as_bytes())
-        .map_err(|e| format!("Failed to save subtitle file: {e}"))?;
+    tokio::task::spawn_blocking(move || {
+        if let Ok(meta) = fs::symlink_metadata(&target_path_write)
+            && meta.file_type().is_symlink()
+        {
+            return Err("Refusing to overwrite a symbolic link.".to_string());
+        }
+
+        fs::write(&target_path_write, data)
+            .map_err(|e| format!("Failed to save subtitle file: {e}"))
+    })
+    .await
+    .map_err(|_| "Subtitle write task failed.".to_string())??;
 
     Ok(SubtitleDownloadResult {
         saved_path: clean_verbatim_path(&target_path),
         file_name: target_file_name,
         lang_code: lang_suffix,
-        size_bytes: final_srt.len(),
+        size_bytes,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_ip_filters_private_and_special_ranges() {
+        let public = ["1.1.1.1", "93.184.216.34", "2606:4700:4700::1111"];
+        for s in public {
+            let ip: IpAddr = s.parse().unwrap();
+            assert!(is_public_ip(ip), "expected {s} to be public");
+        }
+
+        let blocked = [
+            "127.0.0.1",
+            "10.0.0.1",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "224.0.0.1",
+            "240.0.0.1",
+            "::1",
+            "::",
+            "fc00::1",
+            "fe80::1",
+            "::ffff:127.0.0.1",
+            "::ffff:169.254.169.254",
+            "64:ff9b::127.0.0.1",
+            "2001:db8::1",
+        ];
+        for s in blocked {
+            let ip: IpAddr = s.parse().unwrap();
+            assert!(!is_public_ip(ip), "expected {s} to be blocked");
+        }
+    }
+
+    #[test]
+    fn subtitle_url_syntax_validation() {
+        assert!(validate_subtitle_url_syntax("https://subs.example.com/en.srt").is_ok());
+
+        let rejected = [
+            "",
+            "http://subs.example.com/en.srt",
+            "file:///C:/Windows/win.ini",
+            "https://user:pass@subs.example.com/en.srt",
+            "https://subs.example.com:8443/en.srt",
+            "https://localhost/en.srt",
+            "https://foo.local/en.srt",
+            "https://127.0.0.1/en.srt",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://subs.example.com/en.srt\r\nInjected: 1",
+        ];
+        for bad in rejected {
+            assert!(
+                validate_subtitle_url_syntax(bad).is_err(),
+                "expected URL to be rejected: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn subtitle_url_registry_dedups_and_evicts() {
+        let reg = SubtitleUrlRegistry::new();
+        reg.register("https://subs.example.com/a.srt");
+        reg.register("https://subs.example.com/a.srt");
+        assert!(reg.contains("https://subs.example.com/a.srt"));
+        assert!(!reg.contains("https://subs.example.com/b.srt"));
+
+        for i in 0..=MAX_TRACKED_SUBTITLE_URLS {
+            reg.register(&format!("https://subs.example.com/{i}.srt"));
+        }
+        assert!(!reg.contains("https://subs.example.com/a.srt"));
+        assert!(reg.contains(&format!(
+            "https://subs.example.com/{MAX_TRACKED_SUBTITLE_URLS}.srt"
+        )));
+    }
 }

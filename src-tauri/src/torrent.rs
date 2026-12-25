@@ -1,13 +1,14 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     fs,
+    io::Read,
     net::{Ipv6Addr, SocketAddr},
     num::NonZeroU32,
     path::{Component, Path, PathBuf},
     process::Command,
     sync::{
-        Arc, RwLock,
-        atomic::{AtomicBool, Ordering},
+        Arc, Mutex as StdMutex, RwLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -18,12 +19,19 @@ use librqbit::{
     TorrentStatsState, api::TorrentIdOrHash, limits::LimitsConfig,
 };
 use serde::{Deserialize, Serialize};
+use tauri::AppHandle;
+use tauri_plugin_notification::NotificationExt;
 use tokio::sync::{Mutex, OnceCell};
 
 const INSPECT_TIMEOUT_SECS: u64 = 30;
+const MAX_TORRENT_FILE_BYTES: u64 = 50 * 1024 * 1024;
+const MAX_PICKED_TORRENT_FILES: usize = 32;
 const CONFIG_FILE_NAME: &str = "torrent_config.json";
 const META_FILE_NAME: &str = "torrent_meta.json";
 const LIBRARY_CACHE_FILE_NAME: &str = "library_cache.json";
+const MAX_LIBRARY_TMDB_CONCURRENCY: usize = 5;
+const LIBRARY_NEGATIVE_CACHE_TTL_MS: i64 = 24 * 60 * 60 * 1000;
+static TMP_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -56,6 +64,7 @@ pub struct TorrentSettings {
 
     // E. App Window Behavior
     pub close_to_tray: bool,
+    pub notifications_enabled: bool,
 }
 
 impl Default for TorrentSettings {
@@ -80,6 +89,7 @@ impl Default for TorrentSettings {
             proxy_url: None,
             extra_trackers: Vec::new(),
             close_to_tray: true,
+            notifications_enabled: true,
         }
     }
 }
@@ -235,8 +245,20 @@ pub struct TorrentSnapshot {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct LibraryMetaCacheEntry {
+    #[serde(default)]
     title: String,
+    #[serde(default)]
     poster_url: Option<String>,
+    #[serde(default)]
+    tmdb_id: Option<u64>,
+    #[serde(default)]
+    tmdb_media_type: Option<String>,
+    #[serde(default)]
+    imdb_id: Option<String>,
+    #[serde(default)]
+    not_found: bool,
+    #[serde(default)]
+    cached_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -258,22 +280,33 @@ pub struct LibraryItem {
     pub output_folder: String,
     pub added_at: i64,
     pub total_size: u64,
+    #[serde(default)]
+    pub tmdb_id: Option<u64>,
+    #[serde(default)]
+    pub imdb_id: Option<String>,
     pub files: Vec<LibraryVideoFile>,
 }
 
 pub struct TorrentEngine {
     app_data_dir: PathBuf,
     default_download_dir: PathBuf,
+    app_handle: Option<AppHandle>,
     settings: RwLock<TorrentSettings>,
     applied_startup: RwLock<Option<StartupSessionConfig>>,
     meta: RwLock<HashMap<String, TorrentMetaEntry>>,
+    picked_torrent_files: RwLock<VecDeque<PathBuf>>,
+    settings_persist_lock: StdMutex<()>,
     reconcile_lock: Mutex<()>,
     initial_reconcile_done: AtomicBool,
     session: OnceCell<Arc<Session>>,
 }
 
 impl TorrentEngine {
-    pub fn new(app_data_dir: PathBuf, default_download_dir: PathBuf) -> Self {
+    pub fn new(
+        app_data_dir: PathBuf,
+        default_download_dir: PathBuf,
+        app_handle: Option<AppHandle>,
+    ) -> Self {
         let _ = fs::create_dir_all(&app_data_dir);
         let default_dir_str = clean_windows_verbatim_prefix(&default_download_dir);
 
@@ -293,9 +326,12 @@ impl TorrentEngine {
         Self {
             app_data_dir,
             default_download_dir,
+            app_handle,
             settings: RwLock::new(loaded),
             applied_startup: RwLock::new(None),
             meta: RwLock::new(loaded_meta),
+            picked_torrent_files: RwLock::new(VecDeque::new()),
+            settings_persist_lock: StdMutex::new(()),
             reconcile_lock: Mutex::new(()),
             initial_reconcile_done: AtomicBool::new(false),
             session: OnceCell::new(),
@@ -341,12 +377,21 @@ impl TorrentEngine {
 
     pub fn set_download_dir(&self, raw_path: &str) -> Result<String, String> {
         let validated = validate_and_prepare_dir(raw_path)?;
+        let _persist_guard = self
+            .settings_persist_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let updated = {
-            let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
-            guard.download_dir = validated.clone();
-            guard.clone()
+            let guard = self.settings.read().unwrap_or_else(|e| e.into_inner());
+            let mut next = guard.clone();
+            next.download_dir = validated.clone();
+            next
         };
         save_persisted_settings(&self.app_data_dir, &updated)?;
+        {
+            let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
+            *guard = updated;
+        }
         Ok(validated)
     }
 
@@ -358,12 +403,47 @@ impl TorrentEngine {
     }
 
     pub fn set_close_to_tray(&self, enabled: bool) -> Result<bool, String> {
+        let _persist_guard = self
+            .settings_persist_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let updated = {
-            let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
-            guard.close_to_tray = enabled;
-            guard.clone()
+            let guard = self.settings.read().unwrap_or_else(|e| e.into_inner());
+            let mut next = guard.clone();
+            next.close_to_tray = enabled;
+            next
         };
         save_persisted_settings(&self.app_data_dir, &updated)?;
+        {
+            let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
+            *guard = updated;
+        }
+        Ok(enabled)
+    }
+
+    pub fn notifications_enabled(&self) -> bool {
+        self.settings
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .notifications_enabled
+    }
+
+    pub fn set_notifications_enabled(&self, enabled: bool) -> Result<bool, String> {
+        let _persist_guard = self
+            .settings_persist_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let updated = {
+            let guard = self.settings.read().unwrap_or_else(|e| e.into_inner());
+            let mut next = guard.clone();
+            next.notifications_enabled = enabled;
+            next
+        };
+        save_persisted_settings(&self.app_data_dir, &updated)?;
+        {
+            let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
+            *guard = updated;
+        }
         Ok(enabled)
     }
 
@@ -373,19 +453,19 @@ impl TorrentEngine {
             fs::create_dir_all(&dir)
                 .map_err(|e| format!("Failed to create download folder '{}': {e}", dir.display()))?;
         }
-        open_path_in_file_manager(&dir)
+        if !dir.is_dir() {
+            return Err("Download path is not a directory.".to_string());
+        }
+        let canonical = fs::canonicalize(&dir)
+            .map_err(|e| format!("Failed to resolve download folder '{}': {e}", dir.display()))?;
+        open_path_in_file_manager(&canonical)
     }
 
-    pub async fn update_settings(
+    async fn apply_settings(
         &self,
         mut incoming: TorrentSettings,
+        target_dir: String,
     ) -> Result<TorrentSettingsResponse, String> {
-        // Validate download_dir
-        let target_dir = if incoming.download_dir.trim().is_empty() {
-            clean_windows_verbatim_prefix(&self.current_download_dir())
-        } else {
-            validate_and_prepare_dir(&incoming.download_dir)?
-        };
         incoming.download_dir = target_dir;
 
         // Normalize speed limits
@@ -409,9 +489,13 @@ impl TorrentEngine {
         // Validate & deduplicate extra trackers
         incoming.extra_trackers = validate_extra_trackers(&incoming.extra_trackers)?;
 
-        // Persist settings
-        save_persisted_settings(&self.app_data_dir, &incoming)?;
+        // Persist settings under a dedicated lock (released before any .await)
         {
+            let _persist_guard = self
+                .settings_persist_lock
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            save_persisted_settings(&self.app_data_dir, &incoming)?;
             let mut guard = self.settings.write().unwrap_or_else(|e| e.into_inner());
             *guard = incoming.clone();
         }
@@ -436,11 +520,21 @@ impl TorrentEngine {
         })
     }
 
+    pub async fn update_settings(
+        &self,
+        incoming: TorrentSettings,
+    ) -> Result<TorrentSettingsResponse, String> {
+        let current_dir = clean_windows_verbatim_prefix(&self.current_download_dir());
+        self.apply_settings(incoming, current_dir).await
+    }
+
     pub async fn reset_settings(&self) -> Result<TorrentSettingsResponse, String> {
         let mut defaults = TorrentSettings::default();
-        defaults.download_dir = clean_windows_verbatim_prefix(&self.default_download_dir);
+        let default_dir =
+            validate_and_prepare_dir(&clean_windows_verbatim_prefix(&self.default_download_dir))?;
         defaults.close_to_tray = self.close_to_tray();
-        self.update_settings(defaults).await
+        defaults.notifications_enabled = self.notifications_enabled();
+        self.apply_settings(defaults, default_dir).await
     }
 
     pub async fn get_session(&self) -> Result<Arc<Session>, String> {
@@ -634,25 +728,87 @@ impl TorrentEngine {
         }
     }
 
-    pub async fn inspect_torrent_file(
-        &self,
-        file_path: &str,
-    ) -> Result<TorrentInspectResult, String> {
-        let trimmed = file_path.trim();
-        if trimmed.is_empty() {
-            return Err("Torrent file path is empty.".to_string());
+    fn validate_torrent_file_metadata(path: &Path) -> Result<PathBuf, String> {
+        let canonical = fs::canonicalize(path)
+            .map_err(|e| format!("Could not resolve torrent file '{}': {e}", path.display()))?;
+        if !canonical.is_file() {
+            return Err("The selected path is not a file.".to_string());
         }
-        let path = PathBuf::from(trimmed);
-        let meta = fs::metadata(&path)
+        let is_torrent = canonical
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("torrent"))
+            .unwrap_or(false);
+        if !is_torrent {
+            return Err("Only .torrent files are supported.".to_string());
+        }
+        let meta = fs::metadata(&canonical)
             .map_err(|e| format!("Could not read torrent file '{}': {e}", path.display()))?;
         if meta.len() == 0 {
             return Err("The selected .torrent file is empty.".to_string());
         }
-        if meta.len() > 50 * 1024 * 1024 {
+        if meta.len() > MAX_TORRENT_FILE_BYTES {
             return Err("The selected file is too large to be a valid .torrent file.".to_string());
         }
-        let bytes = fs::read(&path)
-            .map_err(|e| format!("Failed to read torrent file '{}': {e}", path.display()))?;
+        Ok(canonical)
+    }
+
+    pub fn register_picked_torrent_file(&self, path: &Path) -> Result<String, String> {
+        let canonical = Self::validate_torrent_file_metadata(path)?;
+        {
+            let mut guard = self
+                .picked_torrent_files
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some(pos) = guard.iter().position(|p| p == &canonical) {
+                guard.remove(pos);
+            }
+            guard.push_back(canonical.clone());
+            while guard.len() > MAX_PICKED_TORRENT_FILES {
+                guard.pop_front();
+            }
+        }
+        Ok(clean_windows_verbatim_prefix(&canonical))
+    }
+
+    fn read_authorized_torrent_file(&self, raw_path: &str) -> Result<(PathBuf, Vec<u8>), String> {
+        let trimmed = raw_path.trim();
+        if trimmed.is_empty() {
+            return Err("Torrent file path is empty.".to_string());
+        }
+        let canonical = fs::canonicalize(Path::new(trimmed))
+            .map_err(|e| format!("Could not read torrent file '{trimmed}': {e}"))?;
+        let authorized = {
+            let guard = self
+                .picked_torrent_files
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
+            guard.iter().any(|p| p == &canonical)
+        };
+        if !authorized {
+            return Err("Access denied: torrent file must be selected via the file picker.".to_string());
+        }
+        let canonical = Self::validate_torrent_file_metadata(&canonical)?;
+        let file = fs::File::open(&canonical)
+            .map_err(|e| format!("Failed to read torrent file '{}': {e}", canonical.display()))?;
+        let mut bytes = Vec::new();
+        file.take(MAX_TORRENT_FILE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Failed to read torrent file '{}': {e}", canonical.display()))?;
+        if bytes.is_empty() {
+            return Err("The selected .torrent file is empty.".to_string());
+        }
+        if (bytes.len() as u64) > MAX_TORRENT_FILE_BYTES {
+            return Err("The selected file is too large to be a valid .torrent file.".to_string());
+        }
+        Ok((canonical, bytes))
+    }
+
+    pub async fn inspect_torrent_file(
+        &self,
+        file_path: &str,
+    ) -> Result<TorrentInspectResult, String> {
+        let (path, bytes) = self.read_authorized_torrent_file(file_path)?;
         let fallback_name = path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -749,7 +905,6 @@ impl TorrentEngine {
     pub async fn add_download(
         &self,
         magnet: &str,
-        output_folder: Option<String>,
         only_files: Option<Vec<usize>>,
         poster_url: Option<String>,
         display_title: Option<String>,
@@ -757,15 +912,11 @@ impl TorrentEngine {
         torrent_name: Option<String>,
         is_multi_file: Option<bool>,
     ) -> Result<AddDownloadResult, String> {
-        let trimmed_magnet = magnet.trim();
-        if trimmed_magnet.is_empty() {
-            return Err("Magnet link or infoHash is empty.".to_string());
-        }
-        let incoming_hash = extract_info_hash_from_magnet(trimmed_magnet);
+        let validated_magnet = validate_magnet_input(magnet)?;
+        let incoming_hash = extract_info_hash_from_magnet(&validated_magnet);
         self.add_download_source(
-            AddTorrent::from_url(trimmed_magnet),
+            AddTorrent::from_url(&validated_magnet),
             incoming_hash,
-            output_folder,
             only_files,
             poster_url,
             display_title,
@@ -779,7 +930,6 @@ impl TorrentEngine {
     pub async fn add_download_from_file(
         &self,
         file_path: &str,
-        output_folder: Option<String>,
         only_files: Option<Vec<usize>>,
         poster_url: Option<String>,
         display_title: Option<String>,
@@ -788,19 +938,10 @@ impl TorrentEngine {
         is_multi_file: Option<bool>,
         info_hash: Option<String>,
     ) -> Result<AddDownloadResult, String> {
-        let trimmed = file_path.trim();
-        if trimmed.is_empty() {
-            return Err("Torrent file path is empty.".to_string());
-        }
-        let bytes = fs::read(trimmed)
-            .map_err(|e| format!("Failed to read torrent file '{trimmed}': {e}"))?;
-        if bytes.is_empty() {
-            return Err("The selected .torrent file is empty.".to_string());
-        }
+        let (_path, bytes) = self.read_authorized_torrent_file(file_path)?;
         self.add_download_source(
             AddTorrent::from_bytes(bytes),
             info_hash.map(|h| h.trim().to_lowercase()).filter(|h| !h.is_empty()),
-            output_folder,
             only_files,
             poster_url,
             display_title,
@@ -815,7 +956,6 @@ impl TorrentEngine {
         &self,
         source: AddTorrent<'_>,
         incoming_hash: Option<String>,
-        output_folder: Option<String>,
         only_files: Option<Vec<usize>>,
         poster_url: Option<String>,
         display_title: Option<String>,
@@ -829,10 +969,7 @@ impl TorrentEngine {
             }
         }
 
-        let base_dir = match output_folder {
-            Some(dir) if !dir.trim().is_empty() => PathBuf::from(dir.trim()),
-            _ => self.current_download_dir(),
-        };
+        let base_dir = self.current_download_dir();
 
         // Isolate multi-file torrents into a dedicated per-torrent subfolder
         // (Passing output_folder to librqbit bypasses its internal get_default_subfolder_for_torrent)
@@ -848,6 +985,7 @@ impl TorrentEngine {
             base_dir
         };
 
+        let created_multi_file_dir = is_multi_file == Some(true) && !target_dir.exists();
         fs::create_dir_all(&target_dir).map_err(|e| {
             format!(
                 "Failed to prepare download folder '{}': {e}",
@@ -856,7 +994,15 @@ impl TorrentEngine {
         })?;
 
         let target_dir_str = clean_windows_verbatim_prefix(&target_dir);
-        let session = self.get_session().await?;
+        let session = match self.get_session().await {
+            Ok(s) => s,
+            Err(e) => {
+                if created_multi_file_dir {
+                    let _ = fs::remove_dir(&target_dir);
+                }
+                return Err(e);
+            }
+        };
 
         let max_active = self
             .settings
@@ -876,10 +1022,15 @@ impl TorrentEngine {
             ..Default::default()
         };
 
-        let response = session
-            .add_torrent(source, Some(opts))
-            .await
-            .map_err(|e| format!("Failed to start torrent download: {e:#}"))?;
+        let response = match session.add_torrent(source, Some(opts)).await {
+            Ok(r) => r,
+            Err(e) => {
+                if created_multi_file_dir {
+                    let _ = fs::remove_dir(&target_dir);
+                }
+                return Err(format!("Failed to start torrent download: {e:#}"));
+            }
+        };
 
         match response {
             AddTorrentResponse::Added(id, handle) => {
@@ -930,6 +1081,9 @@ impl TorrentEngine {
                 })
             }
             AddTorrentResponse::AlreadyManaged(id, handle) => {
+                if created_multi_file_dir && handle.output_folder() != target_dir {
+                    let _ = fs::remove_dir(&target_dir);
+                }
                 let info_hash = handle.info_hash().as_string().to_lowercase();
                 let name = handle.name().unwrap_or_else(|| info_hash.clone());
                 let folder = clean_windows_verbatim_prefix(handle.output_folder());
@@ -968,6 +1122,9 @@ impl TorrentEngine {
                 })
             }
             AddTorrentResponse::ListOnly(_) => {
+                if created_multi_file_dir {
+                    let _ = fs::remove_dir(&target_dir);
+                }
                 Err("Unexpected list-only response when adding torrent.".to_string())
             }
         }
@@ -1029,8 +1186,10 @@ impl TorrentEngine {
                     if !entry.map(|e| e.notified_complete).unwrap_or(false) {
                         return true;
                     }
-                    if auto_pause {
-                        // Finished torrents under auto-pause need their OS file handles released
+                    if auto_pause
+                        && matches!(stats.state, TorrentStatsState::Live)
+                        && !entry.map(|e| e.auto_paused_on_complete).unwrap_or(false)
+                    {
                         return true;
                     }
                     if clean_unselected && !entry.map(|e| e.unselected_cleaned).unwrap_or(false) {
@@ -1089,7 +1248,6 @@ impl TorrentEngine {
         let mut to_auto_pause: Vec<(String, Arc<librqbit::ManagedTorrent>)> = Vec::new();
         let mut to_auto_clean: Vec<(String, Arc<librqbit::ManagedTorrent>, Vec<usize>)> = Vec::new();
         let mut to_notify: Vec<String> = Vec::new();
-        let mut to_release: Vec<(String, Arc<librqbit::ManagedTorrent>)> = Vec::new();
         {
             let mut meta_map = self.meta.write().unwrap_or_else(|e| e.into_inner());
             for (hash, handle, stats) in &items {
@@ -1138,12 +1296,6 @@ impl TorrentEngine {
                             to_auto_clean.push((hash.clone(), Arc::clone(handle), sel));
                         }
                     }
-
-                    // Release librqbit's FileStorage handles once completed & auto-paused so Windows
-                    // never locks downloaded files/folders against Explorer delete/move/rename.
-                    if auto_pause_on_complete && will_be_paused {
-                        to_release.push((hash.clone(), Arc::clone(handle)));
-                    }
                 }
             }
         }
@@ -1152,10 +1304,15 @@ impl TorrentEngine {
             let _ = session.pause(handle).await;
         }
 
-        for title in to_notify {
-            tokio::task::spawn_blocking(move || {
-                send_os_download_notification(&title);
-            });
+        if self.notifications_enabled() {
+            if let Some(ref app) = self.app_handle {
+                for title in to_notify {
+                    let body = format!("{title} — Download completed");
+                    if let Err(err) = app.notification().builder().title("Cinesoft").body(body).show() {
+                        log::warn!("Download completion notification failed: {err}");
+                    }
+                }
+            }
         }
 
         if !to_auto_clean.is_empty() {
@@ -1167,23 +1324,6 @@ impl TorrentEngine {
                     let mut meta_map = self.meta.write().unwrap_or_else(|e| e.into_inner());
                     if let Some(entry) = meta_map.get_mut(&hash) {
                         entry.unselected_cleaned = true;
-                        meta_dirty = true;
-                    }
-                }
-            }
-        }
-
-        // Detach finished auto-paused torrents from librqbit session (delete_files = false)
-        // to close all OS file handles immediately while keeping downloaded files intact on disk.
-        if !to_release.is_empty() {
-            for (hash, handle) in to_release {
-                if !matches!(handle.stats().state, TorrentStatsState::Paused) {
-                    continue;
-                }
-                let tid = TorrentIdOrHash::Hash(handle.info_hash());
-                if session.delete(tid, false).await.is_ok() {
-                    let mut meta_map = self.meta.write().unwrap_or_else(|e| e.into_inner());
-                    if meta_map.remove(&hash).is_some() {
                         meta_dirty = true;
                     }
                 }
@@ -1918,11 +2058,11 @@ impl TorrentEngine {
             .ok_or_else(|| format!("Torrent '{id}' not found."))?;
 
         let folder = handle.output_folder().to_path_buf();
-        let target = if folder.exists() {
+        let target = if folder.is_dir() {
             folder
         } else {
             let fallback = self.current_download_dir();
-            if fallback.exists() {
+            if fallback.is_dir() {
                 fallback
             } else {
                 return Err(format!(
@@ -1932,7 +2072,9 @@ impl TorrentEngine {
             }
         };
 
-        open_path_in_file_manager(&target)
+        let canonical = fs::canonicalize(&target)
+            .map_err(|e| format!("Failed to resolve download folder '{}': {e}", target.display()))?;
+        open_path_in_file_manager(&canonical)
     }
 
     fn is_path_within_allowed_roots(&self, canonical_target: &Path) -> bool {
@@ -1975,6 +2117,8 @@ impl TorrentEngine {
     ) -> Result<Vec<LibraryItem>, String> {
         let session = self.get_session().await?;
         let meta_snapshot = self.meta.read().unwrap_or_else(|e| e.into_inner()).clone();
+        let download_dir = self.current_download_dir();
+        let app_data_dir = self.app_data_dir.clone();
 
         let torrent_handles: Vec<(String, Arc<librqbit::ManagedTorrent>)> =
             session.with_torrents(|torrents| {
@@ -1983,6 +2127,7 @@ impl TorrentEngine {
                     .collect()
             });
 
+        let (mut items, mut cache) = tokio::task::spawn_blocking(move || {
         let mut grouped: HashMap<String, LibraryItem> = HashMap::new();
         let mut seen_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut incomplete_paths: std::collections::HashSet<String> =
@@ -2134,6 +2279,8 @@ impl TorrentEngine {
                 output_folder: output_folder_str.clone(),
                 added_at,
                 total_size: 0,
+                tmdb_id: None,
+                imdb_id: None,
                 files: Vec::new(),
             });
 
@@ -2149,7 +2296,6 @@ impl TorrentEngine {
 
         // Also scan the user's configured download folder directly on disk
         // so completed movies/series already in the folder (or removed from Downloads list) appear automatically.
-        let download_dir = self.current_download_dir();
         if download_dir.is_dir() {
             scan_download_dir_into_library(
                 &download_dir,
@@ -2159,100 +2305,214 @@ impl TorrentEngine {
             );
         }
 
-        // Enrich/localize library items per language using a persistent TMDB cache (title + poster)
+        let cache = load_library_cache(&app_data_dir).unwrap_or_default();
+        let items: Vec<LibraryItem> = grouped.into_values().collect();
+        (items, cache)
+        })
+        .await
+        .map_err(|_| "Library scan task failed.".to_string())?;
+
+        // Enrich/localize library items per language using a persistent TMDB cache (title + poster + IDs)
         let lang_key = language
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .unwrap_or("en-US");
-        let mut cache = load_library_cache(&self.app_data_dir).unwrap_or_default();
+        let now_ms = now_unix_ms();
         let mut cache_dirty = false;
-        let mut items: Vec<LibraryItem> = grouped.into_values().collect();
+        let mut pending_lookups: Vec<(usize, String, String, Option<String>, bool)> = Vec::new();
 
-        for item in &mut items {
+        for (idx, item) in items.iter_mut().enumerate() {
             if item.media_type == "anime" && item.poster_url.is_some() {
                 continue;
             }
             let cache_key = format!("{lang_key}:{}", item.id);
             if let Some(cached) = cache.get(&cache_key) {
-                if !cached.title.trim().is_empty() {
-                    item.title = cached.title.clone();
+                if !cached.not_found {
+                    if !cached.title.trim().is_empty() {
+                        item.title = cached.title.clone();
+                    }
+                    if cached.poster_url.is_some() {
+                        item.poster_url = cached.poster_url.clone();
+                    }
+                    if cached.tmdb_id.is_some() {
+                        item.tmdb_id = cached.tmdb_id;
+                    }
+                    if cached.imdb_id.is_some() {
+                        item.imdb_id = cached.imdb_id.clone();
+                    }
+                    continue;
+                } else if now_ms.saturating_sub(cached.cached_at) < LIBRARY_NEGATIVE_CACHE_TTL_MS {
+                    let (clean_title, _) = parse_clean_media_title(&item.title);
+                    if !clean_title.is_empty() {
+                        item.title = clean_title;
+                    }
+                    continue;
                 }
-                if cached.poster_url.is_some() {
-                    item.poster_url = cached.poster_url.clone();
-                }
-                continue;
             }
 
             let (clean_title, mut year_opt) = parse_clean_media_title(&item.title);
-            if year_opt.is_none() {
-                if let Some(first_file) = item.files.first() {
-                    year_opt = parse_clean_media_title(&first_file.file_name).1;
-                }
+            if year_opt.is_none()
+                && let Some(first_file) = item.files.first()
+            {
+                year_opt = parse_clean_media_title(&first_file.file_name).1;
             }
             if !clean_title.is_empty() {
                 item.title = clean_title.clone();
             }
 
-            if let Ok(search_res) =
-                crate::tmdb::search_media(http, clean_title.clone(), Some(1), language.clone()).await
-            {
-                let want_tv = item.media_type == "tv" || item.media_type == "anime";
-                let picked = search_res
-                    .results
-                    .iter()
-                    .find(|r| {
-                        let type_ok = if want_tv {
+            let want_tv = item.media_type == "tv" || item.media_type == "anime";
+            pending_lookups.push((idx, cache_key, clean_title, year_opt, want_tv));
+        }
+
+        if !pending_lookups.is_empty() {
+            let sem = Arc::new(tokio::sync::Semaphore::new(MAX_LIBRARY_TMDB_CONCURRENCY));
+            let mut join_set = tokio::task::JoinSet::new();
+
+            for (idx, cache_key, clean_title, year_opt, want_tv) in pending_lookups {
+                let http_cloned = http.clone();
+                let lang_cloned = language.clone();
+                let sem_cloned = Arc::clone(&sem);
+
+                join_set.spawn(async move {
+                    let Ok(_permit) = sem_cloned.acquire_owned().await else {
+                        return (idx, cache_key, None);
+                    };
+                    let Ok(search_res) =
+                        crate::tmdb::search_media(&http_cloned, clean_title, Some(1), lang_cloned)
+                            .await
+                    else {
+                        // Do not negative-cache transient network failures
+                        return (idx, cache_key, None);
+                    };
+
+                    let type_matches = |r: &crate::models::MediaItem| {
+                        if want_tv {
                             r.media_type.as_deref() == Some("tv")
                         } else {
                             r.media_type.as_deref() == Some("movie")
-                        };
-                        let year_ok = year_opt.as_deref().map_or(true, |y| {
+                        }
+                    };
+                    let year_matches = |r: &crate::models::MediaItem| {
+                        year_opt.as_deref().is_some_and(|y| {
                             r.release_date
                                 .as_deref()
                                 .or(r.first_air_date.as_deref())
                                 .map(|d| d.starts_with(y))
                                 .unwrap_or(false)
-                        });
-                        type_ok && year_ok && r.poster_path.is_some()
-                    })
-                    .or_else(|| {
-                        search_res
-                            .results
-                            .iter()
-                            .find(|r| r.poster_path.is_some())
-                    })
-                    .or_else(|| search_res.results.first());
+                        })
+                    };
 
-                if let Some(matched) = picked {
-                    if let Some(t) = matched
-                        .title
-                        .as_deref()
-                        .or(matched.name.as_deref())
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                    {
-                        item.title = t.to_string();
+                    let picked = search_res
+                        .results
+                        .iter()
+                        .find(|r| type_matches(r) && year_matches(r) && r.poster_path.is_some())
+                        .or_else(|| {
+                            search_res
+                                .results
+                                .iter()
+                                .find(|r| type_matches(r) && year_matches(r))
+                        })
+                        .or_else(|| {
+                            search_res
+                                .results
+                                .iter()
+                                .find(|r| type_matches(r) && r.poster_path.is_some())
+                        })
+                        .or_else(|| search_res.results.iter().find(|r| type_matches(r)))
+                        .or_else(|| {
+                            if year_opt.is_some() {
+                                search_res
+                                    .results
+                                    .iter()
+                                    .find(|r| year_matches(r) && r.poster_path.is_some())
+                            } else {
+                                None
+                            }
+                        });
+
+                    if let Some(matched) = picked {
+                        let matched_title = matched
+                            .title
+                            .as_deref()
+                            .or(matched.name.as_deref())
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string);
+                        let poster_url = matched
+                            .poster_path
+                            .as_deref()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(|pp| format!("https://image.tmdb.org/t/p/w342{pp}"));
+                        (
+                            idx,
+                            cache_key,
+                            Some(Ok((
+                                matched_title,
+                                poster_url,
+                                matched.id,
+                                matched.media_type.clone(),
+                            ))),
+                        )
+                    } else {
+                        (idx, cache_key, Some(Err(())))
                     }
-                    if let Some(ref pp) = matched.poster_path {
-                        if !pp.trim().is_empty() {
-                            item.poster_url = Some(format!("https://image.tmdb.org/t/p/w342{pp}"));
+                });
+            }
+
+            while let Some(joined) = join_set.join_next().await {
+                if let Ok((idx, cache_key, outcome)) = joined {
+                    match outcome {
+                        Some(Ok((matched_title, poster_url, tmdb_id, tmdb_media_type))) => {
+                            if let Some(t) = matched_title {
+                                items[idx].title = t;
+                            }
+                            if poster_url.is_some() {
+                                items[idx].poster_url = poster_url;
+                            }
+                            items[idx].tmdb_id = Some(tmdb_id);
+                            cache.insert(
+                                cache_key,
+                                LibraryMetaCacheEntry {
+                                    title: items[idx].title.clone(),
+                                    poster_url: items[idx].poster_url.clone(),
+                                    tmdb_id: Some(tmdb_id),
+                                    tmdb_media_type,
+                                    imdb_id: items[idx].imdb_id.clone(),
+                                    not_found: false,
+                                    cached_at: now_unix_ms(),
+                                },
+                            );
+                            cache_dirty = true;
                         }
+                        Some(Err(())) => {
+                            cache.insert(
+                                cache_key,
+                                LibraryMetaCacheEntry {
+                                    title: items[idx].title.clone(),
+                                    poster_url: None,
+                                    tmdb_id: None,
+                                    tmdb_media_type: None,
+                                    imdb_id: None,
+                                    not_found: true,
+                                    cached_at: now_unix_ms(),
+                                },
+                            );
+                            cache_dirty = true;
+                        }
+                        None => {}
                     }
-                    cache.insert(
-                        cache_key,
-                        LibraryMetaCacheEntry {
-                            title: item.title.clone(),
-                            poster_url: item.poster_url.clone(),
-                        },
-                    );
-                    cache_dirty = true;
                 }
             }
         }
 
         if cache_dirty {
-            let _ = save_library_cache(&self.app_data_dir, &cache);
+            let app_data_dir_save = self.app_data_dir.clone();
+            let _ = tokio::task::spawn_blocking(move || {
+                save_library_cache(&app_data_dir_save, &cache)
+            })
+            .await;
         }
 
         // Final merge pass: combine episodic items (TV / Anime) that resolved to the same series title
@@ -2276,6 +2536,12 @@ impl TorrentEngine {
             if let Some(existing) = merged_map.get_mut(&merge_key) {
                 if existing.poster_url.is_none() && item.poster_url.is_some() {
                     existing.poster_url = item.poster_url;
+                }
+                if existing.tmdb_id.is_none() && item.tmdb_id.is_some() {
+                    existing.tmdb_id = item.tmdb_id;
+                }
+                if existing.imdb_id.is_none() && item.imdb_id.is_some() {
+                    existing.imdb_id = item.imdb_id;
                 }
                 if item.added_at > existing.added_at {
                     existing.added_at = item.added_at;
@@ -2373,6 +2639,16 @@ fn file_modified_ms(meta: &fs::Metadata) -> i64 {
         .unwrap_or(0)
 }
 
+fn parse_year_token(tok: &str) -> Option<u32> {
+    if tok.len() == 4 && tok.bytes().all(|b| b.is_ascii_digit()) {
+        let y = tok.parse::<u32>().ok()?;
+        if (1920..=2099).contains(&y) {
+            return Some(y);
+        }
+    }
+    None
+}
+
 fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
     let mut s = raw.trim().to_string();
 
@@ -2423,31 +2699,18 @@ fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
         "dubbed", "subbed", "cam", "hdcam", "ts", "hdts",
     ];
 
-    let mut out_tokens: Vec<&str> = Vec::new();
-    let mut found_year: Option<String> = None;
+    let mut tokens: Vec<(&str, bool)> = Vec::new();
 
     for token in normalized.split_whitespace() {
+        let is_parenthesized = token.starts_with('(') && token.ends_with(')');
         let clean_tok = token.trim_matches(|c: char| matches!(c, '(' | ')' | '[' | ']' | '-' | ','));
         if clean_tok.is_empty() {
             continue;
         }
         let lower = clean_tok.to_ascii_lowercase();
 
-        // Stop at year (e.g. 2026) once we already have at least one title word
-        if !out_tokens.is_empty()
-            && clean_tok.len() == 4
-            && clean_tok.bytes().all(|b| b.is_ascii_digit())
-        {
-            if let Ok(y) = clean_tok.parse::<u32>() {
-                if (1920..=2099).contains(&y) {
-                    found_year = Some(clean_tok.to_string());
-                    break;
-                }
-            }
-        }
-
         // Stop at S01 / S01E01 pattern
-        if !out_tokens.is_empty()
+        if !tokens.is_empty()
             && lower.starts_with('s')
             && lower.len() >= 3
             && lower.as_bytes()[1].is_ascii_digit()
@@ -2457,7 +2720,7 @@ fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
         }
 
         // Stop at quality/release tokens
-        if !out_tokens.is_empty()
+        if !tokens.is_empty()
             && (stop_tokens.contains(&lower.as_str())
                 || lower.starts_with("h264")
                 || lower.starts_with("x264")
@@ -2468,10 +2731,44 @@ fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
             break;
         }
 
-        out_tokens.push(clean_tok);
+        tokens.push((clean_tok, is_parenthesized));
     }
 
-    let title = out_tokens.join(" ").trim().to_string();
+    // Choose the release year carefully so titles containing years (e.g. "Blade Runner 2049 2017",
+    // "Wonder Woman 1984 2020", "2001 A Space Odyssey 1968", "1917 2019") stay intact.
+    let plausible_year_indices: Vec<usize> = tokens
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter_map(|(idx, (tok, _))| {
+            parse_year_token(tok)
+                .filter(|&y| (1920..=2035).contains(&y))
+                .map(|_| idx)
+        })
+        .collect();
+
+    let year_idx = plausible_year_indices.iter().copied().rev().find(|&idx| {
+        let (_, is_paren) = tokens[idx];
+        let is_last = idx + 1 == tokens.len();
+        let has_earlier_year = tokens[..idx]
+            .iter()
+            .any(|(tok, _)| parse_year_token(tok).is_some());
+        is_paren || is_last || has_earlier_year
+    });
+
+    let (title_tokens, found_year) = if let Some(yi) = year_idx {
+        (&tokens[..yi], Some(tokens[yi].0.to_string()))
+    } else {
+        (&tokens[..], None)
+    };
+
+    let title = title_tokens
+        .iter()
+        .map(|(tok, _)| *tok)
+        .collect::<Vec<_>>()
+        .join(" ")
+        .trim()
+        .to_string();
     if title.is_empty() {
         (raw.trim().to_string(), found_year)
     } else {
@@ -2579,6 +2876,8 @@ fn scan_download_dir_into_library(
                     output_folder: root_folder_str.clone(),
                     added_at,
                     total_size: meta.len(),
+                    tmdb_id: None,
+                    imdb_id: None,
                     files: vec![LibraryVideoFile {
                         path: full_str,
                         file_name,
@@ -2653,6 +2952,8 @@ fn scan_download_dir_into_library(
                     output_folder: folder_str,
                     added_at: newest_ts,
                     total_size,
+                    tmdb_id: None,
+                    imdb_id: None,
                     files: video_files,
                 },
             );
@@ -3212,29 +3513,55 @@ fn validate_extra_trackers(raw_list: &[String]) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+pub fn validate_magnet_input(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Missing torrent infoHash or magnet URI.".to_string());
+    }
+    if trimmed.bytes().any(|b| b < 0x20 || b == 0x7f) {
+        return Err("Invalid magnet link or infoHash: contains control characters.".to_string());
+    }
+
+    if trimmed
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("magnet:?"))
+    {
+        let normalized = format!("magnet:?{}", &trimmed[8..]);
+        if extract_info_hash_from_magnet(&normalized).is_none() {
+            return Err("Invalid magnet URI: missing a valid BitTorrent infoHash.".to_string());
+        }
+        return Ok(normalized);
+    }
+
+    let stripped = if trimmed
+        .get(..9)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("urn:btih:"))
+    {
+        trimmed[9..].trim()
+    } else {
+        trimmed
+    };
+    let is_hex40 = stripped.len() == 40 && stripped.bytes().all(|b| b.is_ascii_hexdigit());
+    let is_base32_32 = stripped.len() == 32
+        && stripped
+            .bytes()
+            .all(|b| b.is_ascii_alphabetic() || (b'2'..=b'7').contains(&b));
+    if is_hex40 || is_base32_32 {
+        return Ok(format!("magnet:?xt=urn:btih:{}", stripped.to_lowercase()));
+    }
+
+    Err(
+        "Invalid magnet link or infoHash. Only magnet:? URIs and BitTorrent infoHashes are supported."
+            .to_string(),
+    )
+}
+
 pub fn build_magnet_url(
     magnet_or_hash: &str,
     display_name: Option<&str>,
     sources: &[String],
 ) -> Result<String, String> {
-    let raw = magnet_or_hash.trim();
-    if raw.is_empty() {
-        return Err("Missing torrent infoHash or magnet URI.".to_string());
-    }
-
-    let mut magnet = if raw.starts_with("magnet:?") {
-        raw.to_string()
-    } else {
-        let clean_hash = raw
-            .strip_prefix("urn:btih:")
-            .unwrap_or(raw)
-            .trim()
-            .to_lowercase();
-        if clean_hash.len() != 40 || !clean_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(format!("Invalid torrent infoHash: {raw}"));
-        }
-        format!("magnet:?xt=urn:btih:{clean_hash}")
-    };
+    let mut magnet = validate_magnet_input(magnet_or_hash)?;
 
     if let Some(dn) = display_name.map(str::trim).filter(|s| !s.is_empty()) {
         if !magnet.contains("&dn=") && !magnet.contains("?dn=") {
@@ -3285,8 +3612,13 @@ fn percent_encode(input: &str) -> String {
 fn clean_windows_verbatim_prefix(path: &Path) -> String {
     let s = path.to_string_lossy().into_owned();
     #[cfg(target_os = "windows")]
-    if let Some(stripped) = s.strip_prefix(r"\\?\") {
-        return stripped.to_string();
+    {
+        if let Some(stripped) = s.strip_prefix(r"\\?\UNC\") {
+            return format!(r"\\{stripped}");
+        }
+        if let Some(stripped) = s.strip_prefix(r"\\?\") {
+            return stripped.to_string();
+        }
     }
     s
 }
@@ -3296,7 +3628,12 @@ fn write_file_atomic(path: &Path, content: &str) -> Result<(), String> {
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("data");
-    let tmp_path = path.with_file_name(format!(".{file_name}.{}.tmp", now_unix_ms()));
+    let seq = TMP_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp_path = path.with_file_name(format!(
+        ".{file_name}.{}.{}.{seq}.tmp",
+        std::process::id(),
+        now_unix_ms()
+    ));
     fs::write(&tmp_path, content)
         .map_err(|e| format!("Failed to write temporary file '{}': {e}", tmp_path.display()))?;
     if let Err(e) = fs::rename(&tmp_path, path) {
@@ -3361,68 +3698,38 @@ fn save_persisted_meta(
         .map_err(|e| format!("Failed to save torrent metadata: {e}"))
 }
 
-fn send_os_download_notification(title: &str) {
-    let body = format!("{title} — Download completed");
-
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x08000000;
-
-        let ps_script = r#"
-$title = [System.Security.SecurityElement]::Escape($env:CINESOFT_NOTIF_TITLE)
-$body = [System.Security.SecurityElement]::Escape($env:CINESOFT_NOTIF_BODY)
-[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-$xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-$xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$title</text><text>$body</text></binding></visual></toast>")
-$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-$appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)
-"#;
-
-        if let Err(e) = Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-NonInteractive",
-                "-WindowStyle",
-                "Hidden",
-                "-Command",
-                ps_script,
-            ])
-            .env("CINESOFT_NOTIF_TITLE", "Cinesoft")
-            .env("CINESOFT_NOTIF_BODY", &body)
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-        {
-            log::warn!("Failed to show Windows download notification: {e}");
+#[cfg(target_os = "windows")]
+fn resolve_windows_explorer_path() -> Result<PathBuf, String> {
+    let candidates = [
+        std::env::var_os("SystemRoot").map(PathBuf::from),
+        std::env::var_os("WINDIR").map(PathBuf::from),
+        Some(PathBuf::from(r"C:\Windows")),
+    ];
+    for base in candidates.into_iter().flatten() {
+        if !base.is_absolute() {
+            continue;
+        }
+        let exe = base.join("explorer.exe");
+        if exe.is_file() {
+            return Ok(exe);
         }
     }
-
-    #[cfg(target_os = "macos")]
-    {
-        let _ = Command::new("osascript")
-            .args([
-                "-e",
-                "on run argv\ndisplay notification (item 1 of argv) with title \"Cinesoft\"\nend run",
-                "--",
-                &body,
-            ])
-            .spawn();
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let _ = Command::new("notify-send").args(["Cinesoft", &body]).spawn();
-    }
+    Err("Could not locate Windows Explorer executable.".to_string())
 }
 
 fn open_path_in_file_manager(path: &Path) -> Result<(), String> {
     let clean = clean_windows_verbatim_prefix(path);
+    if clean.is_empty() || clean.contains('\0') || !path.is_absolute() {
+        return Err("Invalid path for file manager.".to_string());
+    }
 
     #[cfg(target_os = "windows")]
     {
-        Command::new("explorer")
+        if clean.starts_with('/') || clean.starts_with('-') {
+            return Err("Invalid path for file manager.".to_string());
+        }
+        let explorer = resolve_windows_explorer_path()?;
+        Command::new(explorer)
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open Explorer: {e}"))?;
@@ -3431,7 +3738,8 @@ fn open_path_in_file_manager(path: &Path) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
+        Command::new("/usr/bin/open")
+            .arg("--")
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open Finder: {e}"))?;
@@ -3440,10 +3748,227 @@ fn open_path_in_file_manager(path: &Path) -> Result<(), String> {
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        Command::new("xdg-open")
+        let bin = ["/usr/bin/xdg-open", "/bin/xdg-open"]
+            .into_iter()
+            .map(Path::new)
+            .find(|p| p.is_file())
+            .ok_or_else(|| "Could not locate xdg-open executable.".to_string())?;
+        Command::new(bin)
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open file manager: {e}"))?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_temp_dir(label: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "cinesoft_torrent_test_{label}_{}_{}",
+            std::process::id(),
+            now_unix_ms()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn magnet_validation_accepts_magnets_and_hashes_only() {
+        let hex = "0123456789abcdef0123456789abcdef01234567";
+        let b32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+        assert_eq!(
+            validate_magnet_input(&format!("magnet:?xt=urn:btih:{hex}")).unwrap(),
+            format!("magnet:?xt=urn:btih:{hex}")
+        );
+        assert_eq!(
+            validate_magnet_input(&format!("magnet:?xt=urn:btih:{hex}\n")).unwrap(),
+            format!("magnet:?xt=urn:btih:{hex}")
+        );
+        assert_eq!(
+            validate_magnet_input(&format!("MAGNET:?xt=urn:btih:{hex}&dn=Test")).unwrap(),
+            format!("magnet:?xt=urn:btih:{hex}&dn=Test")
+        );
+        assert_eq!(
+            validate_magnet_input(hex).unwrap(),
+            format!("magnet:?xt=urn:btih:{hex}")
+        );
+        assert_eq!(
+            validate_magnet_input(&format!("urn:btih:{hex}")).unwrap(),
+            format!("magnet:?xt=urn:btih:{hex}")
+        );
+        assert_eq!(
+            validate_magnet_input(b32).unwrap(),
+            format!("magnet:?xt=urn:btih:{}", b32.to_lowercase())
+        );
+
+        let rejected = [
+            "".to_string(),
+            "http://127.0.0.1/a.torrent".to_string(),
+            "https://example.com/a.torrent".to_string(),
+            "file:///C:/a.torrent".to_string(),
+            "magnet:?dn=nohash".to_string(),
+            format!("magnet:?xt=urn:btih:{hex}&dn=a\nb"),
+            format!("magnet:?xt=urn:btih:{hex}&dn=a\rb"),
+            format!("magnet:?xt=urn:btih:{hex}&dn=a\0b"),
+            "not-a-hash".to_string(),
+        ];
+        for bad in rejected {
+            assert!(
+                validate_magnet_input(&bad).is_err(),
+                "expected magnet input to be rejected: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn torrent_file_picker_authorization_and_validation() {
+        let root = make_temp_dir("picker");
+        let app_data = root.join("appdata");
+        let dl_dir = root.join("downloads");
+        let engine = TorrentEngine::new(app_data, dl_dir, None);
+
+        let valid = root.join("valid.torrent");
+        let empty = root.join("empty.torrent");
+        let not_torrent = root.join("notes.txt");
+        fs::write(&valid, b"d8:announce10:http://a/be").unwrap();
+        fs::write(&empty, b"").unwrap();
+        fs::write(&not_torrent, b"hello").unwrap();
+
+        // Unpicked existing .torrent file must be rejected
+        assert!(engine.read_authorized_torrent_file(&valid.to_string_lossy()).is_err());
+        // Non-.torrent and empty .torrent files must be rejected by registration
+        assert!(engine.register_picked_torrent_file(&not_torrent).is_err());
+        assert!(engine.register_picked_torrent_file(&empty).is_err());
+
+        // Registered valid .torrent file must succeed
+        let registered = engine.register_picked_torrent_file(&valid).unwrap();
+        let (_, bytes) = engine.read_authorized_torrent_file(&registered).unwrap();
+        assert_eq!(bytes, b"d8:announce10:http://a/be");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn update_settings_preserves_download_dir() {
+        let root = make_temp_dir("settings");
+        let app_data = root.join("appdata");
+        let dl_dir = root.join("downloads");
+        let attacker_dir = root.join("outside");
+        let engine = TorrentEngine::new(app_data, dl_dir.clone(), None);
+
+        let expected_dir = clean_windows_verbatim_prefix(&dl_dir);
+        let mut incoming = engine.get_settings().settings;
+        incoming.download_dir = attacker_dir.to_string_lossy().into_owned();
+        incoming.max_active_downloads = 3;
+
+        let resp = engine.update_settings(incoming).await.unwrap();
+        assert_eq!(resp.settings.download_dir, expected_dir);
+        assert_eq!(resp.settings.max_active_downloads, 3);
+        assert!(!attacker_dir.exists());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_explorer_path_is_absolute_and_exists() {
+        let exe = resolve_windows_explorer_path().unwrap();
+        assert!(exe.is_absolute());
+        assert!(exe.is_file());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_verbatim_prefix_preserves_unc_shares() {
+        assert_eq!(
+            clean_windows_verbatim_prefix(Path::new(r"\\?\C:\foo\bar")),
+            r"C:\foo\bar"
+        );
+        assert_eq!(
+            clean_windows_verbatim_prefix(Path::new(r"\\?\UNC\server\share\foo")),
+            r"\\server\share\foo"
+        );
+    }
+
+    #[test]
+    fn parse_clean_media_title_preserves_years_in_titles() {
+        assert_eq!(
+            parse_clean_media_title("Inception.2010.1080p.BluRay.x264"),
+            ("Inception".to_string(), Some("2010".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("Blade.Runner.2049.2017.2160p.WEB-DL"),
+            ("Blade Runner 2049".to_string(), Some("2017".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("Blade.Runner.2049.1080p.BluRay"),
+            ("Blade Runner 2049".to_string(), None)
+        );
+        assert_eq!(
+            parse_clean_media_title("Wonder.Woman.1984.2020.1080p.HMAX.WEB-DL"),
+            ("Wonder Woman 1984".to_string(), Some("2020".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("2001.A.Space.Odyssey.1968.BluRay"),
+            ("2001 A Space Odyssey".to_string(), Some("1968".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("1917.2019.1080p.BluRay"),
+            ("1917".to_string(), Some("2019".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("The.Matrix.(1999).Remastered"),
+            ("The Matrix".to_string(), Some("1999".to_string()))
+        );
+        assert_eq!(
+            parse_clean_media_title("Dexter.Resurrection.S01E01.1080p"),
+            ("Dexter Resurrection".to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn notifications_setting_persists_across_reset() {
+        let root = make_temp_dir("notifications");
+        let app_data = root.join("appdata");
+        let dl_dir = root.join("downloads");
+        let engine = TorrentEngine::new(app_data.clone(), dl_dir.clone(), None);
+
+        assert!(engine.notifications_enabled());
+        engine.set_notifications_enabled(false).unwrap();
+        assert!(!engine.notifications_enabled());
+
+        let reloaded = TorrentEngine::new(app_data, dl_dir, None);
+        assert!(!reloaded.notifications_enabled());
+
+        let resp = reloaded.reset_settings().await.unwrap();
+        assert!(!resp.settings.notifications_enabled);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn write_file_atomic_handles_concurrent_writes() {
+        let root = make_temp_dir("atomic");
+        let target = Arc::new(root.join("state.json"));
+        let mut handles = Vec::new();
+        for i in 0..8 {
+            let p = Arc::clone(&target);
+            handles.push(std::thread::spawn(move || {
+                for j in 0..10 {
+                    write_file_atomic(&p, &format!("{{\"t\":{i},\"j\":{j}}}")).unwrap();
+                }
+            }));
+        }
+        for h in handles {
+            h.join().unwrap();
+        }
+        let content = fs::read_to_string(&*target).unwrap();
+        assert!(content.starts_with("{\"t\":") && content.ends_with('}'));
+        let _ = fs::remove_dir_all(&root);
     }
 }
