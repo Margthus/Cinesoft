@@ -1,6 +1,9 @@
 use reqwest::Client;
 
-use crate::models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, is_valid_imdb_id};
+use crate::models::{
+    CollectionDetails, HomeData, MediaDetails, PersonCreditItem, PersonDetails, SeasonInfo,
+    TmdbListResponse, is_valid_imdb_id,
+};
 
 const TMDB_BASE_URL: &str = "https://tmdb-proxy.margthus.workers.dev";
 
@@ -250,7 +253,7 @@ pub async fn get_details(
             ("language", lang.as_str()),
             (
                 "append_to_response",
-                "credits,videos,external_ids,images,translations",
+                "credits,videos,external_ids,images,translations,recommendations,similar",
             ),
             ("include_image_language", "null"),
             ("include_video_language", video_langs.as_str()),
@@ -300,7 +303,183 @@ pub async fn get_details(
             .and_then(|ext| ext.imdb_id.clone());
     }
 
+    if let Some(ref mut recs) = details.recommendations {
+        for item in &mut recs.results {
+            if item.media_type.is_none() {
+                item.media_type = Some(normalized.to_string());
+            }
+        }
+    }
+    if let Some(ref mut sim) = details.similar {
+        for item in &mut sim.results {
+            if item.media_type.is_none() {
+                item.media_type = Some(normalized.to_string());
+            }
+        }
+    }
+
     Ok(details)
+}
+
+pub async fn get_collection(
+    client: &Client,
+    collection_id: u64,
+    language: Option<String>,
+) -> Result<CollectionDetails, String> {
+    let lang = normalize_language(language);
+    let url = format!("{TMDB_BASE_URL}/collection/{collection_id}");
+    let resp = client
+        .get(&url)
+        .query(&[("language", lang.as_str())])
+        .send()
+        .await
+        .map_err(|e| format!("Network error fetching collection: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("TMDB proxy returned HTTP {}", resp.status()));
+    }
+
+    let mut col = resp
+        .json::<CollectionDetails>()
+        .await
+        .map_err(|e| format!("Failed to parse collection details: {e}"))?;
+
+    for part in &mut col.parts {
+        part.media_type = Some("movie".to_string());
+    }
+    col.parts.sort_by(|a, b| {
+        let da = a.release_date.as_deref().unwrap_or("9999-99-99");
+        let db = b.release_date.as_deref().unwrap_or("9999-99-99");
+        da.cmp(db)
+    });
+
+    Ok(col)
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct RawCombinedCredits {
+    #[serde(default)]
+    cast: Vec<PersonCreditItem>,
+    #[serde(default)]
+    crew: Vec<PersonCreditItem>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct RawPersonResponse {
+    id: u64,
+    name: String,
+    #[serde(default)]
+    biography: Option<String>,
+    #[serde(default)]
+    birthday: Option<String>,
+    #[serde(default)]
+    deathday: Option<String>,
+    #[serde(default)]
+    place_of_birth: Option<String>,
+    #[serde(default)]
+    known_for_department: Option<String>,
+    #[serde(default)]
+    profile_path: Option<String>,
+    #[serde(default)]
+    combined_credits: Option<RawCombinedCredits>,
+}
+
+pub async fn get_person_details(
+    client: &Client,
+    person_id: u64,
+    language: Option<String>,
+) -> Result<PersonDetails, String> {
+    let lang = normalize_language(language);
+    let url = format!("{TMDB_BASE_URL}/person/{person_id}");
+    let resp = client
+        .get(&url)
+        .query(&[
+            ("language", lang.as_str()),
+            ("append_to_response", "combined_credits"),
+        ])
+        .send()
+        .await
+        .map_err(|e| format!("Network error fetching person details: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("TMDB proxy returned HTTP {}", resp.status()));
+    }
+
+    let mut raw = resp
+        .json::<RawPersonResponse>()
+        .await
+        .map_err(|e| format!("Failed to parse person details: {e}"))?;
+
+    // Fallback to English biography if localized bio is empty
+    if lang != "en-US" && is_blank(&raw.biography) {
+        if let Ok(en_resp) = client
+            .get(&url)
+            .query(&[("language", "en-US")])
+            .send()
+            .await
+        {
+            if en_resp.status().is_success() {
+                if let Ok(en_raw) = en_resp.json::<RawPersonResponse>().await {
+                    if !is_blank(&en_raw.biography) {
+                        raw.biography = en_raw.biography;
+                    }
+                }
+            }
+        }
+    }
+
+    let mut by_key: std::collections::HashMap<(String, u64), PersonCreditItem> =
+        std::collections::HashMap::new();
+
+    if let Some(combined) = raw.combined_credits {
+        let mut all_items = Vec::with_capacity(combined.cast.len() + combined.crew.len());
+        all_items.extend(combined.cast);
+        all_items.extend(combined.crew);
+
+        for item in all_items {
+            let mtype = match item.media_type.as_deref() {
+                Some("movie") => "movie".to_string(),
+                Some("tv") => "tv".to_string(),
+                _ => continue,
+            };
+            let key = (mtype, item.id);
+            by_key
+                .entry(key)
+                .and_modify(|existing| {
+                    if existing.character.as_deref().unwrap_or("").is_empty()
+                        && item.character.is_some()
+                    {
+                        existing.character = item.character.clone();
+                    }
+                    if existing.job.as_deref().unwrap_or("").is_empty() && item.job.is_some() {
+                        existing.job = item.job.clone();
+                    }
+                })
+                .or_insert(item);
+        }
+    }
+
+    let mut credits: Vec<PersonCreditItem> = by_key.into_values().collect();
+    credits.sort_by(|a, b| {
+        let score_a = a.popularity.unwrap_or(0.0) + (a.vote_count.unwrap_or(0) as f64 * 0.05);
+        let score_b = b.popularity.unwrap_or(0.0) + (b.vote_count.unwrap_or(0) as f64 * 0.05);
+        score_b
+            .partial_cmp(&score_a)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    credits.truncate(36);
+
+    Ok(PersonDetails {
+        id: raw.id,
+        name: raw.name,
+        biography: raw.biography.filter(|s| !s.trim().is_empty()),
+        birthday: raw.birthday.filter(|s| !s.trim().is_empty()),
+        deathday: raw.deathday.filter(|s| !s.trim().is_empty()),
+        place_of_birth: raw.place_of_birth.filter(|s| !s.trim().is_empty()),
+        known_for_department: raw.known_for_department.filter(|s| !s.trim().is_empty()),
+        profile_path: raw.profile_path,
+        credits,
+    })
 }
 
 #[derive(Debug, serde::Deserialize)]

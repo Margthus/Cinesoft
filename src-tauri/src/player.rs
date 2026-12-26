@@ -34,6 +34,12 @@ pub struct PlayerTrack {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlayerChapter {
+    pub title: String,
+    pub time: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayerStateSnapshot {
     pub open: bool,
     pub paused: bool,
@@ -53,6 +59,8 @@ pub struct PlayerStateSnapshot {
     pub current_sid: Option<i64>,
     pub audio_tracks: Vec<PlayerTrack>,
     pub subtitle_tracks: Vec<PlayerTrack>,
+    pub chapters: Vec<PlayerChapter>,
+    pub anime4k_mode: String,
 }
 
 impl PlayerStateSnapshot {
@@ -76,6 +84,8 @@ impl PlayerStateSnapshot {
             current_sid: None,
             audio_tracks: Vec::new(),
             subtitle_tracks: Vec::new(),
+            chapters: Vec::new(),
+            anime4k_mode: "off".to_string(),
         }
     }
 }
@@ -401,6 +411,7 @@ struct MpvInstance {
     parent_hwnd: isize,
     video_hwnd: isize,
     is_open: bool,
+    anime4k_mode: String,
 }
 
 // SAFETY: Access is strictly serialized through `PlayerEngine`'s Mutex.
@@ -562,6 +573,7 @@ impl PlayerEngine {
                 parent_hwnd,
                 video_hwnd,
                 is_open: false,
+                anime4k_mode: "off".to_string(),
             };
 
             // Configure libmpv for embedded playback underneath transparent WebView2.
@@ -783,6 +795,72 @@ impl PlayerEngine {
         inst.command(&["sub-add", path_or_url, "select"])
     }
 
+    /// Apply or clear official Anime4K v4 GLSL shader pipelines in libmpv.
+    /// Supported modes: "off", "mode_a" (Crisp), "mode_b" (Soft), "mode_c" (Denoise).
+    pub fn set_anime4k_mode(&self, app: &AppHandle, mode: &str) -> Result<String, String> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let inst = guard
+            .as_mut()
+            .ok_or_else(|| "Player is not initialized.".to_string())?;
+
+        let normalized = match mode.trim().to_ascii_lowercase().as_str() {
+            "mode_a" | "a" => "mode_a",
+            "mode_b" | "b" => "mode_b",
+            "mode_c" | "c" => "mode_c",
+            _ => "off",
+        };
+
+        inst.command(&["change-list", "glsl-shaders", "clr", ""])?;
+
+        if normalized != "off" {
+            let shader_dir = find_shaders_dir(app).ok_or_else(|| {
+                "Anime4K shader files could not be found in application resources.".to_string()
+            })?;
+
+            let files: &[&str] = match normalized {
+                "mode_a" => &[
+                    "Anime4K_Clamp_Highlights.glsl",
+                    "Anime4K_Restore_CNN_M.glsl",
+                    "Anime4K_Upscale_CNN_x2_M.glsl",
+                    "Anime4K_AutoDownscalePre_x2.glsl",
+                    "Anime4K_AutoDownscalePre_x4.glsl",
+                    "Anime4K_Upscale_CNN_x2_S.glsl",
+                ],
+                "mode_b" => &[
+                    "Anime4K_Clamp_Highlights.glsl",
+                    "Anime4K_Restore_CNN_Soft_M.glsl",
+                    "Anime4K_Upscale_CNN_x2_M.glsl",
+                    "Anime4K_AutoDownscalePre_x2.glsl",
+                    "Anime4K_AutoDownscalePre_x4.glsl",
+                    "Anime4K_Upscale_CNN_x2_S.glsl",
+                ],
+                "mode_c" => &[
+                    "Anime4K_Clamp_Highlights.glsl",
+                    "Anime4K_Upscale_Denoise_CNN_x2_M.glsl",
+                    "Anime4K_AutoDownscalePre_x2.glsl",
+                    "Anime4K_AutoDownscalePre_x4.glsl",
+                    "Anime4K_Upscale_CNN_x2_S.glsl",
+                ],
+                _ => &[],
+            };
+
+            for fname in files {
+                let full_path = shader_dir.join(fname);
+                if !full_path.is_file() {
+                    let _ = inst.command(&["change-list", "glsl-shaders", "clr", ""]);
+                    inst.anime4k_mode = "off".to_string();
+                    return Err(format!("Missing Anime4K shader file: {fname}"));
+                }
+                let path_str = full_path.to_string_lossy().into_owned();
+                inst.command(&["change-list", "glsl-shaders", "append", &path_str])?;
+            }
+        }
+
+        inst.anime4k_mode = normalized.to_string();
+        log::info!("Anime4K shader mode set to '{normalized}'");
+        Ok(inst.anime4k_mode.clone())
+    }
+
     pub fn get_state(&self) -> PlayerStateSnapshot {
         let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let Some(inst) = guard.as_ref() else {
@@ -816,6 +894,11 @@ impl PlayerEngine {
             .map(|raw| parse_track_list_json(&raw))
             .unwrap_or_default();
 
+        let chapters = inst
+            .get_property("chapter-list")
+            .map(|raw| parse_chapter_list_json(&raw))
+            .unwrap_or_default();
+
         PlayerStateSnapshot {
             open: true,
             paused,
@@ -835,6 +918,8 @@ impl PlayerEngine {
             current_sid,
             audio_tracks,
             subtitle_tracks,
+            chapters,
+            anime4k_mode: inst.anime4k_mode.clone(),
         }
     }
 
@@ -888,4 +973,44 @@ fn parse_track_list_json(raw: &str) -> (Vec<PlayerTrack>, Vec<PlayerTrack>) {
     }
 
     (audio, subs)
+}
+
+#[derive(Deserialize)]
+struct RawMpvChapter {
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    time: f64,
+}
+
+fn parse_chapter_list_json(raw: &str) -> Vec<PlayerChapter> {
+    let Ok(items) = serde_json::from_str::<Vec<RawMpvChapter>>(raw) else {
+        return Vec::new();
+    };
+    items
+        .into_iter()
+        .filter(|c| c.time.is_finite() && c.time >= 0.0)
+        .map(|c| PlayerChapter {
+            title: c.title.unwrap_or_default(),
+            time: c.time,
+        })
+        .collect()
+}
+
+fn find_shaders_dir(app: &AppHandle) -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(res_dir) = app.path().resource_dir() {
+        candidates.push(res_dir.join("shaders"));
+    }
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            candidates.push(exe_dir.join("shaders"));
+        }
+    }
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    candidates.push(manifest_dir.join("shaders"));
+
+    candidates
+        .into_iter()
+        .find(|dir| dir.join("Anime4K_Clamp_Highlights.glsl").is_file())
 }

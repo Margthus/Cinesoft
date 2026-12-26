@@ -4,12 +4,13 @@ use serde_json::json;
 
 use crate::models::{
     CastMember, Credits, ExternalIds, Genre, ImageItem, Images, MediaDetails, MediaItem,
-    SeasonInfo, TmdbListResponse, VideoItem, Videos,
+    SeasonInfo, SkipSegment, TmdbListResponse, VideoItem, Videos,
 };
 
 const ANILIST_URL: &str = "https://graphql.anilist.co";
 const ARM_BASE_URL: &str = "https://arm.haglund.dev/api/v2/ids";
 const TMDB_BASE_URL: &str = "https://tmdb-proxy.margthus.workers.dev";
+const ANISKIP_BASE_URL: &str = "https://api.aniskip.com/v2/skip-times";
 
 #[derive(Debug, Deserialize)]
 struct AniListPageResponse {
@@ -110,8 +111,22 @@ struct AniListStreamingEp {
 }
 
 #[derive(Debug, Deserialize)]
+struct AniListRecNode {
+    #[serde(rename = "mediaRecommendation")]
+    media_recommendation: Option<AniListMedia>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AniListRecommendations {
+    #[serde(default)]
+    nodes: Vec<AniListRecNode>,
+}
+
+#[derive(Debug, Deserialize)]
 struct AniListMedia {
     id: u64,
+    #[serde(rename = "idMal")]
+    id_mal: Option<u64>,
     title: Option<AniListTitle>,
     #[serde(rename = "coverImage")]
     cover_image: Option<AniListCover>,
@@ -134,6 +149,7 @@ struct AniListMedia {
     characters: Option<AniListCharacters>,
     #[serde(rename = "streamingEpisodes", default)]
     streaming_episodes: Vec<AniListStreamingEp>,
+    recommendations: Option<AniListRecommendations>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -466,6 +482,7 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
         query ($id: Int) {
             Media(id: $id, type: ANIME) {
                 id
+                idMal
                 title {
                     romaji
                     english
@@ -506,6 +523,27 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
                 }
                 streamingEpisodes {
                     thumbnail
+                }
+                recommendations(sort: [RATING_DESC], perPage: 14) {
+                    nodes {
+                        mediaRecommendation {
+                            id
+                            title {
+                                romaji
+                                english
+                            }
+                            coverImage {
+                                extraLarge
+                                large
+                            }
+                            bannerImage
+                            averageScore
+                            seasonYear
+                            startDate {
+                                year
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -654,6 +692,47 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
         }]
     };
 
+    let rec_items: Vec<MediaItem> = media
+        .recommendations
+        .map(|recs| {
+            recs.nodes
+                .into_iter()
+                .filter_map(|n| n.media_recommendation)
+                .map(|m| {
+                    let t = pick_title(&m.title);
+                    let y = pick_year(&m);
+                    let p = pick_poster(&m.cover_image);
+                    MediaItem {
+                        id: m.id,
+                        media_type: Some("anime".to_string()),
+                        title: Some(t),
+                        name: None,
+                        overview: None,
+                        poster_path: p,
+                        backdrop_path: m.banner_image,
+                        release_date: y.clone(),
+                        first_air_date: y,
+                        vote_average: m.average_score.map(|s| s as f64 / 10.0),
+                        genre_ids: vec![],
+                        original_language: Some("ja".to_string()),
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let recommendations = if rec_items.is_empty() {
+        None
+    } else {
+        let count = rec_items.len() as u32;
+        Some(TmdbListResponse {
+            page: 1,
+            total_pages: 1,
+            total_results: count,
+            results: rec_items,
+        })
+    };
+
     Ok(MediaDetails {
         id: media.id,
         media_type: Some("anime".to_string()),
@@ -673,13 +752,104 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
         status: media.status,
         genres,
         seasons,
-        credits: Some(Credits { cast }),
+        credits: Some(Credits { cast, crew: vec![] }),
         videos,
         external_ids: Some(ExternalIds {
             imdb_id: imdb_id.clone(),
         }),
         images: Some(Images { backdrops }),
         imdb_id,
+        mal_id: media.id_mal,
+        belongs_to_collection: None,
+        recommendations,
+        similar: None,
         translations: None,
     })
+}
+
+#[derive(Debug, Deserialize)]
+struct AniSkipInterval {
+    #[serde(rename = "startTime")]
+    start_time: f64,
+    #[serde(rename = "endTime")]
+    end_time: f64,
+}
+
+#[derive(Debug, Deserialize)]
+struct AniSkipItem {
+    interval: AniSkipInterval,
+    #[serde(rename = "skipType")]
+    skip_type: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AniSkipResponse {
+    #[serde(default)]
+    found: bool,
+    #[serde(default)]
+    results: Vec<AniSkipItem>,
+}
+
+pub async fn get_aniskip_segments(
+    client: &Client,
+    mal_id: u64,
+    episode: u32,
+    episode_length: Option<f64>,
+) -> Result<Vec<SkipSegment>, String> {
+    if mal_id == 0 || episode == 0 {
+        return Ok(vec![]);
+    }
+
+    let ep_len = episode_length
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(0.0);
+
+    let url = format!(
+        "{ANISKIP_BASE_URL}/{mal_id}/{episode}?types[]=op&types[]=ed&types[]=recap&types[]=mixed-op&types[]=mixed-ed&episodeLength={ep_len:.2}"
+    );
+
+    let resp = match client.get(&url).send().await {
+        Ok(r) => r,
+        Err(err) => {
+            log::debug!("AniSkip request failed: {err}");
+            return Ok(vec![]);
+        }
+    };
+
+    if resp.status().as_u16() == 404 || !resp.status().is_success() {
+        return Ok(vec![]);
+    }
+
+    let parsed = match resp.json::<AniSkipResponse>().await {
+        Ok(p) => p,
+        Err(_) => return Ok(vec![]),
+    };
+
+    if !parsed.found {
+        return Ok(vec![]);
+    }
+
+    let mut out: Vec<SkipSegment> = parsed
+        .results
+        .into_iter()
+        .filter(|r| {
+            r.interval.start_time.is_finite()
+                && r.interval.end_time.is_finite()
+                && r.interval.end_time > r.interval.start_time + 5.0
+        })
+        .map(|r| SkipSegment {
+            skip_type: r.skip_type,
+            start_time: r.interval.start_time,
+            end_time: r.interval.end_time,
+            source: "aniskip".to_string(),
+        })
+        .collect();
+
+    out.sort_by(|a, b| {
+        a.start_time
+            .partial_cmp(&b.start_time)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+
+    Ok(out)
 }

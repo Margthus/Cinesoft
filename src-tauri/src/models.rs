@@ -63,9 +63,106 @@ pub struct CastMember {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrewMember {
+    pub id: u64,
+    pub name: String,
+    #[serde(default)]
+    pub job: Option<String>,
+    #[serde(default)]
+    pub department: Option<String>,
+    #[serde(default)]
+    pub profile_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Credits {
     #[serde(default)]
     pub cast: Vec<CastMember>,
+    #[serde(default)]
+    pub crew: Vec<CrewMember>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CollectionSummary {
+    pub id: u64,
+    pub name: String,
+    #[serde(default)]
+    pub poster_path: Option<String>,
+    #[serde(default)]
+    pub backdrop_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CollectionDetails {
+    pub id: u64,
+    pub name: String,
+    #[serde(default)]
+    pub overview: Option<String>,
+    #[serde(default)]
+    pub poster_path: Option<String>,
+    #[serde(default)]
+    pub backdrop_path: Option<String>,
+    #[serde(default)]
+    pub parts: Vec<MediaItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PersonCreditItem {
+    pub id: u64,
+    #[serde(default)]
+    pub media_type: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub poster_path: Option<String>,
+    #[serde(default)]
+    pub backdrop_path: Option<String>,
+    #[serde(default)]
+    pub release_date: Option<String>,
+    #[serde(default)]
+    pub first_air_date: Option<String>,
+    #[serde(default)]
+    pub vote_average: Option<f64>,
+    #[serde(default)]
+    pub character: Option<String>,
+    #[serde(default)]
+    pub job: Option<String>,
+    #[serde(default)]
+    pub department: Option<String>,
+    #[serde(default)]
+    pub popularity: Option<f64>,
+    #[serde(default)]
+    pub vote_count: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PersonDetails {
+    pub id: u64,
+    pub name: String,
+    #[serde(default)]
+    pub biography: Option<String>,
+    #[serde(default)]
+    pub birthday: Option<String>,
+    #[serde(default)]
+    pub deathday: Option<String>,
+    #[serde(default)]
+    pub place_of_birth: Option<String>,
+    #[serde(default)]
+    pub known_for_department: Option<String>,
+    #[serde(default)]
+    pub profile_path: Option<String>,
+    #[serde(default)]
+    pub credits: Vec<PersonCreditItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SkipSegment {
+    pub skip_type: String,
+    pub start_time: f64,
+    pub end_time: f64,
+    pub source: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -198,6 +295,14 @@ pub struct MediaDetails {
     pub images: Option<Images>,
     #[serde(default)]
     pub imdb_id: Option<String>,
+    #[serde(default)]
+    pub mal_id: Option<u64>,
+    #[serde(default)]
+    pub belongs_to_collection: Option<CollectionSummary>,
+    #[serde(default)]
+    pub recommendations: Option<TmdbListResponse>,
+    #[serde(default)]
+    pub similar: Option<TmdbListResponse>,
     #[serde(default, skip_serializing)]
     pub translations: Option<Translations>,
 }

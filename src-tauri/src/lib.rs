@@ -1,4 +1,5 @@
 mod anilist;
+mod discord;
 mod models;
 mod player;
 mod stream;
@@ -25,7 +26,11 @@ use tauri_plugin_notification::NotificationExt;
 #[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
 
-use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
+use discord::{DiscordPresencePayload, DiscordRpcManager};
+use models::{
+    CollectionDetails, HomeData, MediaDetails, PersonDetails, SeasonInfo, SkipSegment,
+    TmdbListResponse, TorrentStream,
+};
 use player::{PlayerEngine, PlayerStateSnapshot};
 use stream::{StreamEngine, StreamSessionInfo, StreamStatus};
 use subtitles::{LocalSubtitleInfo, SubtitleDownloadResult, SubtitleSearchResult};
@@ -179,6 +184,24 @@ async fn get_details(
     } else {
         tmdb::get_details(&state.http, media_type, id, language).await
     }
+}
+
+#[tauri::command]
+async fn get_collection(
+    state: State<'_, AppState>,
+    collection_id: u64,
+    language: Option<String>,
+) -> Result<CollectionDetails, String> {
+    tmdb::get_collection(&state.http, collection_id, language).await
+}
+
+#[tauri::command]
+async fn get_person_details(
+    state: State<'_, AppState>,
+    person_id: u64,
+    language: Option<String>,
+) -> Result<PersonDetails, String> {
+    tmdb::get_person_details(&state.http, person_id, language).await
 }
 
 #[tauri::command]
@@ -1015,6 +1038,49 @@ fn player_get_state(player_engine: State<'_, Arc<PlayerEngine>>) -> PlayerStateS
 }
 
 #[tauri::command]
+fn player_set_anime4k(
+    app: AppHandle,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    mode: String,
+) -> Result<String, String> {
+    player_engine.set_anime4k_mode(&app, &mode)
+}
+
+#[tauri::command]
+async fn player_get_skip_segments(
+    state: State<'_, AppState>,
+    mal_id: Option<u64>,
+    episode: Option<u32>,
+    episode_length: Option<f64>,
+) -> Result<Vec<SkipSegment>, String> {
+    let (Some(mid), Some(ep)) = (mal_id, episode) else {
+        return Ok(vec![]);
+    };
+    anilist::get_aniskip_segments(&state.http, mid, ep, episode_length).await
+}
+
+#[tauri::command]
+fn discord_update_presence(
+    discord: State<'_, Arc<DiscordRpcManager>>,
+    payload: DiscordPresencePayload,
+) {
+    discord.update(payload);
+}
+
+#[tauri::command]
+fn discord_clear_presence(discord: State<'_, Arc<DiscordRpcManager>>) {
+    discord.clear();
+}
+
+#[tauri::command]
+fn app_set_discord_rpc_enabled(
+    discord: State<'_, Arc<DiscordRpcManager>>,
+    enabled: bool,
+) {
+    discord.set_enabled(enabled);
+}
+
+#[tauri::command]
 fn player_toggle_fullscreen(app: AppHandle) -> Result<bool, String> {
     let win = app
         .get_webview_window("main")
@@ -1086,6 +1152,9 @@ pub fn run() {
 
                 if close_to_tray {
                     api.prevent_close();
+                    if let Some(discord) = app.try_state::<Arc<DiscordRpcManager>>() {
+                        discord.clear();
+                    }
                     if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
                         let _ = player_engine.close_media();
                     }
@@ -1106,6 +1175,9 @@ pub fn run() {
                     restore_main_window(app);
                     let _ = app.emit("app:confirm-quit", ());
                 } else {
+                    if let Some(discord) = app.try_state::<Arc<DiscordRpcManager>>() {
+                        discord.shutdown();
+                    }
                     if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
                         player_engine.shutdown();
                     }
@@ -1133,6 +1205,9 @@ pub fn run() {
                 .download_dir()
                 .map(|d| d.join("Cinesoft"))
                 .unwrap_or_else(|_| app_data_dir.join("Downloads"));
+
+            let discord_rpc = Arc::new(DiscordRpcManager::new(true));
+            app.manage(discord_rpc);
 
             let player_engine = Arc::new(PlayerEngine::new());
             app.manage(player_engine);
@@ -1198,6 +1273,9 @@ pub fn run() {
                                 restore_main_window(app);
                                 let _ = app.emit("app:confirm-quit", ());
                             } else {
+                                if let Some(discord) = app.try_state::<Arc<DiscordRpcManager>>() {
+                                    discord.shutdown();
+                                }
                                 if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
                                     player_engine.shutdown();
                                 }
@@ -1254,6 +1332,8 @@ pub fn run() {
             discover_anime,
             search_media,
             get_details,
+            get_collection,
+            get_person_details,
             resolve_anime_seasons,
             get_torrents,
             torrent_inspect_magnet,
@@ -1314,7 +1394,12 @@ pub fn run() {
             player_search_subtitles,
             player_download_and_load_subtitle,
             player_get_state,
+            player_set_anime4k,
+            player_get_skip_segments,
             player_toggle_fullscreen,
+            discord_update_presence,
+            discord_clear_presence,
+            app_set_discord_rpc_enabled,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

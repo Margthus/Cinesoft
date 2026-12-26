@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.5.0"
+version = "1.6.0"
 description = "Discover movies, TV shows, and anime with a built-in BitTorrent client and local media library."
 authors = ["Margthus"]
 license = "MIT"
@@ -33,6 +33,7 @@ axum = "0.8"
 getrandom = "0.3"
 libloading = "0.9"
 librqbit = "9.1.0"
+discord-rich-presence = "1.2.0"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

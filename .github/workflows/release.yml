@@ -55,25 +55,13 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ![Cinesoft Embedded Video Player](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/video-player.jpg)
-
             ## New Features
-            - **Local Subtitle Picker**: Load local `.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.idx`, and `.sup` subtitle files directly from the in-player **Subtitles** menu (`+ Add Local Subtitle File`).
-            - **Subtitle Appearance Controls**: Adjust subtitle **Size** (`40%–250%`) and **Position** (`10%–100%`) live inside the player, automatically persisted across sessions.
-            - **Resume Playback (Watch Progress)**: Automatically tracks your playback position across both torrent streams and Local Library videos, displaying a one-click **Resume from MM:SS?** prompt when returning to an unfinished title or episode.
-            - **Auto-Next Episode & Next Button**: Multi-file season packs now sort episodes naturally, add a **Next Episode** control button, and show an 8-second **Up Next** countdown card (`Play Now` / `Cancel`) at the end of an episode.
-            - **Keyboard Shortcut OSD**: Sleek floating OSD feedback when adjusting volume, mute, ±10s seek, playback speed, subtitle/audio sync (`G`/`H`), or subtitle styling.
-
-            ## UI & UX Improvements
-            - **Redesigned Sources Modal**: Structured aligned columns (`Quality`, `Release`, `Size`, `Seeders`, `Provider`, `Actions`), color-coded quality tiers (`4K`, `1080p`, `720p`, `CAM`/`TS`/`SCR`, `SD`), seeder health colors, balanced primary/secondary buttons, and cleaner toolbar spacing.
-            - **Redesigned Player Files Popover**: Improved multi-file episode list with full file names and cleaner readability.
-            - **Rich Update Modal**: In-app **Update Available** modal now renders rich Markdown release notes and preview images.
-
-            ## Performance, Security & Bug Fixes
-            - **Faster Stream Startup**: Eliminated redundant metadata resolution when the target file index is known, and reused cached `.torrent` bytes + seen peers when picking the default video file.
-            - **Episode Cache Reclamation & Disk Space Check**: Switching episodes in a season pack now cleanly closes old HTTP/file handles, reclaims the previous episode's temporary cache on disk, reuses live swarm peers for instant startup, and checks available free disk space.
-            - **Streaming Security Hardening**: Upgraded local stream session tokens to 128-bit CSPRNG hex (`getrandom`) with constant-time comparison and strict loopback `Host` header validation.
-            - **Stability & Lifecycle Fixes**: Cleaned up `libmpv` and `stream_cache` on normal window close and updater restart; fixed rapid close/reopen race conditions, per-video `sub-delay`/`audio-delay` reset, season/episode parsing on file switch for OpenSubtitles, stream error display, double-click fullscreen stutter, and overlapping IPC polling.
+            - **Continue Watching (Home Shelf)**: Automatically displays unfinished streams and Local Library videos on the Home page with progress bars, remaining time, episode badges (`SxxExx`), one-click resume, and quick dismiss.
+            - **Intro / Outro Skip (MKV Chapters & AniSkip)**: Embedded `libmpv` player now reads MKV chapter markers (shown on the seekbar) and queries **AniSkip** for anime episodes, displaying a floating **Skip Intro / Skip Outro / Skip Recap** button (`S` shortcut).
+            - **Anime4K GPU Upscaler**: Bundled official **Anime4K v4.0.1** GLSL shaders (`Mode A · Fast`, `Mode B · Soft`, `Mode C · Upscale`) toggleable live from the in-player **A4K** menu and persisted across sessions.
+            - **Discord Rich Presence**: Displays what you are watching (title, episode, pause status, and live elapsed/remaining timestamps) on your Discord profile, with a toggle in **Settings → General**.
+            - **Rich Detail Pages**: Added clickable **Director** links, clickable **Cast** cards opening a full **Person & Filmography** modal (biography + Movies/TV credits), **Franchise Collection** banners, and **More Like This** recommendations for movies, TV shows, and anime.
+            - **TorrentsDB Automatic Fallback**: Seamlessly falls back to **TorrentsDB** whenever Torrentio times out, fails, or returns no sources — with zero user configuration required.
 
             See assets below for the Windows installer.
           releaseDraft: false

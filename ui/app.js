@@ -4,6 +4,7 @@
   const WATCHED_KEY = "cinesoft_watched_v1";
   const LIBRARY_WATCHED_KEY = "cinesoft_library_watched_v1";
   const LIBRARY_ORDER_KEY = "cinesoft_library_order_v1";
+  const WATCH_PROGRESS_KEY = "cinesoft_watch_progress_v1";
   const SETTINGS_KEY = "cinesoft_settings_v2";
   const ZOMBIE_KEYWORD_ID = 12377;
   const MAX_DISCOVER_PAGES = 20;
@@ -22,6 +23,7 @@
     notifications: true,
     closeToTray: true,
     sidebarCollapsed: false,
+    discordRpc: true,
   };
 
   const I18N = {
@@ -263,6 +265,23 @@
       libSubHashActive: "Hash Sync",
       libSubMatchHash: "Hash Match · Exact Sync",
       libSubMatchBest: "Best Match · Same Source",
+      continueWatching: "Continue Watching",
+      cwTimeLeft: "{m}m left",
+      cwRemove: "Remove from Continue Watching",
+      cwLocalBadge: "Local",
+      cwStreamBadge: "Stream",
+      discordRpcTitle: "Discord Rich Presence",
+      discordRpcDesc: "Display what you are currently watching on your Discord profile.",
+      directorLabel: "Director",
+      collectionTitle: "Part of Collection",
+      collectionMoviesCount: "{n} movies",
+      recommendedTitles: "More Like This",
+      personKnownFor: "Known for",
+      personBorn: "Born",
+      personBio: "Biography",
+      personFilmography: "Known For · Filmography",
+      personNoBio: "No biography available.",
+      personLoading: "Loading filmography...",
       libSubMatchMismatch: "Different Source",
       libSubMatchAlt: "Alternative #{n}",
       libSubSavedLocal: "Saved next to video:",
@@ -513,6 +532,23 @@
       libSubMatchMismatch: "Farklı Kaynak",
       libSubMatchAlt: "Alternatif #{n}",
       libSubSavedLocal: "Videonun yanında kayıtlı:",
+      continueWatching: "İzlemeye Devam Et",
+      cwTimeLeft: "{m} dk kaldı",
+      cwRemove: "İzlemeye Devam Et listesinden kaldır",
+      cwLocalBadge: "Yerel",
+      cwStreamBadge: "Yayın",
+      discordRpcTitle: "Discord Rich Presence",
+      discordRpcDesc: "Şu an ne izlediğini Discord profilinde otomatik olarak göster.",
+      directorLabel: "Yönetmen",
+      collectionTitle: "Seri Koleksiyonu",
+      collectionMoviesCount: "{n} film",
+      recommendedTitles: "Benzer Yapımlar",
+      personKnownFor: "Bilinen Alan",
+      personBorn: "Doğum",
+      personBio: "Biyografi",
+      personFilmography: "Filmografi",
+      personNoBio: "Biyografi bilgisi bulunmuyor.",
+      personLoading: "Filmografi yükleniyor...",
       libSubDownloadBtn: "İndir",
       libSubDownloading: "İndiriliyor...",
       libSubDownloadedBtn: "Kaydedildi",
@@ -763,6 +799,23 @@
       libSubDownloadBtn: "Descargar",
       libSubDownloading: "Descargando...",
       libSubDownloadedBtn: "Guardado",
+      continueWatching: "Seguir viendo",
+      cwTimeLeft: "{m} min restantes",
+      cwRemove: "Quitar de Seguir viendo",
+      cwLocalBadge: "Local",
+      cwStreamBadge: "Stream",
+      discordRpcTitle: "Discord Rich Presence",
+      discordRpcDesc: "Muestra en tu perfil de Discord lo que estás viendo.",
+      directorLabel: "Director",
+      collectionTitle: "Colección",
+      collectionMoviesCount: "{n} películas",
+      recommendedTitles: "Títulos similares",
+      personKnownFor: "Conocido por",
+      personBorn: "Nacimiento",
+      personBio: "Biografía",
+      personFilmography: "Filmografía",
+      personNoBio: "No hay biografía disponible.",
+      personLoading: "Cargando filmografía...",
       libSubSavedToast: "Subtítulo guardado: {file}",
       libSubSyncHint: "El archivo se renombra automáticamente como el vídeo. Si se desfasa, prueba la siguiente alternativa.",
     },
@@ -1012,6 +1065,23 @@
       libSubDownloadedBtn: "Gespeichert",
       libSubSavedToast: "Untertitel gespeichert: {file}",
       libSubSyncHint: "Untertitel werden automatisch wie das Video benannt. Bei Zeitversatz die nächste Alternative testen.",
+      continueWatching: "Weiterschauen",
+      cwTimeLeft: "Noch {m} Min.",
+      cwRemove: "Aus Weiterschauen entfernen",
+      cwLocalBadge: "Lokal",
+      cwStreamBadge: "Stream",
+      discordRpcTitle: "Discord Rich Presence",
+      discordRpcDesc: "Zeige in deinem Discord-Profil an, was du gerade schaust.",
+      directorLabel: "Regie",
+      collectionTitle: "Filmreihe",
+      collectionMoviesCount: "{n} Filme",
+      recommendedTitles: "Ähnliche Titel",
+      personKnownFor: "Bekannt für",
+      personBorn: "Geboren",
+      personBio: "Biografie",
+      personFilmography: "Filmografie",
+      personNoBio: "Keine Biografie verfügbar.",
+      personLoading: "Filmografie wird geladen...",
     },
     fr: {
       discover: "DÉCOUVRIR",
@@ -1259,6 +1329,23 @@
       libSubDownloadedBtn: "Enregistré",
       libSubSavedToast: "Sous-titre enregistré : {file}",
       libSubSyncHint: "Le fichier est renommé automatiquement comme la vidéo. En cas de décalage, essayez l'alternative suivante.",
+      continueWatching: "Reprendre la lecture",
+      cwTimeLeft: "{m} min restantes",
+      cwRemove: "Retirer de Reprendre la lecture",
+      cwLocalBadge: "Local",
+      cwStreamBadge: "Stream",
+      discordRpcTitle: "Discord Rich Presence",
+      discordRpcDesc: "Affiche ce que vous regardez sur votre profil Discord.",
+      directorLabel: "Réalisateur",
+      collectionTitle: "Collection",
+      collectionMoviesCount: "{n} films",
+      recommendedTitles: "Titres similaires",
+      personKnownFor: "Connu pour",
+      personBorn: "Naissance",
+      personBio: "Biographie",
+      personFilmography: "Filmographie",
+      personNoBio: "Aucune biographie disponible.",
+      personLoading: "Chargement de la filmographie...",
     },
   };
 
@@ -2383,6 +2470,162 @@
     const sectionsWrap = document.createElement("div");
     sectionsWrap.className = "home-sections";
 
+    const buildContinueWatchingSection = () => {
+      let map = {};
+      try {
+        const raw = localStorage.getItem(WATCH_PROGRESS_KEY);
+        if (raw) map = JSON.parse(raw) || {};
+      } catch {
+        map = {};
+      }
+
+      const entries = Object.entries(map)
+        .filter(([, v]) => v && typeof v === "object" && v.title && v.duration > 60 && v.timePos >= 15)
+        .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
+        .slice(0, 12);
+
+      if (entries.length === 0) return null;
+
+      const section = document.createElement("section");
+      section.className = "section-block cw-section";
+      section.id = "home-continue-watching";
+      section.innerHTML = `
+        <div class="section-header">
+          <h2 class="section-title">${escapeHtml(t("continueWatching"))}</h2>
+        </div>
+        <div class="cw-row"></div>
+      `;
+
+      const row = section.querySelector(".cw-row");
+      entries.forEach(([key, entry]) => {
+        const pct = Math.max(1, Math.min(99, Math.round((entry.timePos / entry.duration) * 100)));
+        const minsLeft = Math.max(1, Math.round((entry.duration - entry.timePos) / 60));
+        const imgUrl = sanitizeImageUrl(entry.backdropUrl || entry.posterUrl || "");
+        const epBadge =
+          entry.season != null && entry.episode != null
+            ? `S${String(entry.season).padStart(2, "0")}E${String(entry.episode).padStart(2, "0")}`
+            : entry.episode != null
+            ? `${t("libEpShort")} ${entry.episode}`
+            : "";
+        const modeBadge = entry.mode === "local" ? t("cwLocalBadge") : t("cwStreamBadge");
+
+        const card = document.createElement("div");
+        card.className = "cw-card";
+        card.innerHTML = `
+          <div class="cw-thumb">
+            ${
+              imgUrl
+                ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(entry.title)}" loading="lazy" decoding="async" />`
+                : `<div class="cw-thumb-fallback">${escapeHtml(entry.title)}</div>`
+            }
+            <div class="cw-thumb-overlay">
+              <div class="cw-play-circle">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>
+              </div>
+            </div>
+            <div class="cw-badges-top">
+              ${epBadge ? `<span class="cw-ep-badge">${escapeHtml(epBadge)}</span>` : ""}
+              <span class="cw-mode-badge">${escapeHtml(modeBadge)}</span>
+            </div>
+            <button type="button" class="cw-remove-btn" title="${escapeHtml(t("cwRemove"))}" aria-label="${escapeHtml(t("cwRemove"))}">×</button>
+            <div class="cw-progress-track">
+              <div class="cw-progress-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="cw-info">
+            <div class="cw-title" title="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</div>
+            <div class="cw-sub">
+              <span>${escapeHtml(t("cwTimeLeft", { m: minsLeft }))}</span>
+              ${
+                entry.tmdbId || entry.anilistId
+                  ? `<button type="button" class="cw-detail-link" title="${escapeHtml(t("inspect"))}">${escapeHtml(t("inspect"))}</button>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+
+        card.querySelector(".cw-remove-btn")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          try {
+            const cur = JSON.parse(localStorage.getItem(WATCH_PROGRESS_KEY) || "{}");
+            delete cur[key];
+            localStorage.setItem(WATCH_PROGRESS_KEY, JSON.stringify(cur));
+          } catch {}
+          card.remove();
+          if (row.children.length === 0) section.remove();
+        });
+
+        card.querySelector(".cw-detail-link")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (entry.mediaType === "anime" && entry.anilistId) {
+            openDetail("anime", entry.anilistId);
+          } else if (entry.tmdbId) {
+            openDetail(normalizeType(entry.mediaType), entry.tmdbId);
+          }
+        });
+
+        card.addEventListener("click", () => {
+          if (!window.CinesoftStreamPlayer) return;
+          if (entry.mode === "local" && entry.videoPath) {
+            window.CinesoftStreamPlayer.startFromLocalFile(entry.videoPath, {
+              title: entry.title,
+              fileName: entry.fileName || "",
+              fileSize: entry.fileSize || 0,
+              mediaType: entry.mediaType || "movie",
+              season: entry.season ?? null,
+              episode: entry.episode ?? null,
+              imdbId: entry.imdbId || null,
+              tmdbId: entry.tmdbId ?? null,
+              anilistId: entry.anilistId ?? null,
+              malId: entry.malId ?? null,
+              posterUrl: entry.posterUrl || "",
+              backdropUrl: entry.backdropUrl || "",
+              preferredLang: state.settings.language,
+            });
+          } else if (entry.mode === "stream" && entry.infoHash) {
+            window.CinesoftStreamPlayer.startFromSource(
+              {
+                title: entry.title,
+                info_hash: entry.infoHash,
+                file_idx: entry.fileIdx ?? null,
+                filename: entry.fileName || "",
+                video_size: entry.fileSize || 0,
+                sources: Array.isArray(entry.sources) ? entry.sources : [],
+              },
+              {
+                displayTitle: entry.title,
+                mediaType: entry.mediaType || "movie",
+                isEpisodic: entry.season != null || entry.episode != null,
+                selectedSeason: entry.season ?? null,
+                selectedEpisode: entry.episode ?? null,
+                imdbId: entry.imdbId || null,
+                tmdbId: entry.tmdbId ?? null,
+                anilistId: entry.anilistId ?? null,
+                malId: entry.malId ?? null,
+                posterUrl: entry.posterUrl || "",
+                backdropUrl: entry.backdropUrl || "",
+                preferredLang: state.settings.language,
+              }
+            );
+          } else if (entry.mediaType === "anime" && entry.anilistId) {
+            openDetail("anime", entry.anilistId);
+          } else if (entry.tmdbId) {
+            openDetail(normalizeType(entry.mediaType), entry.tmdbId);
+          }
+        });
+
+        row.appendChild(card);
+      });
+
+      return section;
+    };
+
+    const cwSection = buildContinueWatchingSection();
+    if (cwSection) {
+      sectionsWrap.appendChild(cwSection);
+    }
+
     const buildGridSection = (title, items) => {
       const section = document.createElement("section");
       section.className = "section-block";
@@ -3323,6 +3566,8 @@
             episode: primaryFile.episode ?? null,
             imdbId: item.imdb_id || null,
             tmdbId: item.tmdb_id || null,
+            posterUrl: resolveImg(item.poster_path, "w342") || "",
+            backdropUrl: resolveImg(item.backdrop_path || item.poster_path, "w780") || "",
             preferredLang: state.settings.language,
           });
         } else {
@@ -3467,6 +3712,8 @@
           episode: matchedFile?.episode ?? null,
           imdbId: item.imdb_id || null,
           tmdbId: item.tmdb_id || null,
+          posterUrl: resolveImg(item.poster_path, "w342") || "",
+          backdropUrl: resolveImg(item.backdrop_path || item.poster_path, "w780") || "",
           preferredLang: state.settings.language,
           onBeforeOpen: close,
         });
@@ -5442,6 +5689,16 @@
             </div>
             <div class="settings-row">
               <div class="settings-row-info">
+                <div class="settings-row-title">${escapeHtml(t("discordRpcTitle"))}</div>
+                <div class="settings-row-desc">${escapeHtml(t("discordRpcDesc"))}</div>
+              </div>
+              <label class="switch" aria-label="${escapeHtml(t("discordRpcTitle"))}">
+                <input type="checkbox" id="setting-discord-rpc-toggle" ${state.settings.discordRpc !== false ? "checked" : ""} />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-info">
                 <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
                 <div class="settings-row-desc" id="setting-update-status">v...</div>
               </div>
@@ -5543,6 +5800,18 @@
     builtinPlayerToggle.addEventListener("change", () => {
       state.settings.useBuiltinPlayer = builtinPlayerToggle.checked;
       saveSettings();
+    });
+
+    const discordRpcToggle = document.getElementById("setting-discord-rpc-toggle");
+    discordRpcToggle?.addEventListener("change", async () => {
+      const nextVal = discordRpcToggle.checked;
+      state.settings.discordRpc = nextVal;
+      saveSettings();
+      try {
+        await invoke("app_set_discord_rpc_enabled", { enabled: nextVal });
+      } catch (err) {
+        console.warn("Discord RPC toggle warning:", err);
+      }
     });
 
     const updateStatusEl = document.getElementById("setting-update-status");
@@ -6145,6 +6414,26 @@
     const posterUrl = resolveImg(details.poster_path, "w500");
     const trailer = findYoutubeTrailer(details.videos);
     const cast = (details.credits?.cast || []).slice(0, 14);
+    const directors =
+      type !== "anime"
+        ? (details.credits?.crew || [])
+            .filter((c) => c.job === "Director" || c.job === "Series Director")
+            .slice(0, 3)
+        : [];
+    const rawRecs =
+      details.recommendations?.results?.length > 0
+        ? details.recommendations.results
+        : details.similar?.results || [];
+    const seenRecKeys = new Set([`${type}:${details.id}`]);
+    const recommended = rawRecs
+      .filter((r) => {
+        const k = `${normalizeType(r.media_type || type)}:${r.id}`;
+        if (seenRecKeys.has(k)) return false;
+        seenRecKeys.add(k);
+        return true;
+      })
+      .slice(0, 12);
+    const collection = type === "movie" ? details.belongs_to_collection || null : null;
     const seenPaths = new Set(details.backdrop_path ? [details.backdrop_path] : []);
     const photos = (details.images?.backdrops || [])
       .filter((img) => {
@@ -6201,6 +6490,19 @@
               ${runtimeText ? `<span>${escapeHtml(runtimeText)}</span>` : ""}
               ${(details.genres || []).map((g) => `<span class="fact-pill">${escapeHtml(g.name)}</span>`).join("")}
             </div>
+            ${
+              directors.length > 0
+                ? `<div class="detail-directors">
+                    <span class="detail-directors-label">${escapeHtml(t("directorLabel"))}:</span>
+                    ${directors
+                      .map(
+                        (d) =>
+                          `<button type="button" class="detail-person-link" data-person-id="${d.id}" data-person-name="${escapeHtml(d.name)}">${escapeHtml(d.name)}</button>`
+                      )
+                      .join(`<span class="detail-directors-sep">·</span>`)}
+                  </div>`
+                : ""
+            }
             <p class="detail-overview">${escapeHtml(details.overview || t("noOverview"))}</p>
             <div class="detail-actions">
               <button class="btn btn-primary" id="open-sources-btn">${escapeHtml(t("sources"))}</button>
@@ -6236,7 +6538,11 @@
                     .join("")
                     .toUpperCase();
                   return `
-                    <div class="cast-card">
+                    <div class="cast-card${type !== "anime" ? " is-clickable" : ""}" ${
+                      type !== "anime"
+                        ? `data-person-id="${person.id}" data-person-name="${escapeHtml(person.name)}" role="button" tabindex="0"`
+                        : ""
+                    }>
                       ${
                         photo
                           ? `<img class="cast-photo" src="${escapeHtml(photo)}" alt="${escapeHtml(person.name)}" loading="lazy" decoding="async" />`
@@ -6301,6 +6607,21 @@
         `
             : ""
         }
+
+        ${collection ? `<section class="section-block" id="detail-collection-section"></section>` : ""}
+
+        ${
+          recommended.length > 0
+            ? `
+          <section class="section-block">
+            <div class="section-header">
+              <h2 class="section-title">${escapeHtml(t("recommendedTitles"))}</h2>
+            </div>
+            <div class="home-grid" id="detail-recommended-grid"></div>
+          </section>
+        `
+            : ""
+        }
       </div>
     `;
 
@@ -6337,10 +6658,13 @@
         year,
         imdbId,
         posterUrl: resolveImg(details.poster_path, "w342") || "",
+        backdropUrl: resolveImg(details.backdrop_path, "w780") || "",
         mediaType: type,
+        tmdbId: type !== "anime" ? details.id : null,
         isEpisodic,
         isAnime: type === "anime",
         anilistId: type === "anime" ? details.id : null,
+        malId: details.mal_id ?? null,
         torrentMediaType,
         seasons,
       });
@@ -6352,6 +6676,212 @@
         openLightbox(photoUrls, idx, title);
       });
     });
+
+    // Clickable cast & directors -> Person Filmography modal
+    mainEl.querySelectorAll("[data-person-id]").forEach((el) => {
+      const pid = Number(el.getAttribute("data-person-id"));
+      const pname = el.getAttribute("data-person-name") || "";
+      if (!pid) return;
+      const trigger = () => openPersonModal(pid, pname);
+      el.addEventListener("click", trigger);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          trigger();
+        }
+      });
+    });
+
+    // Render Recommended / Similar titles
+    const recGrid = document.getElementById("detail-recommended-grid");
+    if (recGrid && recommended.length > 0) {
+      recommended.forEach((item) => {
+        const normalizedItem = {
+          ...item,
+          media_type: item.media_type || type,
+        };
+        recGrid.appendChild(createMediaCard(normalizedItem));
+      });
+    }
+
+    // Load & render Collection section asynchronously
+    if (collection?.id) {
+      const colSection = document.getElementById("detail-collection-section");
+      const currentDetailId = details.id;
+      invoke("get_collection", {
+        collectionId: collection.id,
+        language: getTmdbLanguage(),
+      })
+        .then((col) => {
+          if (!colSection || !colSection.isConnected || !col?.parts?.length) return;
+          const colBg = resolveImg(col.backdrop_path || collection.backdrop_path, "w1280");
+          colSection.innerHTML = `
+            <div class="section-header">
+              <h2 class="section-title">${escapeHtml(t("collectionTitle"))}</h2>
+            </div>
+            <div class="collection-banner" ${colBg ? `style="background-image:url('${escapeHtml(colBg)}')"` : ""}>
+              <div class="collection-banner-scrim">
+                <div class="collection-banner-head">
+                  <div class="collection-name">${escapeHtml(col.name)}</div>
+                  <span class="collection-count">${escapeHtml(t("collectionMoviesCount", { n: col.parts.length }))}</span>
+                </div>
+                ${col.overview ? `<p class="collection-overview">${escapeHtml(col.overview)}</p>` : ""}
+                <div class="collection-parts-row" id="collection-parts-row"></div>
+              </div>
+            </div>
+          `;
+          const partsRow = colSection.querySelector("#collection-parts-row");
+          col.parts.forEach((part) => {
+            const partCard = createMediaCard({ ...part, media_type: "movie" });
+            if (part.id === currentDetailId) {
+              partCard.classList.add("is-current-part");
+            }
+            partsRow.appendChild(partCard);
+          });
+        })
+        .catch(() => {});
+    }
+  }
+
+  function openPersonModal(personId, fallbackName = "") {
+    if (!personId) return;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-person";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-person">
+        <div class="modal-header">
+          <div class="modal-title">${escapeHtml(fallbackName || t("personFilmography"))}</div>
+          <button class="modal-close-btn" id="person-modal-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body person-modal-body" id="person-modal-body">
+          ${spinnerHtml(t("personLoading"))}
+        </div>
+      </div>
+    `;
+
+    let closed = false;
+    const close = () => {
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#person-modal-close")?.addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const bodyEl = overlay.querySelector("#person-modal-body");
+    const titleEl = overlay.querySelector(".modal-title");
+
+    invoke("get_person_details", {
+      personId,
+      language: getTmdbLanguage(),
+    })
+      .then((person) => {
+        if (closed || !bodyEl?.isConnected) return;
+        if (titleEl && person.name) titleEl.textContent = person.name;
+
+        const photoUrl = resolveImg(person.profile_path, "w342");
+        const initials = (person.name || "?")
+          .split(" ")
+          .map((w) => w[0])
+          .slice(0, 2)
+          .join("")
+          .toUpperCase();
+
+        const metaLines = [];
+        if (person.known_for_department) {
+          metaLines.push(`<span><strong>${escapeHtml(t("personKnownFor"))}:</strong> ${escapeHtml(person.known_for_department)}</span>`);
+        }
+        if (person.birthday) {
+          const birthStr = person.place_of_birth
+            ? `${person.birthday} · ${person.place_of_birth}`
+            : person.birthday;
+          metaLines.push(`<span><strong>${escapeHtml(t("personBorn"))}:</strong> ${escapeHtml(birthStr)}</span>`);
+        }
+
+        const credits = Array.isArray(person.credits) ? person.credits : [];
+
+        bodyEl.innerHTML = `
+          <div class="person-hero">
+            <div class="person-photo-wrap">
+              ${
+                photoUrl
+                  ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(person.name)}" />`
+                  : `<div class="person-photo-fallback">${escapeHtml(initials)}</div>`
+              }
+            </div>
+            <div class="person-hero-info">
+              <h2 class="person-name">${escapeHtml(person.name)}</h2>
+              ${metaLines.length ? `<div class="person-meta">${metaLines.join("")}</div>` : ""}
+              <p class="person-bio">${escapeHtml(person.biography || t("personNoBio"))}</p>
+            </div>
+          </div>
+          ${
+            credits.length > 0
+              ? `
+            <div class="person-credits-section">
+              <h3 class="person-credits-title">${escapeHtml(t("personFilmography"))} (${credits.length})</h3>
+              <div class="person-credits-grid" id="person-credits-grid"></div>
+            </div>
+          `
+              : ""
+          }
+        `;
+
+        const grid = bodyEl.querySelector("#person-credits-grid");
+        if (grid) {
+          credits.forEach((cr) => {
+            const cTitle = cr.title || cr.name || "Untitled";
+            const cYear = (cr.release_date || cr.first_air_date || "").slice(0, 4);
+            const cRole = cr.character || cr.job || "";
+            const cPoster = resolveImg(cr.poster_path, "w342");
+            const cType = normalizeType(cr.media_type);
+
+            const card = document.createElement("div");
+            card.className = "person-credit-card";
+            card.innerHTML = `
+              <div class="person-credit-poster">
+                ${
+                  cPoster
+                    ? `<img src="${escapeHtml(cPoster)}" alt="${escapeHtml(cTitle)}" loading="lazy" decoding="async" />`
+                    : `<div class="poster-placeholder">${escapeHtml(cTitle)}</div>`
+                }
+                ${
+                  cr.vote_average > 0
+                    ? `<div class="rating-badge"><span class="star">★</span> ${formatRating(cr.vote_average)}</div>`
+                    : ""
+                }
+              </div>
+              <div class="person-credit-info">
+                <div class="person-credit-title" title="${escapeHtml(cTitle)}">${escapeHtml(cTitle)}</div>
+                ${cRole ? `<div class="person-credit-role" title="${escapeHtml(cRole)}">${escapeHtml(cRole)}</div>` : ""}
+                <div class="person-credit-year">${escapeHtml(cYear || "—")} · ${escapeHtml(cType === "tv" ? t("tvSeriesLabel") : t("movieLabel"))}</div>
+              </div>
+            `;
+            card.addEventListener("click", () => {
+              close();
+              openDetail(cType, cr.id);
+            });
+            grid.appendChild(card);
+          });
+        }
+      })
+      .catch((err) => {
+        if (closed || !bodyEl?.isConnected) return;
+        bodyEl.innerHTML = `
+          <div class="state-box">
+            <h3>${escapeHtml(fallbackName || "Error")}</h3>
+            <p>${escapeHtml(String(err))}</p>
+          </div>
+        `;
+      });
   }
 
   function openLightbox(urls, startIndex, alt) {
@@ -6422,10 +6952,13 @@
     year = "",
     imdbId,
     posterUrl = "",
+    backdropUrl = "",
     mediaType = "movie",
+    tmdbId = null,
     isEpisodic,
     isAnime = false,
     anilistId = null,
+    malId = null,
     torrentMediaType,
     seasons,
   }) {
@@ -6621,9 +7154,13 @@
         isLowQualityCam,
         closeSourcesModal: close,
         posterUrl,
+        backdropUrl,
         displayTitle: title,
         mediaType,
         imdbId,
+        tmdbId,
+        anilistId,
+        malId,
       });
     };
 
@@ -7269,9 +7806,13 @@
       isLowQualityCam = () => false,
       closeSourcesModal = null,
       posterUrl = "",
+      backdropUrl = "",
       displayTitle = "",
       mediaType = "",
       imdbId = null,
+      tmdbId = null,
+      anilistId = null,
+      malId = null,
     } = opts;
     const listEl = document.createElement("div");
     listEl.className = "sources-list";
@@ -7339,9 +7880,13 @@
             selectedEpisode,
             closeSourcesModal,
             posterUrl,
+            backdropUrl,
             displayTitle,
             mediaType,
             imdbId,
+            tmdbId,
+            anilistId,
+            malId,
             preferredLang: state.settings.language,
           });
         }
@@ -7480,6 +8025,16 @@
       ? state.settings.defaultPage
       : "home";
     navigateTo(startView);
+
+    invoke("app_set_discord_rpc_enabled", {
+      enabled: state.settings.discordRpc !== false,
+    }).catch(() => {});
+
+    window.addEventListener("cinesoft:watch-progress-updated", () => {
+      if (state.currentView === "home") {
+        renderHomeView();
+      }
+    });
 
     const tauriListen = window.__TAURI__?.event?.listen;
     if (typeof tauriListen === "function") {

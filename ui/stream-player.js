@@ -5,12 +5,33 @@
   const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
   const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+  const ANIME4K_OPTIONS = [
+    { id: "off", label: "Off", desc: "Original video" },
+    { id: "mode_a", label: "Mode A (Fast)", desc: "Crisp 1080p restoration" },
+    { id: "mode_b", label: "Mode B (Soft)", desc: "Softer anti-aliasing & restore" },
+    { id: "mode_c", label: "Mode C (Upscale)", desc: "Low-res upscale + denoise" },
+  ];
   const HUD_HIDE_DELAY_MS = 2800;
   const CLICK_DEBOUNCE_MS = 220;
   const WATCH_PROGRESS_STORAGE_KEY = "cinesoft_watch_progress_v1";
   const WATCH_PROGRESS_MAX_ITEMS = 200;
   const SUB_PREFS_STORAGE_KEY = "cinesoft_player_sub_prefs_v1";
+  const ANIME4K_PREF_STORAGE_KEY = "cinesoft_player_anime4k_v1";
   const NEXT_EP_COUNTDOWN_SECS = 8;
+
+  function loadAnime4kPref() {
+    try {
+      const val = localStorage.getItem(ANIME4K_PREF_STORAGE_KEY);
+      if (val && ANIME4K_OPTIONS.some((o) => o.id === val)) return val;
+    } catch (_) {}
+    return "off";
+  }
+
+  function saveAnime4kPref(mode) {
+    try {
+      localStorage.setItem(ANIME4K_PREF_STORAGE_KEY, mode);
+    } catch (_) {}
+  }
 
   function loadSubPrefs() {
     try {
@@ -51,6 +72,13 @@
       episode: null,
       imdbId: null,
       tmdbId: null,
+      anilistId: null,
+      malId: null,
+      posterUrl: "",
+      backdropUrl: "",
+      infoHash: null,
+      fileIdx: null,
+      sources: [],
     },
     session: null,       // StreamSessionInfo from stream_start / stream_switch_file
     streamStats: null,   // StreamStatus from stream_status
@@ -69,11 +97,19 @@
     nextEpTargetIdx: null,
     nextEpDismissedForIdx: null,
     subPrefs: loadSubPrefs(),
+    anime4kMode: loadAnime4kPref(),
+    aniskipSegments: [],
+    aniskipFetchedKey: null,
+    activeSkipSegment: null,
+    dismissedSkipIds: new Set(),
+    renderedChaptersSig: "",
+    lastDiscordSyncAt: 0,
+    lastDiscordSig: "",
     pollTimer: null,
     pollSeq: 0,
     seeking: false,
     seekPreviewTime: 0,
-    openMenu: null,      // "audio" | "subs" | "speed" | "files" | null
+    openMenu: null,      // "audio" | "subs" | "speed" | "files" | "anime4k" | null
     filesSearchQuery: "",
     lastVolume: 100,
     audioFeedback: null,
@@ -258,6 +294,7 @@
       if (key in map) {
         delete map[key];
         persistWatchProgressMap(map);
+        window.dispatchEvent(new CustomEvent("cinesoft:watch-progress-updated"));
       }
       return;
     }
@@ -267,9 +304,254 @@
         timePos: Math.floor(p.time_pos),
         duration: Math.floor(p.duration),
         updatedAt: now,
+        mode: state.mode,
+        title: state.title || state.meta.fileName || "Untitled",
+        mediaType: state.meta.mediaType || "movie",
+        tmdbId: state.meta.tmdbId ?? null,
+        anilistId: state.meta.anilistId ?? null,
+        imdbId: state.meta.imdbId || null,
+        malId: state.meta.malId ?? null,
+        posterUrl: state.meta.posterUrl || "",
+        backdropUrl: state.meta.backdropUrl || "",
+        season: state.meta.season ?? null,
+        episode: state.meta.episode ?? null,
+        videoPath: state.mode === "local" ? state.meta.videoPath : null,
+        fileName: state.meta.fileName || "",
+        fileSize: state.meta.fileSize || 0,
+        infoHash: state.session?.info_hash || state.meta.infoHash || null,
+        fileIdx: state.session?.file_idx ?? state.meta.fileIdx ?? null,
+        sources: Array.isArray(state.meta.sources) ? state.meta.sources : [],
       };
       persistWatchProgressMap(map);
+      if (force) {
+        window.dispatchEvent(new CustomEvent("cinesoft:watch-progress-updated"));
+      }
     }
+  }
+
+  function extractChapterSkipSegments(chapters, duration) {
+    if (!Array.isArray(chapters) || chapters.length === 0 || !Number.isFinite(duration) || duration <= 60) {
+      return [];
+    }
+    const introRe = /^(?:op|opening|intro|theme(?:\s+song)?|title\s+sequence|main\s+title)\b/i;
+    const outroRe = /^(?:ed|ending|outro|credits|end\s+credits|preview|next\s+episode)\b/i;
+    const recapRe = /^(?:recap|previously(?:\s+on)?|summary)\b/i;
+
+    const segments = [];
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      const title = String(ch.title || "").trim();
+      if (!title) continue;
+      let skipType = null;
+      if (introRe.test(title)) skipType = "op";
+      else if (outroRe.test(title)) skipType = "ed";
+      else if (recapRe.test(title)) skipType = "recap";
+      if (!skipType) continue;
+
+      const start = Number(ch.time);
+      const nextTime = i + 1 < chapters.length ? Number(chapters[i + 1].time) : duration;
+      const end = Number.isFinite(nextTime) && nextTime > start ? nextTime : duration;
+      const len = end - start;
+      if (len >= 12 && len <= 260) {
+        segments.push({
+          id: `ch:${i}:${Math.round(start)}`,
+          skip_type: skipType,
+          start_time: start,
+          end_time: end,
+          source: "chapter",
+        });
+      }
+    }
+    return segments;
+  }
+
+  function formatSkipLabel(skipType) {
+    switch (skipType) {
+      case "ed":
+      case "mixed-ed":
+        return "Skip Outro";
+      case "recap":
+        return "Skip Recap";
+      default:
+        return "Skip Intro";
+    }
+  }
+
+  function maybeFetchAniSkip(duration) {
+    if (!state.meta.malId || !state.meta.episode || duration <= 60) return;
+    const key = `${state.meta.malId}:${state.meta.episode}`;
+    if (state.aniskipFetchedKey === key) return;
+    state.aniskipFetchedKey = key;
+
+    invoke("player_get_skip_segments", {
+      malId: state.meta.malId,
+      episode: state.meta.episode,
+      episodeLength: duration,
+    })
+      .then((segs) => {
+        if (!state.isOpen || state.aniskipFetchedKey !== key) return;
+        if (Array.isArray(segs)) {
+          state.aniskipSegments = segs.map((s, idx) => ({
+            ...s,
+            id: `as:${idx}:${Math.round(s.start_time)}`,
+          }));
+        }
+      })
+      .catch(() => {});
+  }
+
+  function updateSkipButton(playerState) {
+    if (!els.skipBtn || !playerState || !playerState.open || state.isLoading || state.error) {
+      if (els.skipBtn) els.skipBtn.hidden = true;
+      state.activeSkipSegment = null;
+      return;
+    }
+
+    const pos = playerState.time_pos;
+    const dur = playerState.duration;
+    const chapterSegs = extractChapterSkipSegments(playerState.chapters, dur);
+    const allSegs =
+      state.aniskipSegments.length > 0 ? state.aniskipSegments : chapterSegs;
+
+    const match = allSegs.find(
+      (s) =>
+        !state.dismissedSkipIds.has(s.id) &&
+        pos >= s.start_time &&
+        pos < s.end_time - 1.5
+    );
+
+    if (match) {
+      state.activeSkipSegment = match;
+      if (els.skipLabel) els.skipLabel.textContent = formatSkipLabel(match.skip_type);
+      els.skipBtn.hidden = false;
+    } else {
+      state.activeSkipSegment = null;
+      els.skipBtn.hidden = true;
+    }
+  }
+
+  async function triggerActiveSkip() {
+    const seg = state.activeSkipSegment;
+    if (!seg || !state.isOpen) return;
+    state.dismissedSkipIds.add(seg.id);
+    state.activeSkipSegment = null;
+    if (els.skipBtn) els.skipBtn.hidden = true;
+    try {
+      await invoke("player_seek", { seconds: seg.end_time, relative: false });
+      showOsd(`Skipped to ${formatTime(seg.end_time)}`);
+    } catch (err) {
+      console.error("Skip seek failed:", err);
+    }
+  }
+
+  function renderChapterMarkers(chapters, duration) {
+    if (!els.timelineChapters) return;
+    if (!Array.isArray(chapters) || chapters.length <= 1 || duration <= 0) {
+      if (state.renderedChaptersSig !== "") {
+        state.renderedChaptersSig = "";
+        els.timelineChapters.innerHTML = "";
+      }
+      return;
+    }
+    const sig = `${Math.round(duration)}:${chapters.map((c) => Math.round(c.time)).join(",")}`;
+    if (sig === state.renderedChaptersSig) return;
+    state.renderedChaptersSig = sig;
+
+    els.timelineChapters.innerHTML = chapters
+      .filter((c) => c.time > 2 && c.time < duration - 2)
+      .map((c) => {
+        const pct = ((c.time / duration) * 100).toFixed(2);
+        return `<span class="sp-chapter-tick" style="left:${pct}%" title="${escapeHtml(c.title || "")}"></span>`;
+      })
+      .join("");
+  }
+
+  function syncDiscordPresence(playerState, force = false) {
+    if (!state.isOpen || !playerState || !playerState.open || state.isLoading || state.error) {
+      return;
+    }
+    const now = Date.now();
+    const epBadge =
+      state.meta.season != null && state.meta.episode != null
+        ? `S${String(state.meta.season).padStart(2, "0")}E${String(state.meta.episode).padStart(2, "0")}`
+        : state.meta.episode != null
+        ? `Episode ${state.meta.episode}`
+        : null;
+    const sig = `${state.title}|${epBadge || ""}|${playerState.paused ? 1 : 0}`;
+    if (!force && sig === state.lastDiscordSig && now - state.lastDiscordSyncAt < 15000) {
+      return;
+    }
+    state.lastDiscordSig = sig;
+    state.lastDiscordSyncAt = now;
+
+    invoke("discord_update_presence", {
+      payload: {
+        title: state.title || "Cinesoft",
+        subtitle: epBadge,
+        media_type: state.meta.mediaType || "movie",
+        paused: Boolean(playerState.paused),
+        time_pos: Number(playerState.time_pos || 0),
+        duration: Number(playerState.duration || 0),
+      },
+    }).catch(() => {});
+  }
+
+  function clearDiscordPresence() {
+    state.lastDiscordSig = "";
+    state.lastDiscordSyncAt = 0;
+    invoke("discord_clear_presence").catch(() => {});
+  }
+
+  function updateAnime4kButton() {
+    if (!els.anime4kBtn) return;
+    const active = state.anime4kMode && state.anime4kMode !== "off";
+    els.anime4kBtn.classList.toggle("sp-pill-accent", active);
+    const shortMap = {
+      off: "A4K",
+      mode_a: "A4K · A",
+      mode_b: "A4K · B",
+      mode_c: "A4K · C",
+    };
+    els.anime4kBtn.textContent = shortMap[state.anime4kMode] || "A4K";
+  }
+
+  async function setAnime4kMode(mode, silent = false) {
+    try {
+      const applied = await invoke("player_set_anime4k", { mode });
+      state.anime4kMode = applied || "off";
+      saveAnime4kPref(state.anime4kMode);
+      updateAnime4kButton();
+      if (!silent) {
+        const opt = ANIME4K_OPTIONS.find((o) => o.id === state.anime4kMode);
+        showOsd(`Anime4K: ${opt ? opt.label : state.anime4kMode}`);
+      }
+      if (state.openMenu === "anime4k") renderAnime4kMenu();
+    } catch (err) {
+      console.error("Anime4K update failed:", err);
+      if (!silent) showOsd("Anime4K shader error");
+    }
+  }
+
+  function renderAnime4kMenu() {
+    if (!els.anime4kMenu) return;
+    els.anime4kMenu.innerHTML =
+      `<div class="sp-popover-title">Anime4K Upscaler (GPU)</div>` +
+      ANIME4K_OPTIONS.map((opt) => {
+        const active = state.anime4kMode === opt.id ? "active" : "";
+        return `<button type="button" class="sp-popover-item sp-a4k-item ${active}" data-a4k="${opt.id}">
+          <span class="sp-popover-label">${escapeHtml(opt.label)}</span>
+          <span class="sp-a4k-desc">${escapeHtml(opt.desc)}</span>
+        </button>`;
+      }).join("");
+
+    els.anime4kMenu.querySelectorAll("[data-a4k]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const mode = btn.getAttribute("data-a4k");
+        closeMenus();
+        await setAnime4kMode(mode, false);
+      });
+    });
   }
 
   function hideResumeBanner() {
@@ -442,6 +724,11 @@
         </div>
       </div>
 
+      <button type="button" class="sp-skip-btn" id="sp-skip-btn" hidden>
+        <span id="sp-skip-label">Skip Intro</span>
+        <span class="sp-skip-key">S</span>
+      </button>
+
       <div class="sp-center-status" id="sp-center-status" hidden>
         <div class="sp-spinner" id="sp-spinner"></div>
         <div class="sp-status-title" id="sp-status-title">Starting stream...</div>
@@ -482,6 +769,7 @@
             <div class="sp-timeline-track" id="sp-timeline-track">
               <div class="sp-timeline-buffer" id="sp-timeline-buffer"></div>
               <div class="sp-timeline-progress" id="sp-timeline-progress"></div>
+              <div class="sp-timeline-chapters" id="sp-timeline-chapters"></div>
               <div class="sp-timeline-thumb" id="sp-timeline-thumb"></div>
             </div>
           </div>
@@ -554,6 +842,11 @@
               </div>
 
               <div class="sp-menu-anchor">
+                <button type="button" class="sp-pill-btn" id="sp-anime4k-btn" title="Anime4K GPU Upscaler">A4K</button>
+                <div class="sp-popover sp-popover-a4k" id="sp-anime4k-menu" hidden></div>
+              </div>
+
+              <div class="sp-menu-anchor">
                 <button type="button" class="sp-pill-btn" id="sp-speed-btn" title="Playback Speed">1x</button>
                 <div class="sp-popover" id="sp-speed-menu" hidden></div>
               </div>
@@ -584,6 +877,8 @@
       nextEpCountdownEl: overlayEl.querySelector("#sp-next-ep-countdown"),
       nextEpPlayNow: overlayEl.querySelector("#sp-next-ep-play-now"),
       nextEpCancel: overlayEl.querySelector("#sp-next-ep-cancel"),
+      skipBtn: overlayEl.querySelector("#sp-skip-btn"),
+      skipLabel: overlayEl.querySelector("#sp-skip-label"),
       centerStatus: overlayEl.querySelector("#sp-center-status"),
       spinner: overlayEl.querySelector("#sp-spinner"),
       statusTitle: overlayEl.querySelector("#sp-status-title"),
@@ -602,6 +897,7 @@
       timelineTrack: overlayEl.querySelector("#sp-timeline-track"),
       timelineBuffer: overlayEl.querySelector("#sp-timeline-buffer"),
       timelineProgress: overlayEl.querySelector("#sp-timeline-progress"),
+      timelineChapters: overlayEl.querySelector("#sp-timeline-chapters"),
       timelineThumb: overlayEl.querySelector("#sp-timeline-thumb"),
       timelineTooltip: overlayEl.querySelector("#sp-timeline-tooltip"),
       playBtn: overlayEl.querySelector("#sp-play-btn"),
@@ -622,6 +918,8 @@
       audioMenu: overlayEl.querySelector("#sp-audio-menu"),
       subsBtn: overlayEl.querySelector("#sp-subs-btn"),
       subsMenu: overlayEl.querySelector("#sp-subs-menu"),
+      anime4kBtn: overlayEl.querySelector("#sp-anime4k-btn"),
+      anime4kMenu: overlayEl.querySelector("#sp-anime4k-menu"),
       speedBtn: overlayEl.querySelector("#sp-speed-btn"),
       speedMenu: overlayEl.querySelector("#sp-speed-menu"),
       fullscreenBtn: overlayEl.querySelector("#sp-fullscreen-btn"),
@@ -657,10 +955,12 @@
     els.filesMenu.hidden = true;
     els.audioMenu.hidden = true;
     els.subsMenu.hidden = true;
+    els.anime4kMenu.hidden = true;
     els.speedMenu.hidden = true;
     els.filesBtn?.classList.remove("sp-pill-active");
     els.audioBtn?.classList.remove("sp-pill-active");
     els.subsBtn?.classList.remove("sp-pill-active");
+    els.anime4kBtn?.classList.remove("sp-pill-active");
     els.speedBtn?.classList.remove("sp-pill-active");
   }
 
@@ -690,6 +990,10 @@
     if (next === "subs") {
       els.subsMenu.hidden = false;
       els.subsBtn?.classList.add("sp-pill-active");
+    }
+    if (next === "anime4k") {
+      els.anime4kMenu.hidden = false;
+      els.anime4kBtn?.classList.add("sp-pill-active");
     }
     if (next === "speed") {
       els.speedMenu.hidden = false;
@@ -1444,6 +1748,9 @@
     // Subtitles + Sync + OpenSubtitles menu
     renderSubtitlesMenu();
 
+    // Anime4K menu
+    renderAnime4kMenu();
+
     // Speed menu
     const curSpeed = state.player?.speed || 1.0;
     els.speedMenu.innerHTML =
@@ -1549,6 +1856,11 @@
       hideNextEpisodeCard();
     });
 
+    els.skipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerActiveSkip();
+    });
+
     els.muteBtn.addEventListener("click", async () => {
       const nextMute = !(state.player?.muted);
       try {
@@ -1585,13 +1897,17 @@
       e.stopPropagation();
       toggleMenu("subs");
     });
+    els.anime4kBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu("anime4k");
+    });
     els.speedBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       toggleMenu("speed");
     });
 
     // Prevent clicks inside popovers from closing the menu
-    [els.filesMenu, els.audioMenu, els.subsMenu, els.speedMenu].forEach((menu) => {
+    [els.filesMenu, els.audioMenu, els.subsMenu, els.anime4kMenu, els.speedMenu].forEach((menu) => {
       menu.addEventListener("click", (e) => e.stopPropagation());
     });
 
@@ -1720,6 +2036,12 @@
         e.preventDefault();
         showHud(true);
         toggleFullscreen();
+        break;
+      case "KeyS":
+        if (state.activeSkipSegment) {
+          e.preventDefault();
+          triggerActiveSkip();
+        }
         break;
       case "Escape":
         e.preventDefault();
@@ -1863,6 +2185,10 @@
       if (!state.isLoading && !state.error) {
         maybeShowResumeBanner(p);
         saveWatchProgress(false);
+        maybeFetchAniSkip(p.duration);
+        renderChapterMarkers(p.chapters, p.duration);
+        updateSkipButton(p);
+        syncDiscordPresence(p, false);
 
         if (state.mode === "stream") {
           const nextFile = getNextStreamFile();
@@ -1930,6 +2256,13 @@
     state.error = null;
     state.resumeChecked = false;
     state.nextEpDismissedForIdx = null;
+    state.aniskipSegments = [];
+    state.aniskipFetchedKey = null;
+    state.activeSkipSegment = null;
+    state.dismissedSkipIds = new Set();
+    state.renderedChaptersSig = "";
+    if (els.skipBtn) els.skipBtn.hidden = true;
+    if (els.timelineChapters) els.timelineChapters.innerHTML = "";
     hideResumeBanner();
     hideNextEpisodeCard();
     state.audioFeedback = null;
@@ -2020,10 +2353,18 @@
     state.resumeChecked = false;
     state.lastProgressSaveAt = 0;
     state.nextEpDismissedForIdx = null;
+    state.aniskipSegments = [];
+    state.aniskipFetchedKey = null;
+    state.activeSkipSegment = null;
+    state.dismissedSkipIds = new Set();
+    state.renderedChaptersSig = "";
+    if (els.skipBtn) els.skipBtn.hidden = true;
+    if (els.timelineChapters) els.timelineChapters.innerHTML = "";
     hideResumeBanner();
     hideNextEpisodeCard();
     resetSubSearch(opts.preferredLang);
     closeMenus();
+    updateAnime4kButton();
 
     const displayTitle = opts.displayTitle || streamSource.title || "Stream";
     state.title = displayTitle;
@@ -2036,7 +2377,17 @@
       season: opts.isEpisodic ? (opts.selectedSeason ?? null) : null,
       episode: opts.isEpisodic ? (opts.selectedEpisode ?? null) : null,
       imdbId: opts.imdbId || null,
-      tmdbId: opts.tmdbId || null,
+      tmdbId: opts.tmdbId ?? null,
+      anilistId: opts.anilistId ?? null,
+      malId: opts.malId ?? null,
+      posterUrl: opts.posterUrl || "",
+      backdropUrl: opts.backdropUrl || "",
+      infoHash: streamSource.info_hash || null,
+      fileIdx:
+        typeof streamSource.file_idx === "number" && Number.isInteger(streamSource.file_idx)
+          ? streamSource.file_idx
+          : null,
+      sources: Array.isArray(streamSource.sources) ? streamSource.sources : [],
     };
 
     els.title.textContent = state.title;
@@ -2106,6 +2457,10 @@
 
       await applySavedSubPrefs();
       if (!state.isOpen || state.requestSeq !== seq) return;
+      if (state.anime4kMode && state.anime4kMode !== "off") {
+        await setAnime4kMode(state.anime4kMode, true);
+      }
+      if (!state.isOpen || state.requestSeq !== seq) return;
 
       state.isLoading = false;
       showHud(true);
@@ -2141,10 +2496,18 @@
     state.resumeChecked = false;
     state.lastProgressSaveAt = 0;
     state.nextEpDismissedForIdx = null;
+    state.aniskipSegments = [];
+    state.aniskipFetchedKey = null;
+    state.activeSkipSegment = null;
+    state.dismissedSkipIds = new Set();
+    state.renderedChaptersSig = "";
+    if (els.skipBtn) els.skipBtn.hidden = true;
+    if (els.timelineChapters) els.timelineChapters.innerHTML = "";
     hideResumeBanner();
     hideNextEpisodeCard();
     resetSubSearch(opts.preferredLang);
     closeMenus();
+    updateAnime4kButton();
 
     const fileName = opts.fileName || extractBaseName(filePath);
     state.title = opts.title || fileName;
@@ -2157,7 +2520,14 @@
       season: opts.season ?? null,
       episode: opts.episode ?? null,
       imdbId: opts.imdbId || null,
-      tmdbId: opts.tmdbId || null,
+      tmdbId: opts.tmdbId ?? null,
+      anilistId: opts.anilistId ?? null,
+      malId: opts.malId ?? null,
+      posterUrl: opts.posterUrl || "",
+      backdropUrl: opts.backdropUrl || "",
+      infoHash: null,
+      fileIdx: null,
+      sources: [],
     };
 
     els.title.textContent = state.title;
@@ -2191,6 +2561,10 @@
 
       await applySavedSubPrefs();
       if (!state.isOpen || state.requestSeq !== seq) return;
+      if (state.anime4kMode && state.anime4kMode !== "off") {
+        await setAnime4kMode(state.anime4kMode, true);
+      }
+      if (!state.isOpen || state.requestSeq !== seq) return;
 
       state.isLoading = false;
       showHud(true);
@@ -2209,6 +2583,7 @@
   async function closePlayer() {
     if (!state.isOpen) return;
     saveWatchProgress(true);
+    clearDiscordPresence();
     const wasStream = state.mode === "stream";
     state.requestSeq++;
     state.isOpen = false;
@@ -2217,6 +2592,10 @@
     state.isFullscreen = false;
     state.resumeChecked = false;
     state.nextEpDismissedForIdx = null;
+    state.activeSkipSegment = null;
+    state.aniskipSegments = [];
+    state.aniskipFetchedKey = null;
+    if (els.skipBtn) els.skipBtn.hidden = true;
     clearTimeout(state.hudTimer);
     clearTimeout(state.clickTimer);
     clearTimeout(state.osdTimer);

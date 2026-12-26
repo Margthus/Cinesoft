@@ -1,9 +1,15 @@
+use std::time::Duration;
+
 use reqwest::Client;
 use serde::Deserialize;
 
 use crate::models::{TorrentStream, is_valid_imdb_id};
 
 const TORRENTIO_BASE_URL: &str = "https://torrentio.strem.fun/stream";
+const TORRENTSDB_BASE_URL: &str = "https://torrentsdb.com/stream";
+const PRIMARY_TIMEOUT_SECS: u64 = 7;
+const FALLBACK_TIMEOUT_SECS: u64 = 10;
+const MAX_SOURCES_PER_STREAM: usize = 25;
 
 #[derive(Debug, Deserialize)]
 struct TorrentioResponse {
@@ -25,6 +31,8 @@ struct RawTorrentioStream {
     name: String,
     #[serde(default)]
     title: String,
+    #[serde(default)]
+    description: String,
     #[serde(rename = "infoHash", default)]
     info_hash: String,
     #[serde(rename = "fileIdx")]
@@ -109,13 +117,28 @@ fn extract_matched_filename(raw_title: &str) -> Option<String> {
         .map(|s| (*s).to_string())
 }
 
-fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
-    if raw.info_hash.trim().is_empty() {
+fn normalize_info_hash(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let stripped = trimmed
+        .strip_prefix("urn:btih:")
+        .or_else(|| trimmed.strip_prefix("URN:BTIH:"))
+        .unwrap_or(trimmed);
+    stripped.trim().to_ascii_lowercase()
+}
+
+fn parse_stream(raw: RawTorrentioStream, default_provider: &str) -> Option<TorrentStream> {
+    let info_hash = normalize_info_hash(&raw.info_hash);
+    if info_hash.is_empty() {
         return None;
     }
 
-    let title = raw
-        .title
+    let raw_meta = if !raw.title.trim().is_empty() {
+        raw.title.as_str()
+    } else {
+        raw.description.as_str()
+    };
+
+    let title = raw_meta
         .lines()
         .next()
         .map(str::trim)
@@ -125,18 +148,18 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
 
     let quality = parse_quality(&raw.name);
 
-    let seeders = extract_after_marker(&raw.title, "👤", &["💾", "⚙️"])
+    let seeders = extract_after_marker(raw_meta, "👤", &["💾", "⚙️"])
         .and_then(|s| s.split_whitespace().next().and_then(|n| n.parse::<u32>().ok()))
         .unwrap_or(0);
 
     let video_size = raw.behavior_hints.as_ref().and_then(|h| h.video_size);
 
-    let size = extract_after_marker(&raw.title, "💾", &["⚙️", "👤"])
+    let size = extract_after_marker(raw_meta, "💾", &["⚙️", "👤"])
         .or_else(|| video_size.map(format_bytes))
         .unwrap_or_else(|| "Unknown".to_string());
 
-    let provider = extract_after_marker(&raw.title, "⚙️", &["👤", "💾"])
-        .unwrap_or_else(|| "Torrentio".to_string());
+    let provider = extract_after_marker(raw_meta, "⚙️", &["👤", "💾"])
+        .unwrap_or_else(|| default_provider.to_string());
 
     let filename = raw
         .behavior_hints
@@ -145,7 +168,10 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
-        .or_else(|| extract_matched_filename(&raw.title));
+        .or_else(|| extract_matched_filename(raw_meta));
+
+    let mut sources = raw.sources;
+    sources.truncate(MAX_SOURCES_PER_STREAM);
 
     Some(TorrentStream {
         title,
@@ -153,12 +179,49 @@ fn parse_stream(raw: RawTorrentioStream) -> Option<TorrentStream> {
         size,
         seeders,
         provider,
-        info_hash: raw.info_hash,
+        info_hash,
         file_idx: raw.file_idx,
         filename,
         video_size,
-        sources: raw.sources,
+        sources,
     })
+}
+
+async fn fetch_from_addon(
+    client: &Client,
+    base_url: &str,
+    addon_name: &str,
+    path_suffix: &str,
+    timeout_secs: u64,
+) -> Result<Vec<TorrentStream>, String> {
+    let url = format!("{base_url}/{path_suffix}");
+
+    let resp = client
+        .get(&url)
+        .timeout(Duration::from_secs(timeout_secs))
+        .send()
+        .await
+        .map_err(|e| format!("Network error contacting {addon_name}: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("{addon_name} returned HTTP {}", resp.status()));
+    }
+
+    let parsed = resp
+        .json::<TorrentioResponse>()
+        .await
+        .map_err(|e| format!("Failed to parse {addon_name} response: {e}"))?;
+
+    let mut streams: Vec<TorrentStream> = parsed
+        .streams
+        .into_iter()
+        .filter_map(|s| parse_stream(s, addon_name))
+        .collect();
+
+    streams.sort_by(|a, b| b.seeders.cmp(&a.seeders));
+    streams.truncate(60);
+
+    Ok(streams)
 }
 
 pub async fn get_torrents(
@@ -182,37 +245,61 @@ pub async fn get_torrents(
         other => return Err(format!("Unsupported media_type for torrents: {other}")),
     };
 
-    let url = if kind == "series" {
+    let path_suffix = if kind == "series" {
         let s = season.unwrap_or(1);
         let e = episode.unwrap_or(1);
-        format!("{TORRENTIO_BASE_URL}/series/{imdb}:{s}:{e}.json")
+        format!("series/{imdb}:{s}:{e}.json")
     } else {
-        format!("{TORRENTIO_BASE_URL}/movie/{imdb}.json")
+        format!("movie/{imdb}.json")
     };
 
-    let resp = client
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("Network error contacting Torrentio: {e}"))?;
+    match fetch_from_addon(
+        client,
+        TORRENTIO_BASE_URL,
+        "Torrentio",
+        &path_suffix,
+        PRIMARY_TIMEOUT_SECS,
+    )
+    .await
+    {
+        Ok(streams) if !streams.is_empty() => Ok(streams),
+        primary_outcome => {
+            match &primary_outcome {
+                Ok(_) => log::info!(
+                    "Torrentio returned 0 streams for {path_suffix}; trying TorrentsDB fallback."
+                ),
+                Err(err) => log::warn!(
+                    "Torrentio failed for {path_suffix} ({err}); trying TorrentsDB fallback."
+                ),
+            }
 
-    if !resp.status().is_success() {
-        return Err(format!("Torrentio returned HTTP {}", resp.status()));
+            match fetch_from_addon(
+                client,
+                TORRENTSDB_BASE_URL,
+                "TorrentsDB",
+                &path_suffix,
+                FALLBACK_TIMEOUT_SECS,
+            )
+            .await
+            {
+                Ok(fallback_streams) if !fallback_streams.is_empty() => {
+                    log::info!(
+                        "TorrentsDB fallback returned {} streams for {path_suffix}.",
+                        fallback_streams.len()
+                    );
+                    Ok(fallback_streams)
+                }
+                Ok(_) => Ok(vec![]),
+                Err(fallback_err) => {
+                    log::warn!("TorrentsDB fallback also failed: {fallback_err}");
+                    match primary_outcome {
+                        Ok(empty) => Ok(empty),
+                        Err(primary_err) => Err(format!(
+                            "{primary_err} (Fallback TorrentsDB failed: {fallback_err})"
+                        )),
+                    }
+                }
+            }
+        }
     }
-
-    let parsed = resp
-        .json::<TorrentioResponse>()
-        .await
-        .map_err(|e| format!("Failed to parse Torrentio response: {e}"))?;
-
-    let mut streams: Vec<TorrentStream> = parsed
-        .streams
-        .into_iter()
-        .filter_map(parse_stream)
-        .collect();
-
-    streams.sort_by(|a, b| b.seeders.cmp(&a.seeders));
-    streams.truncate(60);
-
-    Ok(streams)
 }
