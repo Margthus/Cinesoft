@@ -633,6 +633,78 @@ pub async fn search_subtitles(
         tokio::task::spawn_blocking(move || compute_opensubtitles_hash(&hash_path))
             .await
             .map_err(|_| "Subtitle hash task failed.".to_string())??;
+    let local_subtitles =
+        tokio::task::spawn_blocking(move || list_local_subtitles_for_video(&local_path))
+            .await
+            .map_err(|_| "Local subtitle scan task failed.".to_string())?;
+
+    search_subtitles_core(
+        http,
+        url_registry,
+        file_name,
+        video_hash,
+        video_size,
+        local_subtitles,
+        title,
+        media_type,
+        season,
+        episode,
+        provided_imdb_id,
+        provided_tmdb_id,
+    )
+    .await
+}
+
+pub async fn search_subtitles_for_stream(
+    http: &Client,
+    url_registry: &SubtitleUrlRegistry,
+    file_name: &str,
+    video_size: u64,
+    title: &str,
+    media_type: &str,
+    season: Option<u32>,
+    episode: Option<u32>,
+    provided_imdb_id: Option<&str>,
+    provided_tmdb_id: Option<u64>,
+) -> Result<SubtitleSearchResult, String> {
+    let clean_name = if file_name.trim().is_empty() {
+        "video.mkv".to_string()
+    } else {
+        file_name.trim().to_string()
+    };
+
+    search_subtitles_core(
+        http,
+        url_registry,
+        clean_name,
+        None,
+        video_size,
+        Vec::new(),
+        title,
+        media_type,
+        season,
+        episode,
+        provided_imdb_id,
+        provided_tmdb_id,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn search_subtitles_core(
+    http: &Client,
+    url_registry: &SubtitleUrlRegistry,
+    file_name: String,
+    video_hash: Option<String>,
+    video_size: u64,
+    local_subtitles: Vec<LocalSubtitleInfo>,
+    title: &str,
+    media_type: &str,
+    season: Option<u32>,
+    episode: Option<u32>,
+    provided_imdb_id: Option<&str>,
+    provided_tmdb_id: Option<u64>,
+) -> Result<SubtitleSearchResult, String> {
     let imdb_id = resolve_imdb_id(
         http,
         title,
@@ -642,10 +714,6 @@ pub async fn search_subtitles(
         provided_tmdb_id,
     )
     .await?;
-    let local_subtitles =
-        tokio::task::spawn_blocking(move || list_local_subtitles_for_video(&local_path))
-            .await
-            .map_err(|_| "Local subtitle scan task failed.".to_string())?;
 
     let is_series = season.is_some() && episode.is_some();
     let (stremio_type, content_id) = if is_series {
@@ -1035,12 +1103,6 @@ pub async fn download_and_save_subtitle(
     subtitle_url: &str,
     lang_code: &str,
 ) -> Result<SubtitleDownloadResult, String> {
-    let trimmed_url = subtitle_url.trim();
-    let mut current_url = validate_subtitle_url_syntax(trimmed_url)?;
-    if !url_registry.contains(current_url.as_str()) && !url_registry.contains(trimmed_url) {
-        return Err("Subtitle URL is not authorized. Please search for subtitles again.".to_string());
-    }
-
     let parent = video_path
         .parent()
         .ok_or_else(|| "Video file has no parent folder.".to_string())?;
@@ -1049,6 +1111,37 @@ pub async fn download_and_save_subtitle(
         .and_then(|s| s.to_str())
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "Could not determine video file name.".to_string())?;
+
+    download_subtitle_to_dir(url_registry, parent, stem, subtitle_url, lang_code).await
+}
+
+pub async fn download_subtitle_to_dir(
+    url_registry: &SubtitleUrlRegistry,
+    target_dir: &Path,
+    stem: &str,
+    subtitle_url: &str,
+    lang_code: &str,
+) -> Result<SubtitleDownloadResult, String> {
+    let trimmed_url = subtitle_url.trim();
+    let mut current_url = validate_subtitle_url_syntax(trimmed_url)?;
+    if !url_registry.contains(current_url.as_str()) && !url_registry.contains(trimmed_url) {
+        return Err("Subtitle URL is not authorized. Please search for subtitles again.".to_string());
+    }
+
+    let parent = target_dir;
+    let safe_stem: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' ') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let stem = safe_stem.trim();
+    let stem = if stem.is_empty() { "stream_sub" } else { stem };
+    let _ = fs::create_dir_all(parent);
 
     let bytes = tokio::time::timeout(
         Duration::from_secs(SUBTITLE_DOWNLOAD_TIMEOUT_SECS),

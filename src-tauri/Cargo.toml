@@ -27,8 +27,19 @@ tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 reqwest = { version = "0.12", features = ["json", "gzip"] }
 encoding_rs = "0.8"
-tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time", "io-util", "net"] }
+tokio-util = { version = "0.7", features = ["io"] }
+axum = "0.8"
+libloading = "0.9"
 librqbit = "9.1.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

@@ -24,6 +24,27 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
+      - name: Download libmpv-2.dll for Windows bundle
+        shell: pwsh
+        run: |
+          $headers = @{ "User-Agent" = "Cinesoft-CI" }
+          if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/zhongfly/mpv-winbuild/releases/latest" -Headers $headers
+          $asset = $rel.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-\d{8}-git-.*\.7z$" } | Select-Object -First 1
+          if (-not $asset) { throw "Could not find mpv-dev-x86_64 release asset." }
+          $tmpDir = Join-Path $env:RUNNER_TEMP "mpv_dl"
+          New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+          $archive = Join-Path $tmpDir $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          7z e $archive "libmpv-2.dll" "-o$tmpDir" -r -y
+          $dll = Join-Path $tmpDir "libmpv-2.dll"
+          if (-not (Test-Path $dll)) { throw "libmpv-2.dll not found in archive." }
+          New-Item -ItemType Directory -Force -Path "src-tauri/lib" | Out-Null
+          Copy-Item $dll "src-tauri/lib/libmpv-2.dll" -Force
+          Get-Item "src-tauri/lib/libmpv-2.dll" | Select-Object FullName, Length
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and release Cinesoft
         uses: tauri-apps/tauri-action@v0
         env:

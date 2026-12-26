@@ -1,5 +1,7 @@
 mod anilist;
 mod models;
+mod player;
+mod stream;
 mod subtitles;
 mod tmdb;
 mod torrent;
@@ -24,6 +26,8 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 
 use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
+use player::{PlayerEngine, PlayerStateSnapshot};
+use stream::{StreamEngine, StreamInspectResult, StreamSessionInfo, StreamStatus};
 use subtitles::{LocalSubtitleInfo, SubtitleDownloadResult, SubtitleSearchResult};
 use torrent::{
     AddDownloadResult, LibraryItem, TorrentEngine, TorrentFilesResult, TorrentInspectResult,
@@ -464,6 +468,12 @@ async fn app_set_notifications_enabled(
 
 #[tauri::command]
 fn app_confirm_quit(app: AppHandle) {
+    if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+        player_engine.shutdown();
+    }
+    if let Some(stream_engine) = app.try_state::<Arc<StreamEngine>>() {
+        stream_engine.cleanup_on_exit();
+    }
     if let Some(quitting) = app.try_state::<QuittingState>() {
         quitting.0.store(true, Ordering::SeqCst);
     }
@@ -627,6 +637,334 @@ async fn library_download_subtitle(
     .await
 }
 
+#[tauri::command]
+async fn stream_inspect_magnet(
+    stream_engine: State<'_, Arc<StreamEngine>>,
+    magnet_or_hash: String,
+    display_name: Option<String>,
+    sources: Option<Vec<String>>,
+) -> Result<StreamInspectResult, String> {
+    let source_list = sources.unwrap_or_default();
+    stream_engine
+        .inspect_magnet(&magnet_or_hash, display_name.as_deref(), &source_list)
+        .await
+}
+
+#[tauri::command]
+async fn stream_start(
+    stream_engine: State<'_, Arc<StreamEngine>>,
+    magnet_or_hash: String,
+    display_name: Option<String>,
+    sources: Option<Vec<String>>,
+    file_idx: Option<usize>,
+) -> Result<StreamSessionInfo, String> {
+    let source_list = sources.unwrap_or_default();
+    stream_engine
+        .start_stream(
+            &magnet_or_hash,
+            display_name.as_deref(),
+            &source_list,
+            file_idx,
+        )
+        .await
+}
+
+#[tauri::command]
+async fn stream_switch_file(
+    stream_engine: State<'_, Arc<StreamEngine>>,
+    file_idx: usize,
+) -> Result<StreamSessionInfo, String> {
+    stream_engine.switch_file(file_idx).await
+}
+
+#[tauri::command]
+fn stream_status(stream_engine: State<'_, Arc<StreamEngine>>) -> StreamStatus {
+    stream_engine.get_status()
+}
+
+#[tauri::command]
+async fn stream_stop(stream_engine: State<'_, Arc<StreamEngine>>) -> Result<(), String> {
+    stream_engine.stop_stream().await
+}
+
+#[tauri::command]
+async fn player_open(
+    app: AppHandle,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    url: String,
+) -> Result<(), String> {
+    let engine = Arc::clone(player_engine.inner());
+    let app_clone = app.clone();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.run_on_main_thread(move || {
+        let res = engine.open_media(&app_clone, &url);
+        let _ = tx.send(res);
+    })
+    .map_err(|e| format!("Failed to dispatch player_open to main thread: {e}"))?;
+    rx.await
+        .map_err(|_| "Player main-thread task cancelled.".to_string())?
+}
+
+#[tauri::command]
+async fn player_close(
+    app: AppHandle,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+) -> Result<(), String> {
+    let engine = Arc::clone(player_engine.inner());
+    let app_clone = app.clone();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.run_on_main_thread(move || {
+        if let Some(win) = app_clone.get_webview_window("main") {
+            let _ = win.set_fullscreen(false);
+        }
+        let res = engine.close_media();
+        let _ = tx.send(res);
+    })
+    .map_err(|e| format!("Failed to dispatch player_close to main thread: {e}"))?;
+    rx.await
+        .map_err(|_| "Player close task cancelled.".to_string())?
+}
+
+#[tauri::command]
+fn player_toggle_pause(player_engine: State<'_, Arc<PlayerEngine>>) -> Result<bool, String> {
+    player_engine.toggle_pause()
+}
+
+#[tauri::command]
+fn player_set_pause(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    paused: bool,
+) -> Result<(), String> {
+    player_engine.set_pause(paused)
+}
+
+#[tauri::command]
+fn player_seek(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    seconds: f64,
+    relative: Option<bool>,
+) -> Result<(), String> {
+    player_engine.seek(seconds, relative.unwrap_or(false))
+}
+
+#[tauri::command]
+fn player_set_volume(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    volume: f64,
+) -> Result<(), String> {
+    player_engine.set_volume(volume)
+}
+
+#[tauri::command]
+fn player_set_mute(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    muted: bool,
+) -> Result<(), String> {
+    player_engine.set_mute(muted)
+}
+
+#[tauri::command]
+fn player_set_speed(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    speed: f64,
+) -> Result<(), String> {
+    player_engine.set_speed(speed)
+}
+
+#[tauri::command]
+fn player_set_audio_track(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    track_id: Option<i64>,
+) -> Result<(), String> {
+    player_engine.set_audio_track(track_id)
+}
+
+#[tauri::command]
+fn player_set_subtitle_track(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    track_id: Option<i64>,
+) -> Result<(), String> {
+    player_engine.set_subtitle_track(track_id)
+}
+
+#[tauri::command]
+fn player_add_subtitle(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    path_or_url: String,
+) -> Result<(), String> {
+    player_engine.add_subtitle(&path_or_url)
+}
+
+#[tauri::command]
+fn player_set_sub_delay(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    delay: f64,
+) -> Result<(), String> {
+    player_engine.set_sub_delay(delay)
+}
+
+#[tauri::command]
+fn player_set_audio_delay(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    delay: f64,
+) -> Result<(), String> {
+    player_engine.set_audio_delay(delay)
+}
+
+#[tauri::command]
+async fn player_pick_and_add_audio(
+    app: AppHandle,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter(
+            "Audio Files",
+            &[
+                "mp3", "aac", "ac3", "eac3", "dts", "mka", "ogg", "opus", "flac", "wav", "m4a",
+                "wma",
+            ],
+        )
+        .pick_file(move |file_path| {
+            let _ = tx.send(file_path);
+        });
+
+    let picked = rx
+        .await
+        .map_err(|_| "Audio file picker closed unexpectedly.".to_string())?;
+
+    let Some(fp) = picked else {
+        return Ok(None);
+    };
+
+    let path_buf = fp
+        .into_path()
+        .map_err(|e| format!("Invalid audio file path: {e}"))?;
+    if !path_buf.is_file() {
+        return Err("Selected audio path is not a valid file.".to_string());
+    }
+
+    let path_str = path_buf.to_string_lossy().into_owned();
+    let file_name = path_buf
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("External Audio")
+        .to_string();
+
+    player_engine.add_audio(&path_str)?;
+    Ok(Some(file_name))
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+async fn player_search_subtitles(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    video_path: Option<String>,
+    file_name: Option<String>,
+    video_size: Option<u64>,
+    title: String,
+    media_type: String,
+    season: Option<u32>,
+    episode: Option<u32>,
+    imdb_id: Option<String>,
+    tmdb_id: Option<u64>,
+) -> Result<SubtitleSearchResult, String> {
+    if let Some(vp) = video_path.filter(|s| !s.trim().is_empty()) {
+        let canonical = engine.validate_library_video_path(&vp)?;
+        return subtitles::search_subtitles(
+            &state.http,
+            &state.subtitle_urls,
+            &canonical,
+            &title,
+            &media_type,
+            season,
+            episode,
+            imdb_id.as_deref(),
+            tmdb_id,
+        )
+        .await;
+    }
+
+    let fname = file_name.unwrap_or_else(|| "video.mkv".to_string());
+    subtitles::search_subtitles_for_stream(
+        &state.http,
+        &state.subtitle_urls,
+        &fname,
+        video_size.unwrap_or(0),
+        &title,
+        &media_type,
+        season,
+        episode,
+        imdb_id.as_deref(),
+        tmdb_id,
+    )
+    .await
+}
+
+#[tauri::command]
+async fn player_download_and_load_subtitle(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    stream_engine: State<'_, Arc<StreamEngine>>,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    video_path: Option<String>,
+    subtitle_url: String,
+    lang_code: String,
+) -> Result<SubtitleDownloadResult, String> {
+    let saved = if let Some(vp) = video_path.filter(|s| !s.trim().is_empty()) {
+        let canonical = engine.validate_library_video_path(&vp)?;
+        subtitles::download_and_save_subtitle(
+            &state.subtitle_urls,
+            &canonical,
+            &subtitle_url,
+            &lang_code,
+        )
+        .await?
+    } else {
+        let sub_dir = stream_engine.subtitle_cache_dir();
+        let unique_stem = format!(
+            "stream_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0)
+        );
+        subtitles::download_subtitle_to_dir(
+            &state.subtitle_urls,
+            &sub_dir,
+            &unique_stem,
+            &subtitle_url,
+            &lang_code,
+        )
+        .await?
+    };
+
+    player_engine.add_subtitle(&saved.saved_path)?;
+    Ok(saved)
+}
+
+#[tauri::command]
+fn player_get_state(player_engine: State<'_, Arc<PlayerEngine>>) -> PlayerStateSnapshot {
+    player_engine.get_state()
+}
+
+#[tauri::command]
+fn player_toggle_fullscreen(app: AppHandle) -> Result<bool, String> {
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window not found.".to_string())?;
+    let current = win.is_fullscreen().unwrap_or(false);
+    let next = !current;
+    win.set_fullscreen(next)
+        .map_err(|e| format!("Failed to toggle fullscreen: {e}"))?;
+    if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+        player_engine.sync_bounds();
+    }
+    Ok(next)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let http = Client::builder()
@@ -655,6 +993,15 @@ pub fn run() {
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
+            }
+            if let WindowEvent::Resized(_)
+            | WindowEvent::Moved(_)
+            | WindowEvent::ScaleFactorChanged { .. }
+            | WindowEvent::Focused(_) = event
+            {
+                if let Some(player_engine) = window.app_handle().try_state::<Arc<PlayerEngine>>() {
+                    player_engine.sync_bounds();
+                }
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle();
@@ -705,6 +1052,12 @@ pub fn run() {
                 .download_dir()
                 .map(|d| d.join("Cinesoft"))
                 .unwrap_or_else(|_| app_data_dir.join("Downloads"));
+
+            let player_engine = Arc::new(PlayerEngine::new());
+            app.manage(player_engine);
+
+            let stream_engine = Arc::new(StreamEngine::new(app_data_dir.clone()));
+            app.manage(stream_engine);
 
             let engine = Arc::new(TorrentEngine::new(
                 app_data_dir,
@@ -764,6 +1117,12 @@ pub fn run() {
                                 restore_main_window(app);
                                 let _ = app.emit("app:confirm-quit", ());
                             } else {
+                                if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+                                    player_engine.shutdown();
+                                }
+                                if let Some(stream_engine) = app.try_state::<Arc<StreamEngine>>() {
+                                    stream_engine.cleanup_on_exit();
+                                }
                                 let quitting = app.state::<QuittingState>();
                                 quitting.0.store(true, Ordering::SeqCst);
                                 app.exit(0);
@@ -850,6 +1209,29 @@ pub fn run() {
             library_list_local_subtitles,
             library_search_subtitles,
             library_download_subtitle,
+            stream_inspect_magnet,
+            stream_start,
+            stream_switch_file,
+            stream_status,
+            stream_stop,
+            player_open,
+            player_close,
+            player_toggle_pause,
+            player_set_pause,
+            player_seek,
+            player_set_volume,
+            player_set_mute,
+            player_set_speed,
+            player_set_audio_track,
+            player_set_subtitle_track,
+            player_add_subtitle,
+            player_set_sub_delay,
+            player_set_audio_delay,
+            player_pick_and_add_audio,
+            player_search_subtitles,
+            player_download_and_load_subtitle,
+            player_get_state,
+            player_toggle_fullscreen,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

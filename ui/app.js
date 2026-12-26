@@ -64,6 +64,8 @@
       notificationsDesc: "Show toast notifications when adding or removing items.",
       closeToTrayTitle: "Close to System Tray",
       closeToTrayDesc: "Keep Cinesoft running in the system tray when closing the window.",
+      builtinPlayerTitle: "Built-in Video Player",
+      builtinPlayerDesc: "Play Local Library videos inside Cinesoft instead of your system's default player.",
       trayDownloadsContinue: "Downloads continue in the background",
       quitConfirmTitle: "Quit Cinesoft?",
       quitConfirmDesc: "Active downloads are in progress. Quit anyway?",
@@ -129,6 +131,7 @@
       dlSave: "Save",
       dlCancel: "Cancel",
       dlDownload: "Download",
+      streamBtn: "Stream",
       dlStartDownload: "Start Download",
       dlStarting: "Starting...",
       dlInspecting: "Fetching torrent metadata...",
@@ -302,6 +305,8 @@
       notificationsDesc: "Listeye ekleme/çıkarma yapıldığında bildirim göster.",
       closeToTrayTitle: "Sistem Tepsisine Küçült",
       closeToTrayDesc: "Pencere kapatıldığında Cinesoft'u sistem tepsisinde çalışır durumda tut.",
+      builtinPlayerTitle: "Gömülü Video Oynatıcı",
+      builtinPlayerDesc: "Kütüphanedeki videoları sistem oynatıcısı yerine CineSoft içinde aç.",
       trayDownloadsContinue: "İndirmeler arka planda devam ediyor",
       quitConfirmTitle: "Cinesoft kapatılsın mı?",
       quitConfirmDesc: "Aktif indirmeler devam ediyor. Yine de çıkılsın mı?",
@@ -367,6 +372,7 @@
       dlSave: "Kaydet",
       dlCancel: "İptal",
       dlDownload: "İndir",
+      streamBtn: "Stream",
       dlStartDownload: "İndirmeyi Başlat",
       dlStarting: "Başlatılıyor...",
       dlInspecting: "Torrent bilgileri alınıyor...",
@@ -540,6 +546,8 @@
       notificationsDesc: "Mostrar avisos al añadir o quitar elementos.",
       closeToTrayTitle: "Cerrar en la Bandeja del Sistema",
       closeToTrayDesc: "Mantener Cinesoft ejecutándose en la bandeja del sistema al cerrar la ventana.",
+      builtinPlayerTitle: "Reproductor integrado",
+      builtinPlayerDesc: "Reproduce los videos de la biblioteca dentro de Cinesoft en lugar del reproductor del sistema.",
       trayDownloadsContinue: "Las descargas continúan en segundo plano",
       quitConfirmTitle: "¿Salir de Cinesoft?",
       quitConfirmDesc: "Hay descargas activas en curso. ¿Salir de todos modos?",
@@ -605,6 +613,7 @@
       dlSave: "Guardar",
       dlCancel: "Cancelar",
       dlDownload: "Descargar",
+      streamBtn: "Stream",
       dlStartDownload: "Iniciar Descarga",
       dlStarting: "Iniciando...",
       dlInspecting: "Obteniendo metadatos del torrent...",
@@ -778,6 +787,8 @@
       notificationsDesc: "Hinweise beim Hinzufügen oder Entfernen anzeigen.",
       closeToTrayTitle: "In den Systemtray minimieren",
       closeToTrayDesc: "Cinesoft beim Schließen des Fensters im Systemtray weiterlaufen lassen.",
+      builtinPlayerTitle: "Integrierter Videoplayer",
+      builtinPlayerDesc: "Bibliotheksvideos direkt in Cinesoft statt im Systemplayer abspielen.",
       trayDownloadsContinue: "Downloads laufen im Hintergrund weiter",
       quitConfirmTitle: "Cinesoft beenden?",
       quitConfirmDesc: "Aktive Downloads laufen noch. Trotzdem beenden?",
@@ -843,6 +854,7 @@
       dlSave: "Speichern",
       dlCancel: "Abbrechen",
       dlDownload: "Herunterladen",
+      streamBtn: "Stream",
       dlStartDownload: "Download starten",
       dlStarting: "Wird gestartet...",
       dlInspecting: "Torrent-Metadaten werden geladen...",
@@ -1016,6 +1028,8 @@
       notificationsDesc: "Afficher les notifications lors de l'ajout ou du retrait.",
       closeToTrayTitle: "Réduire dans la Zone de Notification",
       closeToTrayDesc: "Garder Cinesoft actif dans la zone de notification à la fermeture de la fenêtre.",
+      builtinPlayerTitle: "Lecteur vidéo intégré",
+      builtinPlayerDesc: "Lire les vidéos de la bibliothèque dans Cinesoft au lieu du lecteur système.",
       trayDownloadsContinue: "Les téléchargements continuent en arrière-plan",
       quitConfirmTitle: "Quitter Cinesoft ?",
       quitConfirmDesc: "Des téléchargements sont en cours. Quitter quand même ?",
@@ -1081,6 +1095,7 @@
       dlSave: "Enregistrer",
       dlCancel: "Annuler",
       dlDownload: "Télécharger",
+      streamBtn: "Stream",
       dlStartDownload: "Lancer le téléchargement",
       dlStarting: "Démarrage...",
       dlInspecting: "Récupération des métadonnées...",
@@ -3267,10 +3282,25 @@
           updateLibraryCardBadge(card, item);
         });
       } else if (files[0]?.path) {
-        try {
-          await invoke("library_open_file", { path: files[0].path });
-        } catch (err) {
-          showErrorToast(err);
+        const primaryFile = files[0];
+        if (state.settings.useBuiltinPlayer !== false && window.CinesoftStreamPlayer) {
+          window.CinesoftStreamPlayer.startFromLocalFile(primaryFile.path, {
+            title: item.title || primaryFile.name,
+            fileName: primaryFile.name,
+            fileSize: primaryFile.size || 0,
+            mediaType: item.media_type || "movie",
+            season: primaryFile.season ?? null,
+            episode: primaryFile.episode ?? null,
+            imdbId: item.imdb_id || null,
+            tmdbId: item.tmdb_id || null,
+            preferredLang: state.settings.language,
+          });
+        } else {
+          try {
+            await invoke("library_open_file", { path: primaryFile.path });
+          } catch (err) {
+            showErrorToast(err);
+          }
         }
       }
     };
@@ -3392,6 +3422,26 @@
     const bodyEl = overlay.querySelector("#lib-modal-body");
 
     const openFilePath = async (filePath) => {
+      const matchedFile = files.find((f) => f.path === filePath) || null;
+      if (state.settings.useBuiltinPlayer !== false && window.CinesoftStreamPlayer) {
+        const epSuffix =
+          matchedFile?.season != null && matchedFile?.episode != null
+            ? ` · S${String(matchedFile.season).padStart(2, "0")}E${String(matchedFile.episode).padStart(2, "0")}`
+            : "";
+        window.CinesoftStreamPlayer.startFromLocalFile(filePath, {
+          title: `${item.title || ""}${epSuffix}`.trim() || matchedFile?.name || "Video",
+          fileName: matchedFile?.name || "",
+          fileSize: matchedFile?.size || 0,
+          mediaType: item.media_type || "movie",
+          season: matchedFile?.season ?? null,
+          episode: matchedFile?.episode ?? null,
+          imdbId: item.imdb_id || null,
+          tmdbId: item.tmdb_id || null,
+          preferredLang: state.settings.language,
+          onBeforeOpen: close,
+        });
+        return;
+      }
       try {
         await invoke("library_open_file", { path: filePath });
       } catch (err) {
@@ -5272,6 +5322,16 @@
             </div>
             <div class="settings-row">
               <div class="settings-row-info">
+                <div class="settings-row-title">${escapeHtml(t("builtinPlayerTitle"))}</div>
+                <div class="settings-row-desc">${escapeHtml(t("builtinPlayerDesc"))}</div>
+              </div>
+              <label class="switch" aria-label="${escapeHtml(t("builtinPlayerTitle"))}">
+                <input type="checkbox" id="setting-builtin-player-toggle" ${state.settings.useBuiltinPlayer !== false ? "checked" : ""} />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-info">
                 <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
                 <div class="settings-row-desc" id="setting-update-status">v...</div>
               </div>
@@ -5367,6 +5427,12 @@
         if (torrentSettingsCache) torrentSettingsCache.close_to_tray = !nextVal;
         showErrorToast(err);
       }
+    });
+
+    const builtinPlayerToggle = document.getElementById("setting-builtin-player-toggle");
+    builtinPlayerToggle.addEventListener("change", () => {
+      state.settings.useBuiltinPlayer = builtinPlayerToggle.checked;
+      saveSettings();
     });
 
     const updateStatusEl = document.getElementById("setting-update-status");
@@ -6439,12 +6505,14 @@
 
       paintSourcesList(container, list, {
         isEpisodic,
+        selectedSeason,
         selectedEpisode,
         isSeasonPack,
         closeSourcesModal: close,
         posterUrl,
         displayTitle: title,
         mediaType,
+        imdbId,
       });
     };
 
@@ -7060,12 +7128,14 @@
   function paintSourcesList(container, streams, opts = {}) {
     const {
       isEpisodic = false,
+      selectedSeason = 1,
       selectedEpisode = 1,
       isSeasonPack = () => false,
       closeSourcesModal = null,
       posterUrl = "",
       displayTitle = "",
       mediaType = "",
+      imdbId = null,
     } = opts;
     const listEl = document.createElement("div");
     listEl.className = "sources-list";
@@ -7073,6 +7143,7 @@
     const sizeIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>`;
     const seedIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`;
     const providerIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`;
+    const streamIcon = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
     const dlIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
 
     streams.forEach((stream) => {
@@ -7099,8 +7170,27 @@
             <span class="source-stat source-provider">${providerIcon}<span>${escapeHtml(stream.provider)}</span></span>
           </div>
         </div>
-        <button class="btn btn-primary btn-sm source-dl-btn download-btn">${dlIcon}<span>${escapeHtml(t("dlDownload"))}</span></button>
+        <div class="source-actions">
+          <button class="btn btn-stream btn-sm source-stream-btn stream-btn">${streamIcon}<span>${escapeHtml(t("streamBtn"))}</span></button>
+          <button class="btn btn-primary btn-sm source-dl-btn download-btn">${dlIcon}<span>${escapeHtml(t("dlDownload"))}</span></button>
+        </div>
       `;
+
+      row.querySelector(".stream-btn").addEventListener("click", () => {
+        if (window.CinesoftStreamPlayer) {
+          window.CinesoftStreamPlayer.startFromSource(stream, {
+            isEpisodic,
+            selectedSeason,
+            selectedEpisode,
+            closeSourcesModal,
+            posterUrl,
+            displayTitle,
+            mediaType,
+            imdbId,
+            preferredLang: state.settings.language,
+          });
+        }
+      });
 
       row.querySelector(".download-btn").addEventListener("click", () => {
         openTorrentAddModal(stream, {
