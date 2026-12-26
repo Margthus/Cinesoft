@@ -27,7 +27,7 @@ use tauri_plugin_updater::UpdaterExt;
 
 use models::{HomeData, MediaDetails, SeasonInfo, TmdbListResponse, TorrentStream};
 use player::{PlayerEngine, PlayerStateSnapshot};
-use stream::{StreamEngine, StreamInspectResult, StreamSessionInfo, StreamStatus};
+use stream::{StreamEngine, StreamSessionInfo, StreamStatus};
 use subtitles::{LocalSubtitleInfo, SubtitleDownloadResult, SubtitleSearchResult};
 use torrent::{
     AddDownloadResult, LibraryItem, TorrentEngine, TorrentFilesResult, TorrentInspectResult,
@@ -549,6 +549,23 @@ async fn app_install_update(app: AppHandle) -> Result<(), String> {
             return Err(format!("Failed to install update: {err}"));
         }
 
+        if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+            let pe = Arc::clone(player_engine.inner());
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            if app
+                .run_on_main_thread(move || {
+                    pe.shutdown();
+                    let _ = tx.send(());
+                })
+                .is_ok()
+            {
+                let _ = rx.await;
+            }
+        }
+        if let Some(stream_engine) = app.try_state::<Arc<StreamEngine>>() {
+            let _ = stream_engine.stop_stream().await;
+        }
+
         app.restart();
     }
     #[cfg(not(desktop))]
@@ -638,19 +655,6 @@ async fn library_download_subtitle(
 }
 
 #[tauri::command]
-async fn stream_inspect_magnet(
-    stream_engine: State<'_, Arc<StreamEngine>>,
-    magnet_or_hash: String,
-    display_name: Option<String>,
-    sources: Option<Vec<String>>,
-) -> Result<StreamInspectResult, String> {
-    let source_list = sources.unwrap_or_default();
-    stream_engine
-        .inspect_magnet(&magnet_or_hash, display_name.as_deref(), &source_list)
-        .await
-}
-
-#[tauri::command]
 async fn stream_start(
     stream_engine: State<'_, Arc<StreamEngine>>,
     magnet_or_hash: String,
@@ -672,8 +676,10 @@ async fn stream_start(
 #[tauri::command]
 async fn stream_switch_file(
     stream_engine: State<'_, Arc<StreamEngine>>,
+    player_engine: State<'_, Arc<PlayerEngine>>,
     file_idx: usize,
 ) -> Result<StreamSessionInfo, String> {
+    player_engine.stop_playback();
     stream_engine.switch_file(file_idx).await
 }
 
@@ -801,6 +807,64 @@ fn player_set_sub_delay(
     delay: f64,
 ) -> Result<(), String> {
     player_engine.set_sub_delay(delay)
+}
+
+#[tauri::command]
+fn player_set_sub_scale(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    scale: f64,
+) -> Result<(), String> {
+    player_engine.set_sub_scale(scale)
+}
+
+#[tauri::command]
+fn player_set_sub_pos(
+    player_engine: State<'_, Arc<PlayerEngine>>,
+    pos: i64,
+) -> Result<(), String> {
+    player_engine.set_sub_pos(pos)
+}
+
+#[tauri::command]
+async fn player_pick_and_add_subtitle(
+    app: AppHandle,
+    player_engine: State<'_, Arc<PlayerEngine>>,
+) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter(
+            "Subtitle Files",
+            &["srt", "ass", "ssa", "vtt", "sub", "idx", "sup"],
+        )
+        .pick_file(move |file_path| {
+            let _ = tx.send(file_path);
+        });
+
+    let picked = rx
+        .await
+        .map_err(|_| "Subtitle file picker closed unexpectedly.".to_string())?;
+
+    let Some(fp) = picked else {
+        return Ok(None);
+    };
+
+    let path_buf = fp
+        .into_path()
+        .map_err(|e| format!("Invalid subtitle file path: {e}"))?;
+    if !path_buf.is_file() {
+        return Err("Selected subtitle path is not a valid file.".to_string());
+    }
+
+    let path_str = path_buf.to_string_lossy().into_owned();
+    let file_name = path_buf
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("External Subtitle")
+        .to_string();
+
+    player_engine.add_subtitle(&path_str)?;
+    Ok(Some(file_name))
 }
 
 #[tauri::command]
@@ -1041,6 +1105,13 @@ pub fn run() {
                     #[cfg(desktop)]
                     restore_main_window(app);
                     let _ = app.emit("app:confirm-quit", ());
+                } else {
+                    if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+                        player_engine.shutdown();
+                    }
+                    if let Some(stream_engine) = app.try_state::<Arc<StreamEngine>>() {
+                        stream_engine.cleanup_on_exit();
+                    }
                 }
             }
         })
@@ -1219,7 +1290,6 @@ pub fn run() {
             library_list_local_subtitles,
             library_search_subtitles,
             library_download_subtitle,
-            stream_inspect_magnet,
             stream_start,
             stream_switch_file,
             stream_status,
@@ -1236,6 +1306,9 @@ pub fn run() {
             player_set_subtitle_track,
             player_add_subtitle,
             player_set_sub_delay,
+            player_set_sub_scale,
+            player_set_sub_pos,
+            player_pick_and_add_subtitle,
             player_set_audio_delay,
             player_pick_and_add_audio,
             player_search_subtitles,

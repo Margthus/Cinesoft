@@ -113,6 +113,12 @@
       couldNotLoadSources: "Could not load sources",
       seedersLabel: "seeders",
       packBadge: "Pack",
+      srcColQuality: "Quality",
+      srcColRelease: "Release",
+      srcColSize: "Size",
+      srcColSeeders: "Seeders",
+      srcColProvider: "Provider",
+      srcColActions: "Actions",
       listEmptyTitle: "Your list is empty",
       listEmptyDesc: 'Click the + button on any poster or use "+ Add to List" to save titles here.',
       sortPopular: "Most Popular",
@@ -354,6 +360,12 @@
       couldNotLoadSources: "Kaynaklar yüklenemedi",
       seedersLabel: "seeder",
       packBadge: "Paket",
+      srcColQuality: "Kalite",
+      srcColRelease: "Sürüm",
+      srcColSize: "Boyut",
+      srcColSeeders: "Seeder",
+      srcColProvider: "Kaynak",
+      srcColActions: "İşlemler",
       listEmptyTitle: "Listen boş",
       listEmptyDesc: 'İçerikleri buraya kaydetmek için afişlerdeki + butonuna veya "+ Listeye Ekle" tuşuna tıkla.',
       sortPopular: "En Popüler",
@@ -595,6 +607,12 @@
       couldNotLoadSources: "No se pudieron cargar las fuentes",
       seedersLabel: "seeders",
       packBadge: "Pack",
+      srcColQuality: "Calidad",
+      srcColRelease: "Versión",
+      srcColSize: "Tamaño",
+      srcColSeeders: "Seeders",
+      srcColProvider: "Proveedor",
+      srcColActions: "Acciones",
       listEmptyTitle: "Tu lista está vacía",
       listEmptyDesc: 'Pulsa el botón + en cualquier póster o "+ Añadir a la Lista" para guardar títulos.',
       sortPopular: "Más Populares",
@@ -836,6 +854,12 @@
       couldNotLoadSources: "Quellen konnten nicht geladen werden",
       seedersLabel: "Seeder",
       packBadge: "Pack",
+      srcColQuality: "Qualität",
+      srcColRelease: "Release",
+      srcColSize: "Größe",
+      srcColSeeders: "Seeder",
+      srcColProvider: "Anbieter",
+      srcColActions: "Aktionen",
       listEmptyTitle: "Deine Liste ist leer",
       listEmptyDesc: 'Klicke auf + bei einem Poster oder auf "+ Zur Liste", um Titel zu speichern.',
       sortPopular: "Am Beliebtesten",
@@ -1077,6 +1101,12 @@
       couldNotLoadSources: "Impossible de charger les sources",
       seedersLabel: "seeders",
       packBadge: "Pack",
+      srcColQuality: "Qualité",
+      srcColRelease: "Release",
+      srcColSize: "Taille",
+      srcColSeeders: "Seeders",
+      srcColProvider: "Source",
+      srcColActions: "Actions",
       listEmptyTitle: "Votre liste est vide",
       listEmptyDesc: 'Cliquez sur + sur une affiche ou sur "+ Ajouter à la Liste" pour enregistrer des titres.',
       sortPopular: "Les Plus Populaires",
@@ -6588,6 +6618,7 @@
         selectedSeason,
         selectedEpisode,
         isSeasonPack,
+        isLowQualityCam,
         closeSourcesModal: close,
         posterUrl,
         displayTitle: title,
@@ -7205,12 +7236,37 @@
       });
   }
 
+  function getQualityTierClass(quality, title) {
+    const hay = `${quality || ""} ${title || ""}`.toLowerCase();
+    if (/\b(cam|hdcam|camrip|ts|hdts|telesync|tele-sync|scr|dvdscr|screener|tc|telecine|r5)\b/.test(hay)) {
+      return "quality-cam";
+    }
+    if (/\b(4k|2160p|uhd)\b/.test(hay)) {
+      return "quality-4k";
+    }
+    if (/\b(1080p|remux)\b/.test(hay)) {
+      return "quality-1080";
+    }
+    if (/\b720p\b/.test(hay)) {
+      return "quality-720";
+    }
+    return "quality-sd";
+  }
+
+  function getSeederHealthClass(seeders) {
+    const n = Number(seeders) || 0;
+    if (n >= 30) return "seeders-high";
+    if (n >= 5) return "seeders-med";
+    return "seeders-low";
+  }
+
   function paintSourcesList(container, streams, opts = {}) {
     const {
       isEpisodic = false,
       selectedSeason = 1,
       selectedEpisode = 1,
       isSeasonPack = () => false,
+      isLowQualityCam = () => false,
       closeSourcesModal = null,
       posterUrl = "",
       displayTitle = "",
@@ -7220,6 +7276,18 @@
     const listEl = document.createElement("div");
     listEl.className = "sources-list";
 
+    const headEl = document.createElement("div");
+    headEl.className = "sources-list-head";
+    headEl.innerHTML = `
+      <span>${escapeHtml(t("srcColQuality"))}</span>
+      <span>${escapeHtml(t("srcColRelease"))}</span>
+      <span>${escapeHtml(t("srcColSize"))}</span>
+      <span>${escapeHtml(t("srcColSeeders"))}</span>
+      <span>${escapeHtml(t("srcColProvider"))}</span>
+      <span class="sources-head-actions">${escapeHtml(t("srcColActions"))}</span>
+    `;
+    listEl.appendChild(headEl);
+
     const sizeIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>`;
     const seedIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`;
     const providerIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`;
@@ -7228,31 +7296,38 @@
 
     streams.forEach((stream) => {
       const row = document.createElement("div");
-      row.className = "source-row";
+      const lowCam = isLowQualityCam(stream);
+      row.className = lowCam ? "source-row source-row-cam" : "source-row";
 
       const isPack = isEpisodic && isSeasonPack(stream);
       const sizeLabel = isEpisodic ? `Ep ${selectedEpisode} · ${stream.size}` : stream.size;
       const showFilename = Boolean(stream.filename && stream.filename !== stream.title);
-      const tooltipTitle = stream.filename ? `${stream.title}\n${stream.filename}` : stream.title;
+      const qualityClass = getQualityTierClass(stream.quality, stream.title);
+      const seederClass = getSeederHealthClass(stream.seeders);
 
       row.innerHTML = `
+        <div class="source-col-quality">
+          <span class="quality-pill ${qualityClass}" title="${escapeHtml(stream.quality)}">${escapeHtml(stream.quality)}</span>
+        </div>
         <div class="source-main">
-          <div class="source-title" title="${escapeHtml(tooltipTitle)}">${escapeHtml(stream.title)}</div>
+          <div class="source-title-row">
+            <span class="source-title" title="${escapeHtml(stream.title)}">${escapeHtml(stream.title)}</span>
+            ${isPack ? `<span class="pack-badge">${escapeHtml(t("packBadge"))}</span>` : ""}
+          </div>
           ${
             showFilename
               ? `<div class="source-filename" title="${escapeHtml(stream.filename)}">${escapeHtml(stream.filename)}</div>`
               : ""
           }
-          <div class="source-meta">
-            <span class="quality-pill" title="${escapeHtml(stream.quality)}">${escapeHtml(stream.quality)}</span>
-            <span class="source-stat source-size-stat" title="${escapeHtml(sizeLabel)}">${sizeIcon}<span>${escapeHtml(sizeLabel)}</span>${isPack ? `<span class="pack-badge">${escapeHtml(t("packBadge"))}</span>` : ""}</span>
-            <span class="source-stat seeders-pill">${seedIcon}<span>${stream.seeders} ${escapeHtml(t("seedersLabel"))}</span></span>
-            <span class="source-stat source-provider">${providerIcon}<span>${escapeHtml(stream.provider)}</span></span>
-          </div>
+        </div>
+        <div class="source-meta">
+          <span class="source-stat source-size-stat" title="${escapeHtml(sizeLabel)}">${sizeIcon}<span>${escapeHtml(sizeLabel)}</span></span>
+          <span class="source-stat seeders-pill ${seederClass}" title="${stream.seeders} ${escapeHtml(t("seedersLabel"))}">${seedIcon}<span><strong>${stream.seeders}</strong> <em class="seeders-word">${escapeHtml(t("seedersLabel"))}</em></span></span>
+          <span class="source-stat source-provider" title="${escapeHtml(stream.provider)}">${providerIcon}<span>${escapeHtml(stream.provider)}</span></span>
         </div>
         <div class="source-actions">
           <button class="btn btn-stream btn-sm source-stream-btn stream-btn">${streamIcon}<span>${escapeHtml(t("streamBtn"))}</span></button>
-          <button class="btn btn-primary btn-sm source-dl-btn download-btn">${dlIcon}<span>${escapeHtml(t("dlDownload"))}</span></button>
+          <button class="btn btn-secondary btn-sm source-dl-btn download-btn">${dlIcon}<span>${escapeHtml(t("dlDownload"))}</span></button>
         </div>
       `;
 

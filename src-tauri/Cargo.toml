@@ -30,12 +30,14 @@ encoding_rs = "0.8"
 tokio = { version = "1", features = ["macros", "rt", "sync", "time", "io-util", "net"] }
 tokio-util = { version = "0.7", features = ["io"] }
 axum = "0.8"
+getrandom = "0.3"
 libloading = "0.9"
 librqbit = "9.1.0"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Storage_FileSystem",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",

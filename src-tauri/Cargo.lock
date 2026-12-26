@@ -76,6 +76,7 @@ version = "1.4.1"
 dependencies = [
  "axum",
  "encoding_rs",
+ "getrandom 0.3.4",
  "libloading",
  "librqbit",
  "log",

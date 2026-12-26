@@ -46,6 +46,8 @@ pub struct PlayerStateSnapshot {
     pub muted: bool,
     pub speed: f64,
     pub sub_delay: f64,
+    pub sub_scale: f64,
+    pub sub_pos: i64,
     pub audio_delay: f64,
     pub current_aid: Option<i64>,
     pub current_sid: Option<i64>,
@@ -67,6 +69,8 @@ impl PlayerStateSnapshot {
             muted: false,
             speed: 1.0,
             sub_delay: 0.0,
+            sub_scale: 1.0,
+            sub_pos: 100,
             audio_delay: 0.0,
             current_aid: None,
             current_sid: None,
@@ -606,10 +610,25 @@ impl PlayerEngine {
         #[cfg(windows)]
         win_surface::show_and_fit(inst.parent_hwnd, inst.video_hwnd);
 
+        // Reset per-file sync offsets so delays from a previous video don't carry over.
+        let _ = inst.set_property("sub-delay", "0");
+        let _ = inst.set_property("audio-delay", "0");
+
         inst.command(&["loadfile", url, "replace"])?;
         let _ = inst.set_property("pause", "no");
         inst.is_open = true;
         Ok(())
+    }
+
+    /// Stop active media playback without hiding the video surface or exiting fullscreen.
+    /// Used before switching stream files so HTTP/file handles on the old file close promptly.
+    pub fn stop_playback(&self) {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(inst) = guard.as_ref() {
+            if inst.is_open {
+                let _ = inst.command(&["stop"]);
+            }
+        }
     }
 
     /// Stop playback and hide the embedded video surface.
@@ -738,6 +757,24 @@ impl PlayerEngine {
         inst.set_property("sub-delay", &format!("{clamped:.2}"))
     }
 
+    pub fn set_sub_scale(&self, scale: f64) -> Result<(), String> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let inst = guard
+            .as_ref()
+            .ok_or_else(|| "Player is not initialized.".to_string())?;
+        let clamped = scale.clamp(0.4, 2.5);
+        inst.set_property("sub-scale", &format!("{clamped:.2}"))
+    }
+
+    pub fn set_sub_pos(&self, pos: i64) -> Result<(), String> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let inst = guard
+            .as_ref()
+            .ok_or_else(|| "Player is not initialized.".to_string())?;
+        let clamped = pos.clamp(10, 100);
+        inst.set_property("sub-pos", &clamped.to_string())
+    }
+
     pub fn add_subtitle(&self, path_or_url: &str) -> Result<(), String> {
         let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let inst = guard
@@ -768,6 +805,8 @@ impl PlayerEngine {
         let muted = inst.get_bool("mute", false);
         let speed = inst.get_f64("speed", 1.0);
         let sub_delay = inst.get_f64("sub-delay", 0.0);
+        let sub_scale = inst.get_f64("sub-scale", 1.0).clamp(0.4, 2.5);
+        let sub_pos = inst.get_i64("sub-pos").unwrap_or(100).clamp(10, 100);
         let audio_delay = inst.get_f64("audio-delay", 0.0);
         let current_aid = inst.get_i64("aid");
         let current_sid = inst.get_i64("sid");
@@ -789,6 +828,8 @@ impl PlayerEngine {
             muted,
             speed,
             sub_delay,
+            sub_scale,
+            sub_pos,
             audio_delay,
             current_aid,
             current_sid,

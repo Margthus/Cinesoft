@@ -11,11 +11,8 @@ use std::{
     io::SeekFrom,
     net::SocketAddr,
     path::{Path, PathBuf},
-    sync::{
-        Arc, RwLock,
-        atomic::{AtomicU64, Ordering},
-    },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::{Arc, RwLock},
+    time::Duration,
 };
 
 use axum::{
@@ -28,7 +25,7 @@ use axum::{
 };
 use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, DhtSessionConfig, ManagedTorrent, Session,
-    SessionOptions, TorrentStatsState, api::TorrentIdOrHash,
+    SessionOptions, TorrentStatsState, api::TorrentIdOrHash, http_api_types::PeerStatsFilter,
 };
 use serde::{Deserialize, Serialize};
 use tokio::{
@@ -40,6 +37,7 @@ use tokio_util::io::ReaderStream;
 
 const STREAM_METADATA_TIMEOUT_SECS: u64 = 45;
 const STREAM_CHUNK_CAPACITY: usize = 64 * 1024;
+const MIN_FREE_DISK_BYTES: u64 = 256 * 1024 * 1024; // 256 MiB minimum free space floor
 
 const DEFAULT_STREAM_TRACKERS: &[&str] = &[
     "udp://tracker.opentrackr.org:1337/announce",
@@ -54,8 +52,6 @@ const VIDEO_EXTENSIONS: &[&str] = &[
     "mkv", "mp4", "webm", "avi", "mov", "m4v", "ts", "m2ts", "mpg", "mpeg", "flv", "wmv", "ogv",
 ];
 
-static SESSION_TOKEN_SEQ: AtomicU64 = AtomicU64::new(1);
-
 // ---------------------------------------------------------------------------
 // Public DTOs (returned to frontend via Tauri commands)
 // ---------------------------------------------------------------------------
@@ -68,16 +64,6 @@ pub struct StreamFileInfo {
     pub size: u64,
     pub is_video: bool,
     pub mime_type: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StreamInspectResult {
-    pub info_hash: String,
-    pub name: String,
-    pub total_bytes: u64,
-    pub files: Vec<StreamFileInfo>,
-    pub recommended_file_idx: Option<usize>,
-    pub magnet: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,6 +136,8 @@ struct ActiveStream {
     token: String,
     torrent_id: usize,
     handle: Arc<ManagedTorrent>,
+    torrent_bytes: Vec<u8>,
+    trackers: Vec<String>,
     info_hash: String,
     torrent_name: String,
     file_idx: usize,
@@ -164,6 +152,7 @@ struct ActiveStream {
 #[derive(Clone)]
 struct HttpServerState {
     active: Arc<RwLock<Option<ActiveStream>>>,
+    expected_host: String,
 }
 
 pub struct StreamEngine {
@@ -240,6 +229,7 @@ impl StreamEngine {
 
                 let state = HttpServerState {
                     active: Arc::clone(&self.active),
+                    expected_host: local_addr.to_string(),
                 };
 
                 let router = Router::new()
@@ -267,78 +257,6 @@ impl StreamEngine {
         Ok(*addr)
     }
 
-    /// Inspect a magnet link or info hash for streamable video files without
-    /// touching the download manager.
-    pub async fn inspect_magnet(
-        &self,
-        magnet_or_hash: &str,
-        display_name: Option<&str>,
-        sources: &[String],
-    ) -> Result<StreamInspectResult, String> {
-        let magnet = build_stream_magnet(magnet_or_hash, display_name, sources)?;
-        let session = self.get_session().await?;
-
-        let opts = AddTorrentOptions {
-            list_only: true,
-            ..Default::default()
-        };
-
-        let add_fut = session.add_torrent(AddTorrent::from_url(&magnet), Some(opts));
-        let response =
-            tokio::time::timeout(Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS), add_fut)
-                .await
-                .map_err(|_| {
-                    format!(
-                        "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while fetching stream metadata."
-                    )
-                })?
-                .map_err(|e| format!("Failed to inspect stream torrent: {e:#}"))?;
-
-        let list_only = match response {
-            AddTorrentResponse::ListOnly(resp) => resp,
-            _ => return Err("Unexpected response while inspecting stream torrent.".to_string()),
-        };
-
-        let info_hash = list_only.info_hash.as_string();
-        let name = list_only
-            .info
-            .name()
-            .map(|n| n.to_string())
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| display_name.map(|s| s.to_string()))
-            .unwrap_or_else(|| info_hash.clone());
-
-        let mut files = Vec::new();
-        let mut total_bytes = 0u64;
-
-        for (idx, details) in list_only.info.iter_file_details().enumerate() {
-            let rel_path = details.filename.to_string();
-            let file_name = extract_file_name(&rel_path);
-            let size = details.len;
-            total_bytes = total_bytes.saturating_add(size);
-
-            files.push(StreamFileInfo {
-                idx,
-                path: rel_path,
-                name: file_name.clone(),
-                size,
-                is_video: is_video_filename(&file_name),
-                mime_type: detect_video_mime(&file_name).to_string(),
-            });
-        }
-
-        let recommended_file_idx = pick_default_video_file(&files);
-
-        Ok(StreamInspectResult {
-            info_hash,
-            name,
-            total_bytes,
-            files,
-            recommended_file_idx,
-            magnet,
-        })
-    }
-
     /// Start streaming a torrent file over localhost HTTP.
     /// Automatically stops and cleans up any previously active stream.
     pub async fn start_stream(
@@ -350,101 +268,162 @@ impl StreamEngine {
     ) -> Result<StreamSessionInfo, String> {
         let _guard = self.op_lock.lock().await;
 
-        let magnet = build_stream_magnet(magnet_or_hash, display_name, sources)?;
+        let (magnet, trackers) =
+            build_stream_magnet_and_trackers(magnet_or_hash, display_name, sources)?;
         let addr = self.ensure_http_server().await?;
         let session = self.get_session().await?;
 
-        // Cleanly stop any existing stream before starting a new one.
+        // Cleanly stop any existing stream before starting a new one so old cache is freed first.
         self.stop_active_locked(&session).await;
+        check_cache_disk_space(&self.cache_dir, 0)?;
 
-        // First inspect metadata (list_only) so we can pick the exact video file
-        // before downloading any bytes to disk.
-        let list_opts = AddTorrentOptions {
-            list_only: true,
-            ..Default::default()
-        };
-        let inspect_fut = session.add_torrent(AddTorrent::from_url(&magnet), Some(list_opts));
-        let inspect_resp = tokio::time::timeout(
-            Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
-            inspect_fut,
-        )
-        .await
-        .map_err(|_| {
-            format!(
-                "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while resolving torrent metadata."
-            )
-        })?
-        .map_err(|e| format!("Failed to resolve stream metadata: {e:#}"))?;
-
-        let list_only = match inspect_resp {
-            AddTorrentResponse::ListOnly(resp) => resp,
-            _ => return Err("Unexpected metadata response while starting stream.".to_string()),
-        };
-
-        let mut files = Vec::new();
-        for (idx, details) in list_only.info.iter_file_details().enumerate() {
-            let rel_path = details.filename.to_string();
-            let file_name = extract_file_name(&rel_path);
-            files.push(StreamFileInfo {
-                idx,
-                path: rel_path,
-                name: file_name.clone(),
-                size: details.len,
-                is_video: is_video_filename(&file_name),
-                mime_type: detect_video_mime(&file_name).to_string(),
-            });
-        }
-
-        if files.is_empty() {
-            return Err("Torrent contains no files to stream.".to_string());
-        }
-
-        let selected_idx = match requested_file_idx {
-            Some(idx) if idx < files.len() => idx,
-            _ => pick_default_video_file(&files)
-                .ok_or_else(|| "No playable file found in torrent.".to_string())?,
-        };
-
-        let token = next_session_token();
+        let token = next_session_token()?;
         let sub_folder = format!("s_{token}");
 
-        let add_opts = AddTorrentOptions {
-            overwrite: true,
-            only_files: Some(vec![selected_idx]),
-            sub_folder: Some(sub_folder),
-            ..Default::default()
-        };
+        // Avoid double peer metadata resolution:
+        // - If `requested_file_idx` is already known (e.g. from Torrentio), add directly once.
+        // - Otherwise resolve metadata once with `list_only: true`, pick the default video file,
+        //   and add immediately from cached `torrent_bytes` + `seen_peers` (no second peer fetch).
+        let (mut selected_idx, fallback_files, cached_torrent_bytes, torrent_id, handle) =
+            if let Some(req_idx) = requested_file_idx {
+                let add_opts = AddTorrentOptions {
+                    overwrite: true,
+                    only_files: Some(vec![req_idx]),
+                    sub_folder: Some(sub_folder),
+                    ..Default::default()
+                };
 
-        let add_fut = session.add_torrent(AddTorrent::from_url(&magnet), Some(add_opts));
-        let added = tokio::time::timeout(
-            Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
-            add_fut,
-        )
-        .await
-        .map_err(|_| {
-            format!("Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while starting stream.")
-        })?
-        .map_err(|e| format!("Failed to add stream torrent: {e:#}"))?;
+                let add_fut = session.add_torrent(AddTorrent::from_url(&magnet), Some(add_opts));
+                let added = tokio::time::timeout(
+                    Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
+                    add_fut,
+                )
+                .await
+                .map_err(|_| {
+                    format!(
+                        "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while starting stream."
+                    )
+                })?
+                .map_err(|e| format!("Failed to add stream torrent: {e:#}"))?;
 
-        let (torrent_id, handle) = match added {
-            AddTorrentResponse::Added(id, h) | AddTorrentResponse::AlreadyManaged(id, h) => (id, h),
-            AddTorrentResponse::ListOnly(_) => {
-                return Err("Torrent was unexpectedly added in list-only mode.".to_string());
-            }
-        };
+                let (tid, h) = match added {
+                    AddTorrentResponse::Added(id, h)
+                    | AddTorrentResponse::AlreadyManaged(id, h) => (id, h),
+                    AddTorrentResponse::ListOnly(_) => {
+                        return Err("Torrent was unexpectedly added in list-only mode.".to_string());
+                    }
+                };
+
+                (req_idx, Vec::new(), Vec::new(), tid, h)
+            } else {
+                let list_opts = AddTorrentOptions {
+                    list_only: true,
+                    ..Default::default()
+                };
+                let inspect_fut =
+                    session.add_torrent(AddTorrent::from_url(&magnet), Some(list_opts));
+                let inspect_resp = tokio::time::timeout(
+                    Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
+                    inspect_fut,
+                )
+                .await
+                .map_err(|_| {
+                    format!(
+                        "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while resolving torrent metadata."
+                    )
+                })?
+                .map_err(|e| format!("Failed to resolve stream metadata: {e:#}"))?;
+
+                let list_only = match inspect_resp {
+                    AddTorrentResponse::ListOnly(resp) => resp,
+                    _ => {
+                        return Err(
+                            "Unexpected metadata response while starting stream.".to_string()
+                        );
+                    }
+                };
+
+                let mut files = Vec::new();
+                for (idx, details) in list_only.info.iter_file_details().enumerate() {
+                    let rel_path = details.filename.to_string();
+                    let file_name = extract_file_name(&rel_path);
+                    files.push(StreamFileInfo {
+                        idx,
+                        path: rel_path,
+                        name: file_name.clone(),
+                        size: details.len,
+                        is_video: is_video_filename(&file_name),
+                        mime_type: detect_video_mime(&file_name).to_string(),
+                    });
+                }
+
+                if files.is_empty() {
+                    return Err("Torrent contains no files to stream.".to_string());
+                }
+
+                let picked_idx = pick_default_video_file(&files)
+                    .ok_or_else(|| "No playable file found in torrent.".to_string())?;
+
+                check_cache_disk_space(&self.cache_dir, files[picked_idx].size)?;
+
+                let raw_bytes = list_only.torrent_bytes.to_vec();
+                let add_opts = AddTorrentOptions {
+                    overwrite: true,
+                    only_files: Some(vec![picked_idx]),
+                    sub_folder: Some(sub_folder),
+                    initial_peers: (!list_only.seen_peers.is_empty())
+                        .then_some(list_only.seen_peers),
+                    trackers: (!trackers.is_empty()).then_some(trackers.clone()),
+                    ..Default::default()
+                };
+
+                let add_source = if !raw_bytes.is_empty() {
+                    AddTorrent::from_bytes(list_only.torrent_bytes)
+                } else {
+                    AddTorrent::from_url(&magnet)
+                };
+
+                let add_fut = session.add_torrent(add_source, Some(add_opts));
+                let added = tokio::time::timeout(
+                    Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
+                    add_fut,
+                )
+                .await
+                .map_err(|_| {
+                    format!(
+                        "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while starting stream."
+                    )
+                })?
+                .map_err(|e| format!("Failed to add stream torrent: {e:#}"))?;
+
+                let (tid, h) = match added {
+                    AddTorrentResponse::Added(id, h)
+                    | AddTorrentResponse::AlreadyManaged(id, h) => (id, h),
+                    AddTorrentResponse::ListOnly(_) => {
+                        return Err("Torrent was unexpectedly added in list-only mode.".to_string());
+                    }
+                };
+
+                (picked_idx, files, raw_bytes, tid, h)
+            };
 
         // Ensure metadata is ready on the managed torrent handle before returning the URL.
-        tokio::time::timeout(
+        if let Err(err) = tokio::time::timeout(
             Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
             handle.wait_until_initialized(),
         )
         .await
-        .map_err(|_| "Timed out while initializing stream torrent.".to_string())?
-        .map_err(|e| format!("Stream torrent initialization failed: {e:#}"))?;
+        .map_err(|_| "Timed out while initializing stream torrent.".to_string())
+        .and_then(|r| r.map_err(|e| format!("Stream torrent initialization failed: {e:#}")))
+        {
+            let _ = session.delete(TorrentIdOrHash::Id(torrent_id), true).await;
+            cleanup_stream_subfolders(&self.cache_dir);
+            return Err(err);
+        }
 
-        // Extract authoritative metadata from the live handle.
+        // Extract authoritative metadata and cached torrent bytes from the live handle.
         let ih = handle.info_hash().as_string();
-        let (info_hash, torrent_name, live_files) = handle
+        let (info_hash, torrent_name, live_files, live_torrent_bytes) = handle
             .with_metadata(|meta| {
                 let tname = meta
                     .info
@@ -467,20 +446,52 @@ impl StreamEngine {
                         mime_type: detect_video_mime(&fname).to_string(),
                     });
                 }
-                (ih.clone(), tname, parsed)
+                (ih.clone(), tname, parsed, meta.torrent_bytes.to_vec())
             })
             .map_err(|e| format!("Failed to read initialized stream metadata: {e:#}"))?;
 
         let final_files = if live_files.is_empty() {
-            files
+            fallback_files
         } else {
             live_files
         };
+
+        if final_files.is_empty() {
+            let _ = session.delete(TorrentIdOrHash::Id(torrent_id), true).await;
+            cleanup_stream_subfolders(&self.cache_dir);
+            return Err("Torrent contains no files to stream.".to_string());
+        }
+
+        // If a caller-supplied file_idx turned out to be out of range, gracefully fall back
+        // to the best video file and update librqbit's selection without failing the stream.
+        if selected_idx >= final_files.len() {
+            let fallback_idx = pick_default_video_file(&final_files)
+                .ok_or_else(|| "No playable file found in torrent.".to_string())?;
+            let mut only = HashSet::new();
+            only.insert(fallback_idx);
+            session
+                .update_only_files(&handle, &only)
+                .await
+                .map_err(|e| format!("Failed to select fallback video file: {e:#}"))?;
+            selected_idx = fallback_idx;
+        }
 
         let chosen = final_files
             .get(selected_idx)
             .cloned()
             .ok_or_else(|| format!("Selected file index {selected_idx} is out of range."))?;
+
+        if let Err(err) = check_cache_disk_space(&self.cache_dir, chosen.size) {
+            let _ = session.delete(TorrentIdOrHash::Id(torrent_id), true).await;
+            cleanup_stream_subfolders(&self.cache_dir);
+            return Err(err);
+        }
+
+        let torrent_bytes = if !live_torrent_bytes.is_empty() {
+            live_torrent_bytes
+        } else {
+            cached_torrent_bytes
+        };
 
         let stream_url = build_stream_url(addr, &token, chosen.idx, &chosen.name);
 
@@ -488,6 +499,8 @@ impl StreamEngine {
             token: token.clone(),
             torrent_id,
             handle,
+            torrent_bytes,
+            trackers,
             info_hash: info_hash.clone(),
             torrent_name: torrent_name.clone(),
             file_idx: chosen.idx,
@@ -528,7 +541,8 @@ impl StreamEngine {
     }
 
     /// Switch to another file inside the currently active torrent (e.g. next episode
-    /// in a season pack) without re-fetching metadata.
+    /// in a season pack) without re-fetching metadata, reclaiming the previous file's
+    /// cached disk space.
     pub async fn switch_file(&self, new_file_idx: usize) -> Result<StreamSessionInfo, String> {
         let _guard = self.op_lock.lock().await;
 
@@ -547,21 +561,124 @@ impl StreamEngine {
             .cloned()
             .ok_or_else(|| format!("File index {new_file_idx} is out of range."))?;
 
-        let mut only = HashSet::new();
-        only.insert(new_file_idx);
+        let new_token = next_session_token()?;
+        let new_url = build_stream_url(addr, &new_token, chosen.idx, &chosen.name);
 
-        session
-            .update_only_files(&current.handle, &only)
+        // If switching to the exact same file, keep existing cached bytes and just rotate token.
+        if new_file_idx == current.file_idx {
+            let updated = ActiveStream {
+                token: new_token.clone(),
+                stream_url: new_url.clone(),
+                ..current.clone()
+            };
+            {
+                let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
+                *slot = Some(updated);
+            }
+            return Ok(StreamSessionInfo {
+                session_token: new_token,
+                stream_url: new_url,
+                info_hash: current.info_hash,
+                torrent_name: current.torrent_name,
+                file_idx: chosen.idx,
+                file_name: chosen.name,
+                file_path: chosen.path,
+                file_size: chosen.size,
+                mime_type: chosen.mime_type,
+                files: current.files,
+            });
+        }
+
+        // Reclaim the previous episode's temporary cache by deleting the old torrent instance
+        // (releasing file handles on Windows) and immediately re-adding from cached `torrent_bytes`
+        // + already-connected peers + trackers so metadata resolution takes ~0ms.
+        let (torrent_id, handle) = if !current.torrent_bytes.is_empty() {
+            let live_peers = collect_live_peers(&current.handle);
+
+            // Clear active slot first so no new HTTP requests touch the outgoing torrent.
+            {
+                let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
+                *slot = None;
+            }
+
+            // Drop our local clone of `current.handle` after deleting so handles release cleanly.
+            let old_torrent_id = current.torrent_id;
+            let torrent_bytes = current.torrent_bytes.clone();
+            let trackers = current.trackers.clone();
+            drop(current.handle);
+
+            if let Err(err) = session
+                .delete(TorrentIdOrHash::Id(old_torrent_id), true)
+                .await
+            {
+                log::warn!(
+                    "Failed to delete previous stream torrent #{old_torrent_id} while switching file: {err:#}"
+                );
+            }
+            cleanup_stream_subfolders(&self.cache_dir);
+            check_cache_disk_space(&self.cache_dir, chosen.size)?;
+
+            let sub_folder = format!("s_{new_token}");
+            let add_opts = AddTorrentOptions {
+                overwrite: true,
+                only_files: Some(vec![new_file_idx]),
+                sub_folder: Some(sub_folder),
+                initial_peers: (!live_peers.is_empty()).then_some(live_peers),
+                trackers: (!trackers.is_empty()).then_some(trackers),
+                ..Default::default()
+            };
+
+            let add_fut =
+                session.add_torrent(AddTorrent::from_bytes(torrent_bytes), Some(add_opts));
+            let added = tokio::time::timeout(
+                Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
+                add_fut,
+            )
             .await
+            .map_err(|_| {
+                format!(
+                    "Timed out after {STREAM_METADATA_TIMEOUT_SECS}s while switching stream file."
+                )
+            })?
             .map_err(|e| format!("Failed to switch stream file: {e:#}"))?;
 
-        let new_token = next_session_token();
-        let new_url = build_stream_url(addr, &new_token, chosen.idx, &chosen.name);
+            let (tid, h) = match added {
+                AddTorrentResponse::Added(id, h) | AddTorrentResponse::AlreadyManaged(id, h) => {
+                    (id, h)
+                }
+                AddTorrentResponse::ListOnly(_) => {
+                    return Err("Torrent was unexpectedly added in list-only mode.".to_string());
+                }
+            };
+
+            tokio::time::timeout(
+                Duration::from_secs(STREAM_METADATA_TIMEOUT_SECS),
+                h.wait_until_initialized(),
+            )
+            .await
+            .map_err(|_| "Timed out while initializing switched stream file.".to_string())?
+            .map_err(|e| format!("Switched stream file initialization failed: {e:#}"))?;
+
+            (tid, h)
+        } else {
+            check_cache_disk_space(&self.cache_dir, chosen.size)?;
+            let mut only = HashSet::new();
+            only.insert(new_file_idx);
+
+            session
+                .update_only_files(&current.handle, &only)
+                .await
+                .map_err(|e| format!("Failed to switch stream file: {e:#}"))?;
+
+            (current.torrent_id, current.handle)
+        };
 
         let updated = ActiveStream {
             token: new_token.clone(),
-            torrent_id: current.torrent_id,
-            handle: current.handle,
+            torrent_id,
+            handle,
+            torrent_bytes: current.torrent_bytes,
+            trackers: current.trackers,
             info_hash: current.info_hash.clone(),
             torrent_name: current.torrent_name.clone(),
             file_idx: chosen.idx,
@@ -577,6 +694,14 @@ impl StreamEngine {
             let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
             *slot = Some(updated);
         }
+
+        log::info!(
+            "Switched torrent stream to file #{}: '{}' ({} bytes) -> {}",
+            chosen.idx,
+            chosen.name,
+            chosen.size,
+            new_url
+        );
 
         Ok(StreamSessionInfo {
             session_token: new_token,
@@ -676,10 +801,27 @@ impl StreamEngine {
 
     /// Best-effort synchronous cleanup invoked on application exit.
     pub fn cleanup_on_exit(&self) {
-        {
+        let prev = {
             let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
-            *slot = None;
+            slot.take()
+        };
+
+        // Release librqbit file handles before deleting temporary cache files
+        // (critical on Windows where open handles prevent directory deletion).
+        if let (Some(active), Some(session)) = (prev, self.session.get()) {
+            if tokio::runtime::Handle::try_current().is_err() {
+                let session = Arc::clone(session);
+                let torrent_id = active.torrent_id;
+                let _ = tauri::async_runtime::block_on(async move {
+                    let _ = tokio::time::timeout(
+                        Duration::from_secs(2),
+                        session.delete(TorrentIdOrHash::Id(torrent_id), true),
+                    )
+                    .await;
+                });
+            }
         }
+
         cleanup_dir_contents(&self.cache_dir);
     }
 
@@ -729,6 +871,16 @@ async fn handle_stream_request(
     AxumPath(params): AxumPath<StreamRouteParams>,
     headers: HeaderMap,
 ) -> impl IntoResponse {
+    // Reject DNS rebinding attempts by requiring an exact loopback Host header.
+    let host_ok = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.eq_ignore_ascii_case(&state.expected_host))
+        .unwrap_or(false);
+    if !host_ok {
+        return (StatusCode::FORBIDDEN, "Invalid Host header").into_response();
+    }
+
     let active = {
         let slot = state.active.read().unwrap_or_else(|e| e.into_inner());
         slot.clone()
@@ -738,7 +890,9 @@ async fn handle_stream_request(
         return (StatusCode::NOT_FOUND, "No active stream").into_response();
     };
 
-    if active.token != params.token || active.file_idx != params.file_id {
+    if !constant_time_eq(active.token.as_bytes(), params.token.as_bytes())
+        || active.file_idx != params.file_id
+    {
         return (StatusCode::NOT_FOUND, "Stream session expired or invalid").into_response();
     }
 
@@ -844,13 +998,27 @@ async fn handle_stream_request(
 // Pure Helper Functions (self-contained, no dependency on torrent.rs)
 // ---------------------------------------------------------------------------
 
-fn next_session_token() -> String {
-    let seq = SESSION_TOKEN_SEQ.fetch_add(1, Ordering::Relaxed);
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    format!("{nanos:x}_{seq:x}")
+fn next_session_token() -> Result<String, String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes)
+        .map_err(|e| format!("Failed to generate secure stream session token: {e}"))?;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    Ok(out)
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
 }
 
 fn build_stream_url(addr: SocketAddr, token: &str, file_idx: usize, file_name: &str) -> String {
@@ -928,17 +1096,73 @@ fn parse_byte_range(header_val: &str, total_len: u64) -> Option<(u64, u64)> {
     }
 }
 
-fn build_stream_magnet(
+fn percent_decode_query(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
+        {
+            out.push((hi << 4) | lo);
+            i += 3;
+            continue;
+        }
+        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn is_valid_tracker_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.starts_with("udp://")
+        || lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("ws://")
+        || lower.starts_with("wss://")
+}
+
+fn build_stream_magnet_and_trackers(
     magnet_or_hash: &str,
     display_name: Option<&str>,
     sources: &[String],
-) -> Result<String, String> {
+) -> Result<(String, Vec<String>), String> {
     let raw = magnet_or_hash.trim();
     if raw.is_empty() {
         return Err("Empty magnet link or info hash.".to_string());
     }
 
+    let mut seen_trackers = HashSet::new();
+    let mut trackers = Vec::new();
+
     let mut magnet = if raw.to_ascii_lowercase().starts_with("magnet:?") {
+        if let Some((_, query)) = raw.split_once('?') {
+            for pair in query.split('&') {
+                if let Some((k, v)) = pair.split_once('=')
+                    && k.eq_ignore_ascii_case("tr")
+                {
+                    let decoded = percent_decode_query(v);
+                    let cleaned = decoded.trim();
+                    if !cleaned.is_empty()
+                        && is_valid_tracker_url(cleaned)
+                        && seen_trackers.insert(cleaned.to_ascii_lowercase())
+                    {
+                        trackers.push(cleaned.to_string());
+                    }
+                }
+            }
+        }
         raw.to_string()
     } else {
         let is_hex_v1 = raw.len() == 40 && raw.chars().all(|c| c.is_ascii_hexdigit());
@@ -957,22 +1181,14 @@ fn build_stream_magnet(
         url
     };
 
-    let mut seen_trackers = HashSet::new();
     let mut append_tracker = |tr: &str| {
         let cleaned = tr.trim().strip_prefix("tracker:").unwrap_or(tr.trim()).trim();
-        if cleaned.is_empty() {
+        if cleaned.is_empty() || !is_valid_tracker_url(cleaned) {
             return;
         }
         let lower = cleaned.to_ascii_lowercase();
-        if !(lower.starts_with("udp://")
-            || lower.starts_with("http://")
-            || lower.starts_with("https://")
-            || lower.starts_with("ws://")
-            || lower.starts_with("wss://"))
-        {
-            return;
-        }
         if seen_trackers.insert(lower) {
+            trackers.push(cleaned.to_string());
             magnet.push_str("&tr=");
             magnet.push_str(&percent_encode_query(cleaned));
         }
@@ -985,7 +1201,70 @@ fn build_stream_magnet(
         append_tracker(tr);
     }
 
-    Ok(magnet)
+    Ok((magnet, trackers))
+}
+
+fn collect_live_peers(handle: &ManagedTorrent) -> Vec<SocketAddr> {
+    let Some(live) = handle.live() else {
+        return Vec::new();
+    };
+    let snapshot = live.per_peer_stats_snapshot(PeerStatsFilter::default());
+    snapshot
+        .peers
+        .keys()
+        .filter_map(|addr_str| addr_str.parse::<SocketAddr>().ok())
+        .collect()
+}
+
+#[cfg(windows)]
+fn available_disk_space(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+
+    let _ = fs::create_dir_all(dir);
+    let mut wide: Vec<u16> = dir.as_os_str().encode_wide().collect();
+    wide.push(0);
+
+    let mut free_bytes_available = 0u64;
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free_bytes_available,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    if ok != 0 {
+        Some(free_bytes_available)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+fn available_disk_space(_dir: &Path) -> Option<u64> {
+    None
+}
+
+fn check_cache_disk_space(cache_dir: &Path, expected_file_bytes: u64) -> Result<(), String> {
+    let Some(free_bytes) = available_disk_space(cache_dir) else {
+        return Ok(());
+    };
+    if free_bytes < MIN_FREE_DISK_BYTES {
+        let free_mb = free_bytes / (1024 * 1024);
+        return Err(format!(
+            "Not enough free disk space in stream cache ({free_mb} MB available). Please free up space and try again."
+        ));
+    }
+    if expected_file_bytes > 0 && free_bytes < expected_file_bytes {
+        log::warn!(
+            "Low free disk space in stream cache '{}': {} MB available for {} MB file",
+            cache_dir.display(),
+            free_bytes / (1024 * 1024),
+            expected_file_bytes / (1024 * 1024)
+        );
+    }
+    Ok(())
 }
 
 fn extract_file_name(path: &str) -> String {
@@ -1060,6 +1339,25 @@ fn cleanup_dir_contents(dir: &Path) {
     }
 }
 
+/// Remove only ephemeral stream session subfolders (`s_*`), preserving `subs/`.
+fn cleanup_stream_subfolders(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir()
+            && entry
+                .file_name()
+                .to_str()
+                .map(|n| n.starts_with("s_"))
+                .unwrap_or(false)
+        {
+            let _ = fs::remove_dir_all(&path);
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Unit Tests
 // ---------------------------------------------------------------------------
@@ -1085,11 +1383,39 @@ mod tests {
     fn test_build_stream_magnet_from_hash() {
         let hash = "0123456789abcdef0123456789abcdef01234567";
         let sources = vec!["tracker:udp://custom.example:80/announce".to_string()];
-        let magnet = build_stream_magnet(hash, Some("My Movie 2026"), &sources).unwrap();
+        let (magnet, trackers) =
+            build_stream_magnet_and_trackers(hash, Some("My Movie 2026"), &sources).unwrap();
         assert!(magnet.starts_with(&format!("magnet:?xt=urn:btih:{hash}")));
         assert!(magnet.contains("&dn=My%20Movie%202026"));
         assert!(magnet.contains("custom.example"));
         assert!(magnet.contains("tracker.opentrackr.org"));
+        assert!(trackers.iter().any(|t| t == "udp://custom.example:80/announce"));
+        assert!(trackers.len() >= DEFAULT_STREAM_TRACKERS.len() + 1);
+    }
+
+    #[test]
+    fn test_build_stream_magnet_preserves_existing_trackers() {
+        let raw = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=udp%3A%2F%2Fembedded.example%3A1337%2Fannounce";
+        let (magnet, trackers) = build_stream_magnet_and_trackers(raw, None, &[]).unwrap();
+        assert!(magnet.contains("embedded.example"));
+        assert!(trackers.iter().any(|t| t == "udp://embedded.example:1337/announce"));
+    }
+
+    #[test]
+    fn test_cleanup_stream_subfolders_preserves_subs() {
+        let base = std::env::temp_dir().join(format!("cinesoft_test_{}", next_session_token().unwrap()));
+        let s_dir = base.join("s_abc123");
+        let subs_dir = base.join("subs");
+        fs::create_dir_all(&s_dir).unwrap();
+        fs::create_dir_all(&subs_dir).unwrap();
+        fs::write(s_dir.join("ep1.mkv"), b"dummy").unwrap();
+        fs::write(subs_dir.join("ep1.tr.srt"), b"sub").unwrap();
+
+        cleanup_stream_subfolders(&base);
+
+        assert!(!s_dir.exists());
+        assert!(subs_dir.join("ep1.tr.srt").exists());
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -1129,5 +1455,18 @@ mod tests {
         assert_eq!(detect_video_mime("movie.mp4"), "video/mp4");
         assert_eq!(detect_video_mime("clip.webm"), "video/webm");
         assert_eq!(detect_video_mime("notes.txt"), "application/octet-stream");
+    }
+
+    #[test]
+    fn test_next_session_token_is_random_hex() {
+        let t1 = next_session_token().unwrap();
+        let t2 = next_session_token().unwrap();
+        assert_eq!(t1.len(), 32);
+        assert_eq!(t2.len(), 32);
+        assert!(t1.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(t1, t2);
+        assert!(constant_time_eq(t1.as_bytes(), t1.as_bytes()));
+        assert!(!constant_time_eq(t1.as_bytes(), t2.as_bytes()));
+        assert!(!constant_time_eq(b"short", b"longer"));
     }
 }

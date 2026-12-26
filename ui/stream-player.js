@@ -6,9 +6,37 @@
 
   const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
   const HUD_HIDE_DELAY_MS = 2800;
+  const CLICK_DEBOUNCE_MS = 220;
+  const WATCH_PROGRESS_STORAGE_KEY = "cinesoft_watch_progress_v1";
+  const WATCH_PROGRESS_MAX_ITEMS = 200;
+  const SUB_PREFS_STORAGE_KEY = "cinesoft_player_sub_prefs_v1";
+  const NEXT_EP_COUNTDOWN_SECS = 8;
+
+  function loadSubPrefs() {
+    try {
+      const raw = localStorage.getItem(SUB_PREFS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const scale = Number(parsed?.scale);
+        const pos = Number(parsed?.pos);
+        return {
+          scale: Number.isFinite(scale) ? Math.max(0.4, Math.min(2.5, scale)) : 1.0,
+          pos: Number.isFinite(pos) ? Math.max(10, Math.min(100, Math.round(pos))) : 100,
+        };
+      }
+    } catch (_) {}
+    return { scale: 1.0, pos: 100 };
+  }
+
+  function saveSubPrefs(prefs) {
+    try {
+      localStorage.setItem(SUB_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
 
   const state = {
     isOpen: false,
+    requestSeq: 0,
     mode: "stream",      // "stream" | "local"
     isLoading: false,
     error: null,
@@ -30,7 +58,19 @@
     isFullscreen: false,
     hudVisible: true,
     hudTimer: null,
+    clickTimer: null,
+    osdTimer: null,
+    resumeTimer: null,
+    resumeChecked: false,
+    resumeTargetTime: 0,
+    lastProgressSaveAt: 0,
+    nextEpTimer: null,
+    nextEpCountdown: 0,
+    nextEpTargetIdx: null,
+    nextEpDismissedForIdx: null,
+    subPrefs: loadSubPrefs(),
     pollTimer: null,
+    pollSeq: 0,
     seeking: false,
     seekPreviewTime: 0,
     openMenu: null,      // "audio" | "subs" | "speed" | "files" | null
@@ -110,6 +150,271 @@
     return parts[parts.length - 1] || pathStr;
   }
 
+  function parseSeasonEpisodeFromName(fileName, filePath, fallbackSeason = null) {
+    const candidates = [fileName, filePath].filter(Boolean).map(String);
+    for (const raw of candidates) {
+      // Standard S01E02 / S1.E2 / S01 - E02
+      let m = raw.match(/(?:^|[\s._\-\[\(])S(\d{1,2})[\s._\-]*E(\d{1,4})(?=$|[\s._\-\]\)]|E\d)/i);
+      if (m) {
+        return { season: Number(m[1]), episode: Number(m[2]) };
+      }
+      // Alternate 1x02 / 01x02
+      m = raw.match(/(?:^|[\s._\-\[\(])(\d{1,2})x(\d{1,3})(?=$|[\s._\-\]\)])/i);
+      if (m) {
+        return { season: Number(m[1]), episode: Number(m[2]) };
+      }
+      // Verbose "Season 1 Episode 2"
+      m = raw.match(/Season[\s._\-]*(\d{1,2})[\s._\-]*Episode[\s._\-]*(\d{1,4})/i);
+      if (m) {
+        return { season: Number(m[1]), episode: Number(m[2]) };
+      }
+    }
+
+    // Fallback: folder has Season X and filename has E02 / EP02 / " - 02 "
+    let season = fallbackSeason;
+    if (filePath) {
+      const folderSeason = String(filePath).match(/(?:Season|S)[\s._\-]*(\d{1,2})(?:[\\/]|$)/i);
+      if (folderSeason) {
+        season = Number(folderSeason[1]);
+      }
+    }
+
+    if (season != null && fileName) {
+      const epMatch =
+        String(fileName).match(/(?:^|[\s._\-\[\(])(?:EP?|Episode)[\s._\-]*(\d{1,4})(?=$|[\s._\-\]\)])/i) ||
+        String(fileName).match(/\s-\s(\d{1,4})(?=$|[\s._\-\[\(])/);
+      if (epMatch) {
+        const epNum = Number(epMatch[1]);
+        if (epNum > 0 && epNum < 1900) {
+          return { season, episode: epNum };
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function loadWatchProgressMap() {
+    try {
+      const raw = localStorage.getItem(WATCH_PROGRESS_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function persistWatchProgressMap(map) {
+    try {
+      const entries = Object.entries(map);
+      if (entries.length > WATCH_PROGRESS_MAX_ITEMS) {
+        entries.sort((a, b) => (b[1]?.updatedAt || 0) - (a[1]?.updatedAt || 0));
+        map = Object.fromEntries(entries.slice(0, WATCH_PROGRESS_MAX_ITEMS));
+      }
+      localStorage.setItem(WATCH_PROGRESS_STORAGE_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function getWatchProgressKey() {
+    if (state.mode === "local" && state.meta.videoPath) {
+      return `local:${String(state.meta.videoPath).toLowerCase()}`;
+    }
+    if (state.mode === "stream") {
+      if (state.meta.imdbId) {
+        if (state.meta.season != null && state.meta.episode != null) {
+          return `ep:${state.meta.imdbId}:S${state.meta.season}E${state.meta.episode}`;
+        }
+        const vidCount = state.session?.files
+          ? state.session.files.filter((f) => f.is_video).length
+          : 0;
+        if (vidCount <= 1) {
+          return `movie:${state.meta.imdbId}`;
+        }
+      }
+      if (state.session?.info_hash) {
+        return `stream:${state.session.info_hash}:${state.session.file_idx}`;
+      }
+    }
+    return null;
+  }
+
+  function saveWatchProgress(force = false) {
+    const p = state.player;
+    if (!p || !p.open || !Number.isFinite(p.duration) || p.duration <= 60) return;
+    const key = getWatchProgressKey();
+    if (!key) return;
+
+    const now = Date.now();
+    if (!force && now - state.lastProgressSaveAt < 5000) return;
+    state.lastProgressSaveAt = now;
+
+    const map = loadWatchProgressMap();
+    const ratio = p.time_pos / p.duration;
+    const remaining = p.duration - p.time_pos;
+
+    if (p.eof_reached || (ratio >= 0.93 && remaining < 180)) {
+      if (key in map) {
+        delete map[key];
+        persistWatchProgressMap(map);
+      }
+      return;
+    }
+
+    if (p.time_pos >= 15) {
+      map[key] = {
+        timePos: Math.floor(p.time_pos),
+        duration: Math.floor(p.duration),
+        updatedAt: now,
+      };
+      persistWatchProgressMap(map);
+    }
+  }
+
+  function hideResumeBanner() {
+    clearTimeout(state.resumeTimer);
+    state.resumeTimer = null;
+    state.resumeTargetTime = 0;
+    if (els.resumeBanner) els.resumeBanner.hidden = true;
+  }
+
+  function maybeShowResumeBanner(playerState) {
+    if (state.resumeChecked || state.isLoading || state.error) return;
+    if (!playerState || !playerState.open || playerState.duration <= 60) return;
+
+    state.resumeChecked = true;
+    const key = getWatchProgressKey();
+    if (!key) return;
+
+    const saved = loadWatchProgressMap()[key];
+    if (
+      !saved ||
+      !Number.isFinite(saved.timePos) ||
+      saved.timePos < 15 ||
+      saved.timePos >= playerState.duration - 25 ||
+      Math.abs(playerState.time_pos - saved.timePos) < 10
+    ) {
+      return;
+    }
+
+    state.resumeTargetTime = saved.timePos;
+    if (els.resumeText) {
+      els.resumeText.textContent = `Resume from ${formatTime(saved.timePos)}?`;
+    }
+    if (els.resumeBanner) {
+      els.resumeBanner.hidden = false;
+    }
+    clearTimeout(state.resumeTimer);
+    state.resumeTimer = setTimeout(() => {
+      hideResumeBanner();
+    }, 12000);
+  }
+
+  function showOsd(text, durationMs = 1100) {
+    if (!els.osd || !state.isOpen) return;
+    els.osd.textContent = text;
+    els.osd.hidden = false;
+    els.osd.classList.add("sp-osd-visible");
+    clearTimeout(state.osdTimer);
+    state.osdTimer = setTimeout(() => {
+      if (!els.osd) return;
+      els.osd.classList.remove("sp-osd-visible");
+      setTimeout(() => {
+        if (els.osd && !els.osd.classList.contains("sp-osd-visible")) {
+          els.osd.hidden = true;
+        }
+      }, 180);
+    }, durationMs);
+  }
+
+  function getOrderedStreamVideoFiles() {
+    if (state.mode !== "stream" || !state.session || !Array.isArray(state.session.files)) {
+      return [];
+    }
+    const videos = state.session.files.filter((f) => f.is_video);
+    const list = videos.length > 0 ? [...videos] : [...state.session.files];
+    list.sort((a, b) =>
+      String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      })
+    );
+    return list;
+  }
+
+  function getNextStreamFile() {
+    if (state.mode !== "stream" || !state.session) return null;
+    const list = getOrderedStreamVideoFiles();
+    if (list.length <= 1) return null;
+    const pos = list.findIndex((f) => f.idx === state.session.file_idx);
+    if (pos === -1 || pos >= list.length - 1) return null;
+    return list[pos + 1];
+  }
+
+  function updateNextEpisodeButton() {
+    if (!els.nextEpBtn) return;
+    const nextFile = getNextStreamFile();
+    if (nextFile) {
+      els.nextEpBtn.hidden = false;
+      els.nextEpBtn.title = `Next: ${nextFile.name}`;
+    } else {
+      els.nextEpBtn.hidden = true;
+    }
+  }
+
+  function hideNextEpisodeCard() {
+    if (state.nextEpTimer) {
+      clearInterval(state.nextEpTimer);
+      state.nextEpTimer = null;
+    }
+    state.nextEpCountdown = 0;
+    state.nextEpTargetIdx = null;
+    if (els.nextEpCard) els.nextEpCard.hidden = true;
+  }
+
+  function startNextEpisodeCountdown(nextFile) {
+    if (!nextFile || !els.nextEpCard) return;
+    if (state.nextEpTimer && state.nextEpTargetIdx === nextFile.idx) return;
+
+    hideNextEpisodeCard();
+    state.nextEpTargetIdx = nextFile.idx;
+    state.nextEpCountdown = NEXT_EP_COUNTDOWN_SECS;
+    els.nextEpName.textContent = nextFile.name;
+    els.nextEpCountdownEl.textContent = `Playing in ${state.nextEpCountdown}s...`;
+    els.nextEpCard.hidden = false;
+    showHud(false);
+
+    state.nextEpTimer = setInterval(() => {
+      if (!state.isOpen || state.mode !== "stream") {
+        hideNextEpisodeCard();
+        return;
+      }
+      state.nextEpCountdown -= 1;
+      if (state.nextEpCountdown <= 0) {
+        const targetIdx = state.nextEpTargetIdx;
+        hideNextEpisodeCard();
+        if (targetIdx != null) {
+          switchStreamFile(targetIdx);
+        }
+        return;
+      }
+      if (els.nextEpCountdownEl) {
+        els.nextEpCountdownEl.textContent = `Playing in ${state.nextEpCountdown}s...`;
+      }
+    }, 1000);
+  }
+
+  async function applySavedSubPrefs() {
+    try {
+      await Promise.all([
+        invoke("player_set_sub_scale", { scale: state.subPrefs.scale }),
+        invoke("player_set_sub_pos", { pos: state.subPrefs.pos }),
+      ]);
+    } catch (err) {
+      console.warn("Could not apply saved subtitle preferences:", err);
+    }
+  }
+
   function ensureOverlay() {
     if (overlayEl && els.hud) return;
     overlayEl = document.getElementById("stream-player-overlay");
@@ -117,6 +422,24 @@
 
     overlayEl.innerHTML = `
       <div class="sp-backdrop" id="sp-backdrop"></div>
+
+      <div class="sp-osd" id="sp-osd" hidden></div>
+
+      <div class="sp-resume-banner" id="sp-resume-banner" hidden>
+        <span class="sp-resume-text" id="sp-resume-text">Resume from 00:00?</span>
+        <button type="button" class="sp-resume-action" id="sp-resume-btn">Resume</button>
+        <button type="button" class="sp-resume-dismiss" id="sp-resume-dismiss" title="Dismiss">×</button>
+      </div>
+
+      <div class="sp-next-ep-card" id="sp-next-ep-card" hidden>
+        <div class="sp-next-ep-kicker">Up Next</div>
+        <div class="sp-next-ep-name" id="sp-next-ep-name"></div>
+        <div class="sp-next-ep-countdown" id="sp-next-ep-countdown">Playing in 8s...</div>
+        <div class="sp-next-ep-actions">
+          <button type="button" class="sp-next-ep-play" id="sp-next-ep-play-now">Play Now</button>
+          <button type="button" class="sp-next-ep-cancel" id="sp-next-ep-cancel">Cancel</button>
+        </div>
+      </div>
 
       <div class="sp-center-status" id="sp-center-status" hidden>
         <div class="sp-spinner" id="sp-spinner"></div>
@@ -183,6 +506,13 @@
                 </svg>
               </button>
 
+              <button type="button" class="sp-icon-btn" id="sp-next-ep-btn" title="Next Episode" hidden>
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                  <rect x="17" y="5" width="2.5" height="14" rx="1"></rect>
+                </svg>
+              </button>
+
               <div class="sp-volume-group">
                 <button type="button" class="sp-icon-btn" id="sp-mute-btn" title="Mute (M)">
                   <svg class="sp-ico-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -243,6 +573,16 @@
 
     els = {
       backdrop: overlayEl.querySelector("#sp-backdrop"),
+      osd: overlayEl.querySelector("#sp-osd"),
+      resumeBanner: overlayEl.querySelector("#sp-resume-banner"),
+      resumeText: overlayEl.querySelector("#sp-resume-text"),
+      resumeBtn: overlayEl.querySelector("#sp-resume-btn"),
+      resumeDismiss: overlayEl.querySelector("#sp-resume-dismiss"),
+      nextEpCard: overlayEl.querySelector("#sp-next-ep-card"),
+      nextEpName: overlayEl.querySelector("#sp-next-ep-name"),
+      nextEpCountdownEl: overlayEl.querySelector("#sp-next-ep-countdown"),
+      nextEpPlayNow: overlayEl.querySelector("#sp-next-ep-play-now"),
+      nextEpCancel: overlayEl.querySelector("#sp-next-ep-cancel"),
       centerStatus: overlayEl.querySelector("#sp-center-status"),
       spinner: overlayEl.querySelector("#sp-spinner"),
       statusTitle: overlayEl.querySelector("#sp-status-title"),
@@ -268,6 +608,7 @@
       icoPause: overlayEl.querySelector(".sp-ico-pause"),
       back10Btn: overlayEl.querySelector("#sp-back10-btn"),
       fwd10Btn: overlayEl.querySelector("#sp-fwd10-btn"),
+      nextEpBtn: overlayEl.querySelector("#sp-next-ep-btn"),
       muteBtn: overlayEl.querySelector("#sp-mute-btn"),
       icoVol: overlayEl.querySelector(".sp-ico-vol"),
       icoMuted: overlayEl.querySelector(".sp-ico-muted"),
@@ -325,6 +666,7 @@
       showHud(true);
       return;
     }
+    hideNextEpisodeCard();
     showHud(false);
     renderMenus();
     if (next === "files") els.filesMenu.hidden = false;
@@ -344,6 +686,7 @@
     try {
       await invoke("player_set_audio_delay", { delay: clamped });
       if (state.player) state.player.audio_delay = clamped;
+      showOsd(`Audio Delay: ${formatDelay(clamped)}`);
       if (state.openMenu === "audio") renderAudioMenu();
     } catch (err) {
       console.error("Audio delay update failed:", err);
@@ -487,10 +830,56 @@
     try {
       await invoke("player_set_sub_delay", { delay: clamped });
       if (state.player) state.player.sub_delay = clamped;
+      showOsd(`Sub Delay: ${formatDelay(clamped)}`);
       if (state.openMenu === "subs") renderSubtitlesMenu();
     } catch (err) {
       console.error("Sub delay update failed:", err);
     }
+  }
+
+  async function setSubScale(scale) {
+    const clamped = Math.max(0.4, Math.min(2.5, Math.round(scale * 20) / 20));
+    try {
+      await invoke("player_set_sub_scale", { scale: clamped });
+      state.subPrefs.scale = clamped;
+      saveSubPrefs(state.subPrefs);
+      if (state.player) state.player.sub_scale = clamped;
+      showOsd(`Subtitle Size: ${Math.round(clamped * 100)}%`);
+      if (state.openMenu === "subs") renderSubtitlesMenu();
+    } catch (err) {
+      console.error("Sub scale update failed:", err);
+    }
+  }
+
+  async function setSubPos(pos) {
+    const clamped = Math.max(10, Math.min(100, Math.round(pos)));
+    try {
+      await invoke("player_set_sub_pos", { pos: clamped });
+      state.subPrefs.pos = clamped;
+      saveSubPrefs(state.subPrefs);
+      if (state.player) state.player.sub_pos = clamped;
+      showOsd(`Subtitle Position: ${clamped}%`);
+      if (state.openMenu === "subs") renderSubtitlesMenu();
+    } catch (err) {
+      console.error("Sub position update failed:", err);
+    }
+  }
+
+  async function pickAndAddLocalSubtitle() {
+    state.subSearch.error = null;
+    state.subSearch.feedback = null;
+    try {
+      const addedName = await invoke("player_pick_and_add_subtitle");
+      if (!addedName) return;
+      state.subSearch.feedback = `Loaded: ${addedName}`;
+      showOsd(`Subtitle Loaded`);
+      try {
+        state.player = await invoke("player_get_state");
+      } catch (_) {}
+    } catch (err) {
+      state.subSearch.error = String(err);
+    }
+    if (state.openMenu === "subs") renderSubtitlesMenu();
   }
 
   async function searchOnlineSubtitles() {
@@ -553,6 +942,8 @@
     if (!els.subsMenu) return;
 
     const subDelay = state.player ? Number(state.player.sub_delay || 0) : 0;
+    const subScale = state.player?.sub_scale ?? state.subPrefs.scale;
+    const subPos = state.player?.sub_pos ?? state.subPrefs.pos;
     const subTracks = state.player?.subtitle_tracks || [];
     const subOffActive = !state.player?.current_sid ? "active" : "";
 
@@ -628,6 +1019,27 @@
       </div>
 
       <div class="sp-popover-divider"></div>
+      <div class="sp-popover-title">Appearance</div>
+      <div class="sp-sub-style-grid">
+        <div class="sp-sub-style-row">
+          <span class="sp-sub-style-label">Size</span>
+          <div class="sp-sub-style-controls">
+            <button type="button" class="sp-sync-step-btn sp-style-step-btn" id="sp-sub-scale-minus" title="Smaller">−</button>
+            <button type="button" class="sp-style-val-btn" id="sp-sub-scale-reset" title="Reset size to 100%">${Math.round(subScale * 100)}%</button>
+            <button type="button" class="sp-sync-step-btn sp-style-step-btn" id="sp-sub-scale-plus" title="Larger">+</button>
+          </div>
+        </div>
+        <div class="sp-sub-style-row">
+          <span class="sp-sub-style-label">Position</span>
+          <div class="sp-sub-style-controls">
+            <button type="button" class="sp-sync-step-btn sp-style-step-btn" id="sp-sub-pos-up" title="Move higher">↑</button>
+            <button type="button" class="sp-style-val-btn" id="sp-sub-pos-reset" title="Reset position to 100%">${Math.round(subPos)}%</button>
+            <button type="button" class="sp-sync-step-btn sp-style-step-btn" id="sp-sub-pos-down" title="Move lower">↓</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sp-popover-divider"></div>
       <div class="sp-popover-title">Tracks</div>
       <div class="sp-tracks-list">
         <button type="button" class="sp-popover-item ${subOffActive}" data-sid="0">
@@ -642,6 +1054,7 @@
           })
           .join("")}
       </div>
+      <button type="button" class="sp-add-audio-btn sp-add-sub-btn" id="sp-add-local-sub-btn">+ Add Local Subtitle File</button>
 
       <div class="sp-popover-divider"></div>
       <div class="sp-popover-title">Download Subtitle (OpenSubtitles)</div>
@@ -670,6 +1083,41 @@
     els.subsMenu.querySelector("#sp-sync-plus")?.addEventListener("click", (e) => {
       e.stopPropagation();
       adjustSubDelay(0.5);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-scale-minus")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubScale(subScale - 0.1);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-scale-plus")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubScale(subScale + 0.1);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-scale-reset")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubScale(1.0);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-pos-up")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubPos(subPos - 5);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-pos-down")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubPos(subPos + 5);
+    });
+
+    els.subsMenu.querySelector("#sp-sub-pos-reset")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSubPos(100);
+    });
+
+    els.subsMenu.querySelector("#sp-add-local-sub-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pickAndAddLocalSubtitle();
     });
 
     const syncInput = els.subsMenu.querySelector("#sp-sync-input");
@@ -747,8 +1195,7 @@
   function renderMenus() {
     // Files / Episodes menu (only in stream mode with multi-file torrents)
     if (state.mode === "stream" && state.session && state.session.files) {
-      const videoFiles = state.session.files.filter((f) => f.is_video);
-      const list = videoFiles.length > 0 ? videoFiles : state.session.files;
+      const list = getOrderedStreamVideoFiles();
       els.filesBtn.hidden = list.length <= 1;
       els.filesMenu.innerHTML =
         `<div class="sp-popover-title">Files</div>` +
@@ -795,6 +1242,7 @@
         try {
           await invoke("player_set_speed", { speed: sp });
           els.speedBtn.textContent = `${sp}x`;
+          showOsd(`Speed: ${sp}x`);
         } catch (err) {
           console.error("Speed change failed:", err);
         }
@@ -809,27 +1257,85 @@
     els.closeBtn.addEventListener("click", () => closePlayer());
     els.errorClose.addEventListener("click", () => closePlayer());
 
-    els.clickSurface.addEventListener("click", () => {
+    els.clickSurface.addEventListener("click", (e) => {
       if (state.openMenu) {
+        clearTimeout(state.clickTimer);
+        state.clickTimer = null;
         closeMenus();
         return;
       }
-      togglePlayPause();
+      if (e.detail > 1) {
+        clearTimeout(state.clickTimer);
+        state.clickTimer = null;
+        return;
+      }
+      clearTimeout(state.clickTimer);
+      state.clickTimer = setTimeout(() => {
+        state.clickTimer = null;
+        togglePlayPause();
+      }, CLICK_DEBOUNCE_MS);
     });
 
     els.clickSurface.addEventListener("dblclick", () => {
+      clearTimeout(state.clickTimer);
+      state.clickTimer = null;
       toggleFullscreen();
     });
 
     els.playBtn.addEventListener("click", () => togglePlayPause());
     els.back10Btn.addEventListener("click", () => seekRelative(-10));
     els.fwd10Btn.addEventListener("click", () => seekRelative(10));
+    els.nextEpBtn.addEventListener("click", () => {
+      const nextFile = getNextStreamFile();
+      if (nextFile) {
+        hideNextEpisodeCard();
+        switchStreamFile(nextFile.idx);
+      }
+    });
     els.fullscreenBtn.addEventListener("click", () => toggleFullscreen());
+
+    els.resumeBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const target = state.resumeTargetTime;
+      hideResumeBanner();
+      if (target > 0) {
+        try {
+          await invoke("player_seek", { seconds: target, relative: false });
+          showOsd(`Resumed at ${formatTime(target)}`);
+        } catch (err) {
+          console.error("Resume seek failed:", err);
+        }
+      }
+    });
+
+    els.resumeDismiss.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideResumeBanner();
+    });
+
+    els.nextEpPlayNow.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetIdx = state.nextEpTargetIdx ?? getNextStreamFile()?.idx;
+      hideNextEpisodeCard();
+      if (targetIdx != null) {
+        switchStreamFile(targetIdx);
+      }
+    });
+
+    els.nextEpCancel.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.session) {
+        state.nextEpDismissedForIdx = state.session.file_idx;
+      }
+      hideNextEpisodeCard();
+    });
 
     els.muteBtn.addEventListener("click", async () => {
       const nextMute = !(state.player?.muted);
       try {
         await invoke("player_set_mute", { muted: nextMute });
+        if (state.player) state.player.muted = nextMute;
+        showOsd(nextMute ? "Muted" : "Unmuted");
       } catch (err) {
         console.error(err);
       }
@@ -969,11 +1475,18 @@
         showHud(true);
         adjustVolume(-5);
         break;
-      case "KeyM":
+      case "KeyM": {
         e.preventDefault();
         showHud(true);
-        invoke("player_set_mute", { muted: !(state.player?.muted) }).catch(console.error);
+        const nextMute = !(state.player?.muted);
+        invoke("player_set_mute", { muted: nextMute })
+          .then(() => {
+            if (state.player) state.player.muted = nextMute;
+            showOsd(nextMute ? "Muted" : "Unmuted");
+          })
+          .catch(console.error);
         break;
+      }
       case "KeyG":
         e.preventDefault();
         showHud(true);
@@ -1011,6 +1524,7 @@
       if (state.player) state.player.paused = paused;
       updatePlayButton(paused);
       showHud(!paused);
+      showOsd(paused ? "Paused" : "Playing", 800);
     } catch (err) {
       console.error("Toggle pause failed:", err);
     }
@@ -1020,6 +1534,7 @@
     if (state.isLoading || state.error) return;
     try {
       await invoke("player_seek", { seconds: delta, relative: true });
+      showOsd(`${delta > 0 ? "+" : ""}${delta}s`, 850);
     } catch (err) {
       console.error("Seek failed:", err);
     }
@@ -1032,6 +1547,8 @@
     if (els.volumeSlider) els.volumeSlider.value = String(next);
     try {
       await invoke("player_set_volume", { volume: next });
+      if (state.player) state.player.volume = next;
+      showOsd(`Volume: ${next}%`);
     } catch (err) {
       console.error(err);
     }
@@ -1071,6 +1588,16 @@
       els.statSpeed.textContent = formatSpeed(st.download_speed_bytes);
       els.statPeers.textContent = `${st.peers_live} peers`;
       els.statBuffer.textContent = `${st.progress_percent.toFixed(1)}%`;
+
+      if ((st.state === "error" || st.error) && !state.error) {
+        state.error = st.error || "Stream encountered an unexpected error.";
+        els.centerStatus.hidden = false;
+        els.spinner.hidden = true;
+        els.statusTitle.textContent = "Stream Error";
+        els.statusSub.textContent = state.error;
+        els.errorClose.hidden = false;
+        showHud(false);
+      }
     }
 
     const p = state.player;
@@ -1113,44 +1640,86 @@
       if ((p.duration > 0 || p.time_pos > 0) && !state.isLoading && !state.error) {
         els.backdrop.classList.add("sp-backdrop-transparent");
       }
+
+      if (!state.isLoading && !state.error) {
+        maybeShowResumeBanner(p);
+        saveWatchProgress(false);
+
+        if (state.mode === "stream") {
+          const nextFile = getNextStreamFile();
+          if (
+            p.eof_reached &&
+            !state.openMenu &&
+            nextFile &&
+            state.nextEpDismissedForIdx !== state.session?.file_idx
+          ) {
+            startNextEpisodeCountdown(nextFile);
+          } else if (!p.eof_reached && state.nextEpTimer) {
+            hideNextEpisodeCard();
+          }
+        }
+      }
     }
   }
 
   function startPolling() {
     stopPolling();
-    state.pollTimer = setInterval(async () => {
-      if (!state.isOpen) return;
+    const pollSeq = ++state.pollSeq;
+
+    const tick = async () => {
+      if (!state.isOpen || state.pollSeq !== pollSeq) return;
       try {
         if (state.mode === "stream") {
           const [streamStats, playerState] = await Promise.all([
             invoke("stream_status"),
             invoke("player_get_state"),
           ]);
+          if (!state.isOpen || state.pollSeq !== pollSeq) return;
           state.streamStats = streamStats;
           state.player = playerState;
         } else {
-          state.player = await invoke("player_get_state");
+          const playerState = await invoke("player_get_state");
+          if (!state.isOpen || state.pollSeq !== pollSeq) return;
+          state.player = playerState;
         }
         renderTelemetryAndPlayer();
       } catch (err) {
         console.warn("Player poll warning:", err);
       }
-    }, 300);
+
+      if (state.isOpen && state.pollSeq === pollSeq) {
+        state.pollTimer = setTimeout(tick, 300);
+      }
+    };
+
+    state.pollTimer = setTimeout(tick, 300);
   }
 
   function stopPolling() {
+    state.pollSeq++;
     if (state.pollTimer) {
-      clearInterval(state.pollTimer);
+      clearTimeout(state.pollTimer);
       state.pollTimer = null;
     }
   }
 
   async function switchStreamFile(fileIdx) {
     if (!state.isOpen || state.mode !== "stream") return;
+    saveWatchProgress(true);
+    const seq = ++state.requestSeq;
     state.isLoading = true;
     state.error = null;
+    state.resumeChecked = false;
+    state.nextEpDismissedForIdx = null;
+    hideResumeBanner();
+    hideNextEpisodeCard();
+    state.audioFeedback = null;
+    state.audioError = null;
     state.subSearch.results = null;
     state.subSearch.feedback = null;
+    state.subSearch.error = null;
+    state.subSearch.listOpen = false;
+    state.subSearch.downloadingUrl = null;
     els.backdrop.classList.remove("sp-backdrop-transparent");
     els.centerStatus.hidden = false;
     els.spinner.hidden = false;
@@ -1161,15 +1730,32 @@
 
     try {
       const session = await invoke("stream_switch_file", { fileIdx });
+      if (!state.isOpen || state.requestSeq !== seq) return;
+
       state.session = session;
       state.meta.fileName = session.file_name;
       state.meta.fileSize = session.file_size;
+      const parsedEp = parseSeasonEpisodeFromName(
+        session.file_name,
+        session.file_path,
+        state.meta.season
+      );
+      if (parsedEp) {
+        state.meta.season = parsedEp.season;
+        state.meta.episode = parsedEp.episode;
+      }
       els.subtitle.textContent = session.file_name;
+      updateNextEpisodeButton();
       await invoke("player_open", { url: session.stream_url });
+      if (!state.isOpen || state.requestSeq !== seq) return;
+      await applySavedSubPrefs();
+      if (!state.isOpen || state.requestSeq !== seq) return;
+
       state.isLoading = false;
       renderMenus();
       showHud(true);
     } catch (err) {
+      if (!state.isOpen || state.requestSeq !== seq) return;
       state.isLoading = false;
       state.error = String(err);
       els.spinner.hidden = true;
@@ -1203,6 +1789,7 @@
       opts.closeSourcesModal();
     }
 
+    const seq = ++state.requestSeq;
     state.isOpen = true;
     state.mode = "stream";
     state.isLoading = true;
@@ -1211,6 +1798,11 @@
     state.streamStats = null;
     state.player = null;
     state.isFullscreen = false;
+    state.resumeChecked = false;
+    state.lastProgressSaveAt = 0;
+    state.nextEpDismissedForIdx = null;
+    hideResumeBanner();
+    hideNextEpisodeCard();
     resetSubSearch(opts.preferredLang);
     closeMenus();
 
@@ -1235,6 +1827,7 @@
     els.statPeers.textContent = "0 peers";
     els.statBuffer.textContent = "0%";
     els.filesBtn.hidden = true;
+    els.nextEpBtn.hidden = true;
     updateTimelineVisuals(0, 0, 0);
 
     els.backdrop.classList.remove("sp-backdrop-transparent");
@@ -1262,8 +1855,10 @@
         fileIdx,
       });
 
-      if (!state.isOpen) {
-        await invoke("stream_stop").catch(() => {});
+      if (!state.isOpen || state.requestSeq !== seq) {
+        if (!state.isOpen || state.mode !== "stream") {
+          await invoke("stream_stop").catch(() => {});
+        }
         return;
       }
 
@@ -1276,19 +1871,27 @@
 
       const videoFiles = (session.files || []).filter((f) => f.is_video);
       els.filesBtn.hidden = videoFiles.length <= 1;
+      updateNextEpisodeButton();
 
       await invoke("player_open", { url: session.stream_url });
 
-      if (!state.isOpen) {
-        await invoke("player_close").catch(() => {});
-        await invoke("stream_stop").catch(() => {});
+      if (!state.isOpen || state.requestSeq !== seq) {
+        if (!state.isOpen) {
+          await invoke("player_close").catch(() => {});
+          await invoke("stream_stop").catch(() => {});
+        } else if (state.mode !== "stream") {
+          await invoke("stream_stop").catch(() => {});
+        }
         return;
       }
+
+      await applySavedSubPrefs();
+      if (!state.isOpen || state.requestSeq !== seq) return;
 
       state.isLoading = false;
       showHud(true);
     } catch (err) {
-      if (!state.isOpen) return;
+      if (!state.isOpen || state.requestSeq !== seq) return;
       state.isLoading = false;
       state.error = String(err);
       els.spinner.hidden = true;
@@ -1307,6 +1910,7 @@
       opts.onBeforeOpen();
     }
 
+    const seq = ++state.requestSeq;
     state.isOpen = true;
     state.mode = "local";
     state.isLoading = true;
@@ -1315,6 +1919,11 @@
     state.streamStats = null;
     state.player = null;
     state.isFullscreen = false;
+    state.resumeChecked = false;
+    state.lastProgressSaveAt = 0;
+    state.nextEpDismissedForIdx = null;
+    hideResumeBanner();
+    hideNextEpisodeCard();
     resetSubSearch(opts.preferredLang);
     closeMenus();
 
@@ -1336,6 +1945,7 @@
     els.subtitle.textContent = state.subtitle;
     els.topStats.hidden = true;
     els.filesBtn.hidden = true;
+    els.nextEpBtn.hidden = true;
     updateTimelineVisuals(0, 0, 0);
 
     els.backdrop.classList.remove("sp-backdrop-transparent");
@@ -1353,15 +1963,20 @@
     try {
       await invoke("player_open", { url: filePath });
 
-      if (!state.isOpen) {
-        await invoke("player_close").catch(() => {});
+      if (!state.isOpen || state.requestSeq !== seq) {
+        if (!state.isOpen) {
+          await invoke("player_close").catch(() => {});
+        }
         return;
       }
+
+      await applySavedSubPrefs();
+      if (!state.isOpen || state.requestSeq !== seq) return;
 
       state.isLoading = false;
       showHud(true);
     } catch (err) {
-      if (!state.isOpen) return;
+      if (!state.isOpen || state.requestSeq !== seq) return;
       state.isLoading = false;
       state.error = String(err);
       els.spinner.hidden = true;
@@ -1374,12 +1989,26 @@
 
   async function closePlayer() {
     if (!state.isOpen) return;
+    saveWatchProgress(true);
     const wasStream = state.mode === "stream";
+    state.requestSeq++;
     state.isOpen = false;
     state.isLoading = false;
     state.error = null;
     state.isFullscreen = false;
+    state.resumeChecked = false;
+    state.nextEpDismissedForIdx = null;
     clearTimeout(state.hudTimer);
+    clearTimeout(state.clickTimer);
+    clearTimeout(state.osdTimer);
+    state.clickTimer = null;
+    state.osdTimer = null;
+    hideResumeBanner();
+    hideNextEpisodeCard();
+    if (els.osd) {
+      els.osd.classList.remove("sp-osd-visible");
+      els.osd.hidden = true;
+    }
     stopPolling();
     closeMenus();
 
