@@ -1,11 +1,12 @@
 <div align="center">
   <h1>Cinesoft</h1>
-  <p><strong>A fast, all-in-one desktop hub to discover movies, TV shows, and anime — with a built-in BitTorrent client and local media library.</strong></p>
+  <p><strong>A fast, all-in-one desktop hub to discover, stream, and download movies, TV shows, and anime — with a built-in BitTorrent client, embedded <code>libmpv</code> video player, and local media library.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Tauri-v2-24C8D8?logo=tauri&logoColor=white" alt="Tauri v2" />
     <img src="https://img.shields.io/badge/Rust-Edition%202024-000000?logo=rust&logoColor=white" alt="Rust" />
     <img src="https://img.shields.io/badge/Engine-librqbit-orange" alt="librqbit" />
+    <img src="https://img.shields.io/badge/Player-libmpv-6C3483" alt="libmpv" />
     <img src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows" />
   </p>
 </div>
@@ -14,7 +15,7 @@
 
 ## Overview
 
-**Cinesoft** is a lightweight desktop application built with **Tauri v2**, **Rust**, and vanilla **HTML/CSS/JavaScript**. It brings media discovery, torrent source browsing, native BitTorrent downloading, and local library management together in a single clean interface — without requiring an external torrent client.
+**Cinesoft** is a lightweight desktop application built with **Tauri v2**, **Rust**, and vanilla **HTML/CSS/JavaScript**. It brings media discovery, torrent source browsing, instant torrent streaming with an embedded **`libmpv`** player, native BitTorrent downloading, and local library management together in a single clean interface — without requiring any external torrent client, streaming server, or media player.
 
 ## Screenshots
 
@@ -23,6 +24,9 @@
 </p>
 <p align="center">
   <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="100%" />
+</p>
+<p align="center">
+  <img src="screenshots/video-player.jpg" alt="Embedded Video Player &amp; Torrent Streaming" width="100%" />
 </p>
 <p align="center">
   <img src="screenshots/download.jpg" alt="Built-in Downloads" width="100%" />
@@ -47,6 +51,14 @@
 ### Torrent Source Explorer
 - **Integrated Source Lookup**: Automatically fetches available torrent releases via **Torrentio** for movies, TV episodes, and anime.
 - **Smart Filtering & Sorting**: Filter releases by name, quality, or season packs; hide low-quality rips (`CAM / TS / SCR`); and sort by seeders or file size.
+
+### Built-in Torrent Streaming & Embedded Player (`libmpv`)
+- **Zero External Setup**: Stream torrents instantly from the **Sources** modal via the **Stream** button — powered by a completely isolated ephemeral `librqbit` session and local HTTP `206 Partial Content` byte-range server (`axum`) that automatically cleans up temporary cache files on close without interfering with your Downloads queue.
+- **Native `libmpv` Playback**: `libmpv-2.dll` is bundled directly in the Windows installer, delivering GPU-accelerated playback (`d3d11` / `hwdec=auto-safe`) for MKV, HEVC/H.265 10-bit, AV1, HDR, multi-channel audio, and styled `.ass`/`.ssa` anime subtitles.
+- **Custom Fullscreen Hover HUD**: Transparent WebView2 overlay with auto-hiding controls, interactive timeline & buffer bar, play/pause, ±10s seek, volume/mute, playback speed (`0.5x–2x`), multi-file season pack switcher, live stream telemetry (speed, peers, buffer `%`), and keyboard shortcuts (`Space`, `←/→`, `↑/↓`, `M`, `F`, `G`/`H`, `Esc`).
+- **In-Player Subtitles & Sync**: Search and download subtitles from **OpenSubtitles** directly inside the player (for both streams and Local Library videos), switch tracks on the fly, and fine-tune subtitle delay (`±0.5s` or manual input).
+- **External Audio / Dubbing & Audio Sync**: Switch embedded audio tracks, load external dubbing/audio files (`.mp3`, `.aac`, `.ac3`, `.dts`, `.mka`, `.flac`, etc.) live from the **Audio** menu, and adjust audio delay (`±0.5s` or manual input).
+- **Local Library Integration**: Play downloaded Library videos inside the embedded player by default, or toggle back to your system’s default media player anytime in **Settings → General → Built-in Video Player**.
 
 ### Built-in BitTorrent Client (`librqbit`)
 - **No External Client Needed**: Download torrents natively inside Cinesoft with session persistence and fast-resume across restarts.
@@ -79,7 +91,9 @@
 | --- | --- |
 | **Desktop Framework** | [Tauri v2](https://v2.tauri.app/) |
 | **Backend** | Rust (Edition 2024), `tokio`, `reqwest`, `serde` |
-| **BitTorrent Engine** | [`librqbit`](https://github.com/ikatson/rqbit) |
+| **BitTorrent Engine** | [`librqbit`](https://github.com/ikatson/rqbit) (separate Download & Stream sessions) |
+| **Local Stream Server** | [`axum`](https://github.com/tokio-rs/axum) (loopback HTTP `206 Partial Content` range streaming) |
+| **Embedded Video Player** | [`libmpv`](https://mpv.io/) (bundled `libmpv-2.dll`, GPU hardware decoding) |
 | **Frontend** | Vanilla HTML5, CSS3, JavaScript (zero framework bloat) |
 | **Metadata & Sources** | TMDB, AniList GraphQL API, ARM ID Mapper, Torrentio, OpenSubtitles |
 | **Updates & Packaging** | `tauri-plugin-updater`, GitHub Actions (`tauri-apps/tauri-action`) |
@@ -102,6 +116,7 @@
   ```bash
   cargo install tauri-cli
   ```
+- Windows `libmpv-2.dll` (placed at `src-tauri/lib/libmpv-2.dll` — automatically downloaded during GitHub Actions releases from `zhongfly/mpv-winbuild`)
 
 #### Run in Development Mode
 ```bash
@@ -131,14 +146,17 @@ Cinesoft/
 │   │   ├── tmdb.rs          # TMDB discovery, search & metadata client
 │   │   ├── anilist.rs       # AniList GraphQL client & ID resolution
 │   │   ├── torrentio.rs     # Torrentio stream fetcher & parser
-│   │   ├── torrent.rs       # librqbit engine, queue, settings & local library
+│   │   ├── torrent.rs       # librqbit download engine, queue, settings & local library
+│   │   ├── stream.rs        # Isolated ephemeral torrent streaming & local HTTP range server
+│   │   ├── player.rs        # Embedded libmpv FFI & Win32 video surface manager
 │   │   ├── subtitles.rs     # OpenSubtitles hash matching, search & auto-renaming download
 │   │   └── models.rs        # Shared data structures
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 └── ui/
-    ├── index.html           # Application shell
-    ├── style.css            # Styling & themes
+    ├── index.html           # Application shell & fullscreen player overlay mount
+    ├── style.css            # Styling, themes & transparent player HUD styles
+    ├── stream-player.js     # Isolated embedded player & hover HUD controller
     └── app.js               # Views, state management & i18n
 ```
 

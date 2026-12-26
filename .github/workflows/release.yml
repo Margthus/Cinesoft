@@ -55,6 +55,8 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
+            ![Cinesoft Embedded Video Player](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/video-player.jpg)
+
             ## New Features
             - **Built-in Torrent Streaming**: Stream movies, TV shows, and anime directly from the **Sources** modal using the new **Stream** button — powered by an isolated ephemeral `librqbit` session and local HTTP byte-range server (`206 Partial Content`) with automatic cache cleanup on close and zero interference with the download manager.
             - **Embedded `libmpv` Video Player**: Zero external installs required (`libmpv-2.dll` is bundled in the Windows installer). Supports MKV, HEVC/H.265 10-bit, AV1, HDR, multi-channel audio, and `.ass`/`.ssa` anime subtitles with GPU hardware decoding.
