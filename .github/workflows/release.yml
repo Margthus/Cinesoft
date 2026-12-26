@@ -57,13 +57,11 @@ jobs:
           releaseBody: |
             ![Cinesoft Embedded Video Player](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/video-player.jpg)
 
-            ## New Features
-            - **Built-in Torrent Streaming**: Stream movies, TV shows, and anime directly from the **Sources** modal using the new **Stream** button — powered by an isolated ephemeral `librqbit` session and local HTTP byte-range server (`206 Partial Content`) with automatic cache cleanup on close and zero interference with the download manager.
-            - **Embedded `libmpv` Video Player**: Zero external installs required (`libmpv-2.dll` is bundled in the Windows installer). Supports MKV, HEVC/H.265 10-bit, AV1, HDR, multi-channel audio, and `.ass`/`.ssa` anime subtitles with GPU hardware decoding.
-            - **Custom Fullscreen WebView2 Hover HUD**: Auto-hiding transparent overlay with play/pause, ±10s seek, interactive timeline & buffer bar, volume/mute, speed selector, multi-file episode switcher, live stream telemetry (speed, peers, buffer %), and full keyboard shortcuts (`Space`, `Arrows`, `M`, `F`, `G`/`H`, `Esc`).
-            - **In-Player OpenSubtitles Search & Subtitle Sync**: Search, download, and load subtitles directly inside the player (for both streams and Local Library files) with live subtitle delay adjustment (`±0.5s` buttons or manual input).
-            - **External Audio / Dubbing & Audio Sync**: Add external dubbing/audio files (`.mp3`, `.aac`, `.ac3`, `.dts`, `.mka`, `.flac`, etc.) directly from the **Audio** menu with live audio delay synchronization.
-            - **Local Library Built-in Player Option**: Play Local Library videos inside Cinesoft’s embedded player, configurable via **Settings → General → Built-in Video Player**.
+            ## Bug Fixes & Performance Improvements
+            - **Close to Tray During Playback**: Closing the window to the system tray while streaming or playing a video now cleanly stops `libmpv`, terminates the active torrent stream, cleans temporary cache files, and resets the player UI overlay.
+            - **Faster Seeking & Buffering**: Configured `libmpv` with `hr-seek=no` and `cache-pause-wait=0.5` to significantly reduce buffering delay when jumping forward or backward in a stream.
+            - **Long-Session Stability**: Added non-blocking `mpv_wait_event` draining to prevent internal `libmpv` event queue overflow during extended playback.
+            - **Player UI Polish**: Fixed the error `Close` button showing inside the normal `Buffering...` card, and ensured the loading backdrop always clears as soon as playback starts even when container duration metadata is delayed.
 
             See assets below for the Windows installer.
           releaseDraft: false

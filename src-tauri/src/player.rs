@@ -93,6 +93,12 @@ type MpvGetPropertyStringFn =
     unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_char;
 type MpvFreeFn = unsafe extern "C" fn(*mut c_void);
 type MpvTerminateDestroyFn = unsafe extern "C" fn(*mut c_void);
+type MpvWaitEventFn = unsafe extern "C" fn(*mut c_void, f64) -> *const MpvEventHeader;
+
+#[repr(C)]
+struct MpvEventHeader {
+    event_id: c_int,
+}
 
 struct MpvApi {
     _lib: Library,
@@ -105,6 +111,7 @@ struct MpvApi {
     get_property_string: MpvGetPropertyStringFn,
     free: MpvFreeFn,
     terminate_destroy: MpvTerminateDestroyFn,
+    wait_event: MpvWaitEventFn,
 }
 
 // SAFETY: libmpv handle is guarded by a Mutex inside PlayerEngine.
@@ -178,6 +185,9 @@ impl MpvApi {
             let terminate_destroy: MpvTerminateDestroyFn = *lib
                 .get(b"mpv_terminate_destroy\0")
                 .map_err(|e| format!("Missing symbol mpv_terminate_destroy: {e}"))?;
+            let wait_event: MpvWaitEventFn = *lib
+                .get(b"mpv_wait_event\0")
+                .map_err(|e| format!("Missing symbol mpv_wait_event: {e}"))?;
 
             Ok(Self {
                 _lib: lib,
@@ -190,6 +200,7 @@ impl MpvApi {
                 get_property_string,
                 free,
                 terminate_destroy,
+                wait_event,
             })
         }
     }
@@ -470,6 +481,21 @@ impl MpvInstance {
     fn get_i64(&self, name: &str) -> Option<i64> {
         self.get_property(name).and_then(|s| s.parse::<i64>().ok())
     }
+
+    /// Drain pending libmpv events non-blockingly so the internal event queue
+    /// never overflows during long playback sessions.
+    fn drain_events(&self) {
+        for _ in 0..64 {
+            let ev = unsafe { (self.api.wait_event)(self.ctx, 0.0) };
+            if ev.is_null() {
+                break;
+            }
+            let event_id = unsafe { (*ev).event_id };
+            if event_id == 0 {
+                break;
+            }
+        }
+    }
 }
 
 impl Drop for MpvInstance {
@@ -546,6 +572,8 @@ impl PlayerEngine {
             let _ = inst.set_option_str("keep-open", "yes");
             let _ = inst.set_option_str("idle", "yes");
             let _ = inst.set_option_str("cache", "yes");
+            let _ = inst.set_option_str("cache-pause-wait", "0.5");
+            let _ = inst.set_option_str("hr-seek", "no");
             let _ = inst.set_option_str("demuxer-max-bytes", "150MiB");
             let _ = inst.set_option_str("demuxer-readahead-secs", "30");
             let _ = inst.set_option_str("sub-auto", "fuzzy");
@@ -726,6 +754,8 @@ impl PlayerEngine {
         if !inst.is_open {
             return PlayerStateSnapshot::closed();
         }
+
+        inst.drain_events();
 
         let paused = inst.get_bool("pause", false);
         let buffering = inst.get_bool("paused-for-cache", false)

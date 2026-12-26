@@ -1110,7 +1110,7 @@
         els.centerStatus.hidden = true;
       }
 
-      if (p.duration > 0 && !state.isLoading && !state.error) {
+      if ((p.duration > 0 || p.time_pos > 0) && !state.isLoading && !state.error) {
         els.backdrop.classList.add("sp-backdrop-transparent");
       }
     }
@@ -1402,6 +1402,12 @@
         console.warn("stream_stop warning:", err);
       }
     }
+  }
+
+  if (window.__TAURI__?.event?.listen) {
+    window.__TAURI__.event.listen("player:force-close", () => {
+      closePlayer();
+    });
   }
 
   window.CinesoftStreamPlayer = {

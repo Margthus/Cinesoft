@@ -4271,6 +4271,10 @@ body.player-active .app-shell {
   margin-top: 6px;
 }
 
+.sp-error-close[hidden] {
+  display: none !important;
+}
+
 /* Fullscreen HUD container */
 .sp-hud {
   position: relative;

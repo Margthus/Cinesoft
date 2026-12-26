@@ -1022,6 +1022,16 @@ pub fn run() {
 
                 if close_to_tray {
                     api.prevent_close();
+                    if let Some(player_engine) = app.try_state::<Arc<PlayerEngine>>() {
+                        let _ = player_engine.close_media();
+                    }
+                    if let Some(stream_engine) = app.try_state::<Arc<StreamEngine>>() {
+                        let se = Arc::clone(stream_engine.inner());
+                        tauri::async_runtime::spawn(async move {
+                            let _ = se.stop_stream().await;
+                        });
+                    }
+                    let _ = app.emit("player:force-close", ());
                     let _ = window.hide();
                     if has_active {
                         let _ = app.emit("app:closed-to-tray-downloading", ());
