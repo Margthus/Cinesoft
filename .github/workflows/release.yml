@@ -57,11 +57,23 @@ jobs:
           releaseBody: |
             ![Cinesoft Embedded Video Player](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/video-player.jpg)
 
-            ## Bug Fixes & Performance Improvements
-            - **Close to Tray During Playback**: Closing the window to the system tray while streaming or playing a video now cleanly stops `libmpv`, terminates the active torrent stream, cleans temporary cache files, and resets the player UI overlay.
-            - **Faster Seeking & Buffering**: Configured `libmpv` with `hr-seek=no` and `cache-pause-wait=0.5` to significantly reduce buffering delay when jumping forward or backward in a stream.
-            - **Long-Session Stability**: Added non-blocking `mpv_wait_event` draining to prevent internal `libmpv` event queue overflow during extended playback.
-            - **Player UI Polish**: Fixed the error `Close` button showing inside the normal `Buffering...` card, and ensured the loading backdrop always clears as soon as playback starts even when container duration metadata is delayed.
+            ## New Features
+            - **Local Subtitle Picker**: Load local `.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.idx`, and `.sup` subtitle files directly from the in-player **Subtitles** menu (`+ Add Local Subtitle File`).
+            - **Subtitle Appearance Controls**: Adjust subtitle **Size** (`40%–250%`) and **Position** (`10%–100%`) live inside the player, automatically persisted across sessions.
+            - **Resume Playback (Watch Progress)**: Automatically tracks your playback position across both torrent streams and Local Library videos, displaying a one-click **Resume from MM:SS?** prompt when returning to an unfinished title or episode.
+            - **Auto-Next Episode & Next Button**: Multi-file season packs now sort episodes naturally, add a **Next Episode** control button, and show an 8-second **Up Next** countdown card (`Play Now` / `Cancel`) at the end of an episode.
+            - **Keyboard Shortcut OSD**: Sleek floating OSD feedback when adjusting volume, mute, ±10s seek, playback speed, subtitle/audio sync (`G`/`H`), or subtitle styling.
+
+            ## UI & UX Improvements
+            - **Redesigned Sources Modal**: Structured aligned columns (`Quality`, `Release`, `Size`, `Seeders`, `Provider`, `Actions`), color-coded quality tiers (`4K`, `1080p`, `720p`, `CAM`/`TS`/`SCR`, `SD`), seeder health colors, balanced primary/secondary buttons, and cleaner toolbar spacing.
+            - **Redesigned Player Files Popover**: Improved multi-file episode list with full file names and cleaner readability.
+            - **Rich Update Modal**: In-app **Update Available** modal now renders rich Markdown release notes and preview images.
+
+            ## Performance, Security & Bug Fixes
+            - **Faster Stream Startup**: Eliminated redundant metadata resolution when the target file index is known, and reused cached `.torrent` bytes + seen peers when picking the default video file.
+            - **Episode Cache Reclamation & Disk Space Check**: Switching episodes in a season pack now cleanly closes old HTTP/file handles, reclaims the previous episode's temporary cache on disk, reuses live swarm peers for instant startup, and checks available free disk space.
+            - **Streaming Security Hardening**: Upgraded local stream session tokens to 128-bit CSPRNG hex (`getrandom`) with constant-time comparison and strict loopback `Host` header validation.
+            - **Stability & Lifecycle Fixes**: Cleaned up `libmpv` and `stream_cache` on normal window close and updater restart; fixed rapid close/reopen race conditions, per-video `sub-delay`/`audio-delay` reset, season/episode parsing on file switch for OpenSubtitles, stream error display, double-click fullscreen stutter, and overlapping IPC polling.
 
             See assets below for the Windows installer.
           releaseDraft: false
