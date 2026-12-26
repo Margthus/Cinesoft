@@ -74,6 +74,7 @@
     seeking: false,
     seekPreviewTime: 0,
     openMenu: null,      // "audio" | "subs" | "speed" | "files" | null
+    filesSearchQuery: "",
     lastVolume: 100,
     audioFeedback: null,
     audioError: null,
@@ -539,7 +540,7 @@
             <div class="sp-controls-right">
               <div class="sp-menu-anchor">
                 <button type="button" class="sp-pill-btn" id="sp-files-btn" title="Files / Episodes" hidden>Files</button>
-                <div class="sp-popover" id="sp-files-menu" hidden></div>
+                <div class="sp-popover sp-popover-files" id="sp-files-menu" hidden></div>
               </div>
 
               <div class="sp-menu-anchor">
@@ -651,11 +652,16 @@
 
   function closeMenus() {
     state.openMenu = null;
+    state.filesSearchQuery = "";
     if (!els.audioMenu) return;
     els.filesMenu.hidden = true;
     els.audioMenu.hidden = true;
     els.subsMenu.hidden = true;
     els.speedMenu.hidden = true;
+    els.filesBtn?.classList.remove("sp-pill-active");
+    els.audioBtn?.classList.remove("sp-pill-active");
+    els.subsBtn?.classList.remove("sp-pill-active");
+    els.speedBtn?.classList.remove("sp-pill-active");
   }
 
   function toggleMenu(name) {
@@ -669,10 +675,26 @@
     hideNextEpisodeCard();
     showHud(false);
     renderMenus();
-    if (next === "files") els.filesMenu.hidden = false;
-    if (next === "audio") els.audioMenu.hidden = false;
-    if (next === "subs") els.subsMenu.hidden = false;
-    if (next === "speed") els.speedMenu.hidden = false;
+    if (next === "files") {
+      els.filesMenu.hidden = false;
+      els.filesBtn?.classList.add("sp-pill-active");
+      requestAnimationFrame(() => {
+        const activeItem = els.filesMenu.querySelector(".sp-file-item.active");
+        activeItem?.scrollIntoView({ block: "center", behavior: "instant" });
+      });
+    }
+    if (next === "audio") {
+      els.audioMenu.hidden = false;
+      els.audioBtn?.classList.add("sp-pill-active");
+    }
+    if (next === "subs") {
+      els.subsMenu.hidden = false;
+      els.subsBtn?.classList.add("sp-pill-active");
+    }
+    if (next === "speed") {
+      els.speedMenu.hidden = false;
+      els.speedBtn?.classList.add("sp-pill-active");
+    }
   }
 
   async function adjustAudioDelay(delta) {
@@ -1192,32 +1214,229 @@
     }
   }
 
-  function renderMenus() {
-    // Files / Episodes menu (only in stream mode with multi-file torrents)
-    if (state.mode === "stream" && state.session && state.session.files) {
-      const list = getOrderedStreamVideoFiles();
-      els.filesBtn.hidden = list.length <= 1;
-      els.filesMenu.innerHTML =
-        `<div class="sp-popover-title">Files</div>` +
-        list
-          .map((f) => {
-            const active = f.idx === state.session.file_idx ? "active" : "";
-            return `<button type="button" class="sp-popover-item ${active}" data-file-idx="${f.idx}">
-              <span class="sp-popover-label">${escapeHtml(f.name)}</span>
-              <span class="sp-popover-meta">${escapeHtml(formatBytes(f.size))}</span>
-            </button>`;
-          })
-          .join("");
+  function getFileExtension(name) {
+    if (!name) return "";
+    const m = String(name).match(/\.([a-z0-9]{2,5})$/i);
+    return m ? m[1].toUpperCase() : "";
+  }
+
+  function getCommonRootFolder(files) {
+    if (!Array.isArray(files) || files.length === 0) return null;
+    let root = null;
+    for (const f of files) {
+      const parts = String(f.path || "").split(/[\\/]/).filter(Boolean);
+      if (parts.length < 2) return null;
+      if (root === null) {
+        root = parts[0];
+      } else if (parts[0] !== root) {
+        return null;
+      }
+    }
+    return root;
+  }
+
+  function getDisplaySubfolder(filePath, commonRoot) {
+    if (!filePath) return "";
+    const parts = String(filePath).split(/[\\/]/).filter(Boolean);
+    if (parts.length <= 1) return "";
+    parts.pop(); // remove filename
+    if (commonRoot && parts[0] === commonRoot) {
+      parts.shift();
+    }
+    return parts.join(" / ");
+  }
+
+  function formatEpisodeBadge(parsed) {
+    if (!parsed) return "";
+    const s = String(parsed.season).padStart(2, "0");
+    const e = String(parsed.episode).padStart(2, "0");
+    return `S${s}E${e}`;
+  }
+
+  function buildFilesListHtml(list, query) {
+    const q = (query || "").trim().toLowerCase();
+    const commonRoot = getCommonRootFolder(list);
+    const activeIdx = state.session?.file_idx;
+
+    const indexed = list.map((f, i) => ({ file: f, orderNum: i + 1 }));
+    const filtered = q
+      ? indexed.filter(({ file }) => {
+          const name = String(file.name || "").toLowerCase();
+          const path = String(file.path || "").toLowerCase();
+          return name.includes(q) || path.includes(q);
+        })
+      : indexed;
+
+    if (filtered.length === 0) {
+      return {
+        count: 0,
+        html: `<div class="sp-files-empty">No files matching "${escapeHtml(query.trim())}"</div>`,
+      };
+    }
+
+    const html = filtered
+      .map(({ file, orderNum }) => {
+        const isActive = file.idx === activeIdx;
+        const parsedEp = parseSeasonEpisodeFromName(file.name, file.path, null);
+        const epBadge = formatEpisodeBadge(parsedEp);
+        const folder = getDisplaySubfolder(file.path, commonRoot);
+        const ext = getFileExtension(file.name);
+        const numLabel = String(orderNum).padStart(2, "0");
+
+        return `<button type="button" class="sp-file-item ${isActive ? "active" : ""}" data-file-idx="${file.idx}">
+          <span class="sp-file-index" aria-hidden="true">
+            ${
+              isActive
+                ? `<span class="sp-file-eq"><span></span><span></span><span></span></span>`
+                : `<span class="sp-file-num">${numLabel}</span>
+                   <svg class="sp-file-play-ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"></polygon></svg>`
+            }
+          </span>
+          <span class="sp-file-body">
+            <span class="sp-file-name">${escapeHtml(file.name)}</span>
+            <span class="sp-file-meta-row">
+              ${isActive ? `<span class="sp-file-badge sp-file-badge-playing">Playing</span>` : ""}
+              ${epBadge ? `<span class="sp-file-badge sp-file-badge-ep">${escapeHtml(epBadge)}</span>` : ""}
+              ${folder ? `<span class="sp-file-folder" title="${escapeHtml(folder)}">${escapeHtml(folder)}</span>` : ""}
+              <span class="sp-file-meta-right">
+                ${ext ? `<span class="sp-file-ext">${escapeHtml(ext)}</span>` : ""}
+                <span class="sp-file-size">${escapeHtml(formatBytes(file.size))}</span>
+              </span>
+            </span>
+          </span>
+        </button>`;
+      })
+      .join("");
+
+    return { count: filtered.length, html };
+  }
+
+  function renderFilesMenu() {
+    if (!els.filesMenu) return;
+    if (state.mode !== "stream" || !state.session || !state.session.files) {
+      els.filesBtn.hidden = true;
+      return;
+    }
+
+    const list = getOrderedStreamVideoFiles();
+    els.filesBtn.hidden = list.length <= 1;
+    if (list.length <= 1) return;
+
+    const showSearch = list.length > 6;
+    const { count, html } = buildFilesListHtml(list, state.filesSearchQuery);
+    const countLabel =
+      state.filesSearchQuery.trim() && count !== list.length
+        ? `${count} / ${list.length}`
+        : `${list.length} files`;
+
+    els.filesMenu.innerHTML = `
+      <div class="sp-files-header">
+        <div class="sp-files-header-left">
+          <svg class="sp-files-header-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <line x1="7" y1="4" x2="7" y2="20"></line>
+            <line x1="17" y1="4" x2="17" y2="20"></line>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+          </svg>
+          <span class="sp-files-title">Files</span>
+          <span class="sp-files-count" id="sp-files-count">${escapeHtml(countLabel)}</span>
+        </div>
+        <button type="button" class="sp-files-close" id="sp-files-close" title="Close">×</button>
+      </div>
+      ${
+        showSearch
+          ? `<div class="sp-files-search-wrap">
+              <svg class="sp-files-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                class="sp-files-search-input"
+                id="sp-files-search-input"
+                placeholder="Search episodes or files..."
+                value="${escapeHtml(state.filesSearchQuery)}"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" class="sp-files-search-clear" id="sp-files-search-clear" title="Clear" ${state.filesSearchQuery ? "" : "hidden"}>×</button>
+            </div>`
+          : ""
+      }
+      <div class="sp-files-list" id="sp-files-list">${html}</div>
+    `;
+
+    const bindFileItemClicks = () => {
       els.filesMenu.querySelectorAll("[data-file-idx]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const idx = Number(btn.getAttribute("data-file-idx"));
           closeMenus();
+          if (state.session && idx === state.session.file_idx) return;
           await switchStreamFile(idx);
         });
       });
-    } else {
-      els.filesBtn.hidden = true;
+    };
+
+    bindFileItemClicks();
+
+    els.filesMenu.querySelector("#sp-files-close")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeMenus();
+    });
+
+    const searchInput = els.filesMenu.querySelector("#sp-files-search-input");
+    const searchClear = els.filesMenu.querySelector("#sp-files-search-clear");
+    const listEl = els.filesMenu.querySelector("#sp-files-list");
+    const countEl = els.filesMenu.querySelector("#sp-files-count");
+
+    const applyFilter = (val) => {
+      state.filesSearchQuery = val;
+      if (searchClear) searchClear.hidden = !val;
+      const res = buildFilesListHtml(list, val);
+      if (listEl) listEl.innerHTML = res.html;
+      if (countEl) {
+        countEl.textContent =
+          val.trim() && res.count !== list.length
+            ? `${res.count} / ${list.length}`
+            : `${list.length} files`;
+      }
+      bindFileItemClicks();
+    };
+
+    if (searchInput) {
+      searchInput.addEventListener("click", (e) => e.stopPropagation());
+      searchInput.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          if (searchInput.value) {
+            searchInput.value = "";
+            applyFilter("");
+          } else {
+            closeMenus();
+          }
+        }
+      });
+      searchInput.addEventListener("input", (e) => {
+        applyFilter(e.target.value);
+      });
     }
+
+    if (searchClear) {
+      searchClear.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (searchInput) {
+          searchInput.value = "";
+          searchInput.focus();
+        }
+        applyFilter("");
+      });
+    }
+  }
+
+  function renderMenus() {
+    // Files / Episodes menu (only in stream mode with multi-file torrents)
+    renderFilesMenu();
 
     // Audio tracks + Sync + External Audio menu
     renderAudioMenu();
