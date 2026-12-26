@@ -4143,6 +4143,78 @@
     overlay.querySelector("#app-quit-cancel")?.focus();
   }
 
+  function formatReleaseInlineMarkdown(rawText) {
+    let html = escapeHtml(rawText);
+    // Inline code (`code`)
+    html = html.replace(/`([^`]+)`/g, '<code class="upd-code">$1</code>');
+    // Bold (**text**)
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    // Italic (*text*)
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return html;
+  }
+
+  function renderReleaseNotesMarkdown(body) {
+    if (!body || !String(body).trim()) return "";
+    const lines = String(body).replace(/\r\n/g, "\n").split("\n");
+    const blocks = [];
+    let listItems = [];
+
+    const flushList = () => {
+      if (listItems.length > 0) {
+        blocks.push(`<ul class="upd-list">${listItems.join("")}</ul>`);
+        listItems = [];
+      }
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        flushList();
+        continue;
+      }
+
+      // Skip GitHub web-only footer line inside the in-app updater modal
+      if (/^see assets below for the windows installer\.?$/i.test(line)) {
+        flushList();
+        continue;
+      }
+
+      // Markdown image: ![alt](https://...)
+      const imgMatch = line.match(/^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/);
+      if (imgMatch) {
+        flushList();
+        const alt = escapeHtml(imgMatch[1] || "Release Preview");
+        const src = escapeHtml(imgMatch[2]);
+        blocks.push(
+          `<div class="upd-hero-img-wrap"><img class="upd-hero-img" src="${src}" alt="${alt}" loading="lazy" /></div>`
+        );
+        continue;
+      }
+
+      // Headings (## / ###)
+      const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+      if (headingMatch) {
+        flushList();
+        blocks.push(`<h4 class="upd-section-title">${formatReleaseInlineMarkdown(headingMatch[1])}</h4>`);
+        continue;
+      }
+
+      // Bullet list items (- or *)
+      const bulletMatch = line.match(/^[-*]\s+(.+)$/);
+      if (bulletMatch) {
+        listItems.push(`<li>${formatReleaseInlineMarkdown(bulletMatch[1])}</li>`);
+        continue;
+      }
+
+      flushList();
+      blocks.push(`<p class="upd-paragraph">${formatReleaseInlineMarkdown(line)}</p>`);
+    }
+
+    flushList();
+    return blocks.join("");
+  }
+
   function openUpdateAvailableModal(updateInfo, onInstallStateChange) {
     const existing = document.getElementById("app-update-modal");
     if (existing) existing.remove();
@@ -4150,24 +4222,32 @@
     const overlay = document.createElement("div");
     overlay.id = "app-update-modal";
     overlay.className = "modal-overlay modal-overlay-top";
-    const notesHtml = updateInfo.body
-      ? `<p class="dl-modal-hint" style="white-space: pre-wrap; margin-top: 8px; opacity: 0.85;">${escapeHtml(updateInfo.body)}</p>`
+    const renderedNotes = renderReleaseNotesMarkdown(updateInfo.body);
+    const notesHtml = renderedNotes
+      ? `<div class="upd-notes-box">${renderedNotes}</div>`
       : "";
     overlay.innerHTML = `
-      <div class="modal-panel modal-panel-sm">
-        <div class="modal-header">
-          <div class="modal-title">${escapeHtml(t("updateAvailableTitle"))}</div>
+      <div class="modal-panel upd-modal-panel">
+        <div class="modal-header upd-modal-header">
+          <div class="upd-header-left">
+            <div class="modal-title">${escapeHtml(t("updateAvailableTitle"))}</div>
+            <div class="upd-version-badges">
+              <span class="upd-ver-pill current">v${escapeHtml(updateInfo.current_version)}</span>
+              <span class="upd-ver-arrow">→</span>
+              <span class="upd-ver-pill next">v${escapeHtml(updateInfo.version)}</span>
+            </div>
+          </div>
           <button class="modal-close-btn" id="app-upd-close" aria-label="Close">×</button>
         </div>
-        <div class="modal-body">
-          <p class="dl-modal-hint">${escapeHtml(
+        <div class="modal-body upd-modal-body">
+          <p class="dl-modal-hint upd-modal-desc">${escapeHtml(
             t("updateAvailableModalDesc", {
               version: updateInfo.version,
               current: updateInfo.current_version,
             })
           )}</p>
           ${notesHtml}
-          <div class="dl-modal-actions">
+          <div class="dl-modal-actions upd-modal-actions">
             <button type="button" class="btn btn-dark btn-sm" id="app-upd-cancel">${escapeHtml(t("dlCancel"))}</button>
             <button type="button" class="btn btn-primary btn-sm" id="app-upd-install">${escapeHtml(t("updateInstallBtn"))}</button>
           </div>

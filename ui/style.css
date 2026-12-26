@@ -4832,3 +4832,146 @@ body.player-active .app-shell {
   background: rgba(20, 232, 181, 0.22);
   border-color: rgba(20, 232, 181, 0.78);
 }
+
+/* ==========================================================================
+   Update Available Modal (Rich Markdown & Preview Image)
+   ========================================================================== */
+
+.upd-modal-panel {
+  width: min(620px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.upd-modal-header {
+  align-items: center;
+}
+
+.upd-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upd-version-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upd-ver-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.upd-ver-pill.current {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.upd-ver-pill.next {
+  background: rgba(20, 232, 181, 0.16);
+  color: #14e8b5;
+  border: 1px solid rgba(20, 232, 181, 0.42);
+}
+
+.upd-ver-arrow {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+}
+
+.upd-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.upd-modal-desc {
+  margin: 0;
+  color: rgba(240, 245, 252, 0.82);
+}
+
+.upd-notes-box {
+  overflow-y: auto;
+  max-height: 54vh;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(8, 11, 16, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upd-hero-img-wrap {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #06080c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.upd-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  object-fit: cover;
+}
+
+.upd-section-title {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #14e8b5;
+}
+
+.upd-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: rgba(236, 242, 249, 0.88);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.upd-list li::marker {
+  color: #14e8b5;
+}
+
+.upd-list strong {
+  color: #ffffff;
+}
+
+.upd-paragraph {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(236, 242, 249, 0.85);
+}
+
+.upd-code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(20, 232, 181, 0.12);
+  border: 1px solid rgba(20, 232, 181, 0.25);
+  color: #7df5d6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.upd-modal-actions {
+  margin-top: 2px;
+}
