@@ -20,22 +20,7 @@
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/home.jpg" alt="Home" width="100%" />
-</p>
-<p align="center">
-  <img src="screenshots/catalog.jpg" alt="Catalog &amp; Discovery" width="100%" />
-</p>
-<p align="center">
-  <img src="screenshots/video-player.jpg" alt="Embedded Video Player &amp; Torrent Streaming" width="100%" />
-</p>
-<p align="center">
-  <img src="screenshots/download.jpg" alt="Built-in Downloads" width="100%" />
-</p>
-<p align="center">
-  <img src="screenshots/library.jpg?v=2" alt="Local Library" width="100%" />
-</p>
-<p align="center">
-  <img src="screenshots/settings.jpg" alt="Settings" width="100%" />
+  <img src="screenshots/home.webp" alt="Home" width="100%" /><img src="screenshots/catalog.webp" alt="Catalog &amp; Discovery" width="100%" /><img src="screenshots/video-player.webp" alt="Embedded Video Player &amp; Torrent Streaming" width="100%" /><img src="screenshots/download.webp" alt="Built-in Downloads" width="100%" /><img src="screenshots/library.webp" alt="Local Library" width="100%" /><img src="screenshots/settings.webp" alt="Settings" width="100%" />
 </p>
 
 ---
