@@ -348,8 +348,16 @@ pub async fn get_collection(
         part.media_type = Some("movie".to_string());
     }
     col.parts.sort_by(|a, b| {
-        let da = a.release_date.as_deref().unwrap_or("9999-99-99");
-        let db = b.release_date.as_deref().unwrap_or("9999-99-99");
+        let da = a
+            .release_date
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("9999-99-99");
+        let db = b
+            .release_date
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("9999-99-99");
         da.cmp(db)
     });
 

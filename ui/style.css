@@ -6125,11 +6125,10 @@ body.player-active .app-shell {
 
 .cast-card.is-clickable {
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .cast-card.is-clickable:hover {
-  transform: translateY(-3px);
   border-color: rgba(20, 232, 181, 0.45);
 }
 
@@ -6186,19 +6185,27 @@ body.player-active .app-shell {
 
 .collection-parts-row {
   display: flex;
+  align-items: flex-start;
   gap: 14px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  margin: -4px -4px 0;
+  padding: 4px 4px 10px;
   scrollbar-width: thin;
 }
 
 .collection-parts-row .media-card {
   flex: 0 0 156px;
+  width: 156px;
+  min-width: 0;
 }
 
-.collection-parts-row .media-card.is-current-part {
-  outline: 2px solid #14e8b5;
-  outline-offset: 2px;
+.collection-parts-row .media-card.is-current-part .poster-wrap {
+  border-color: #14e8b5;
+  box-shadow: 0 0 0 2px rgba(20, 232, 181, 0.35), 0 0 18px rgba(20, 232, 181, 0.28);
+}
+
+.collection-parts-row .media-card.is-current-part .card-title {
+  color: #14e8b5;
 }
 
 /* Person / Filmography Modal */

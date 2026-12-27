@@ -55,13 +55,10 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ## New Features
-            - **Continue Watching (Home Shelf)**: Automatically displays unfinished streams and Local Library videos on the Home page with progress bars, remaining time, episode badges (`SxxExx`), one-click resume, and quick dismiss.
-            - **Intro / Outro Skip (MKV Chapters & AniSkip)**: Embedded `libmpv` player now reads MKV chapter markers (shown on the seekbar) and queries **AniSkip** for anime episodes, displaying a floating **Skip Intro / Skip Outro / Skip Recap** button (`S` shortcut).
-            - **Anime4K GPU Upscaler**: Bundled official **Anime4K v4.0.1** GLSL shaders (`Mode A · Fast`, `Mode B · Soft`, `Mode C · Upscale`) toggleable live from the in-player **A4K** menu and persisted across sessions.
-            - **Discord Rich Presence**: Displays what you are watching (title, episode, pause status, and live elapsed/remaining timestamps) on your Discord profile, with a toggle in **Settings → General**.
-            - **Rich Detail Pages**: Added clickable **Director** links, clickable **Cast** cards opening a full **Person & Filmography** modal (biography + Movies/TV credits), **Franchise Collection** banners, and **More Like This** recommendations for movies, TV shows, and anime.
-            - **TorrentsDB Automatic Fallback**: Seamlessly falls back to **TorrentsDB** whenever Torrentio times out, fails, or returns no sources — with zero user configuration required.
+            ## Bug Fixes & UI Improvements
+            - **Part of Collection Layout**: Fixed inconsistent card widths/heights caused by long movie titles in collection rows, and replaced the clipped rectangular outline on the active movie with a clean rounded poster highlight and title accent.
+            - **Collection Sorting**: Movies without a release date now sort to the end of the collection instead of appearing first.
+            - **Cast Hover Polish**: Removed the vertical hover shift on cast cards so frames stay steady while highlighting border and actor name.
 
             See assets below for the Windows installer.
           releaseDraft: false
