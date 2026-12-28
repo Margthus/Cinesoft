@@ -3528,6 +3528,12 @@
           >${WATCHED_EYE_SVG}</button>
           <button
             type="button"
+            class="lib-card-corner-btn lib-card-mobile-btn"
+            title="Cinesoft Mobile'a Gönder"
+            aria-label="Cinesoft Mobile'a Gönder"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></button>
+          <button
+            type="button"
             class="lib-card-corner-btn lib-card-sub-btn"
             title="${escapeHtml(t("libSubtitles"))}"
             aria-label="${escapeHtml(t("libSubtitles"))}"
@@ -3607,6 +3613,21 @@
       const nextWatched = !(total > 0 && watched === total);
       files.forEach((f) => setLibraryFileWatched(f.path, nextWatched));
       updateLibraryCardBadge(card, item);
+    });
+
+    card.querySelector(".lib-card-mobile-btn")?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (files.length === 0) return;
+      try {
+        await invoke("bridge_push_to_mobile", {
+          title: item.title || files[0].file_name,
+          mediaType: item.media_type || "movie",
+          filePaths: files.map((f) => f.path),
+        });
+        showToast(`Cinesoft Mobile aktarım kuyruğuna eklendi: ${item.title}`);
+      } catch (err) {
+        showErrorToast(err);
+      }
     });
 
     card.querySelector(".lib-card-sub-btn")?.addEventListener("click", (e) => {
@@ -5633,6 +5654,72 @@
     syncReorderRailStates(listEl);
   }
 
+  async function renderMobileBridgeSection() {
+    const bodyEl = document.getElementById("mobile-bridge-body");
+    if (!bodyEl) return;
+    try {
+      const st = await invoke("bridge_get_status");
+      if (!bodyEl.isConnected) return;
+      bodyEl.innerHTML = `
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title">Mobil Köprü Sunucusu</div>
+            <div class="settings-row-desc">Aynı Wi-Fi'daki Cinesoft Mobile uygulamasının kütüphaneni görmesini ve tek tıkla dosya aktarmasını sağlar.</div>
+          </div>
+          <label class="switch" aria-label="Mobil Köprü">
+            <input type="checkbox" id="bridge-enable-toggle" ${st.running ? "checked" : ""} />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title">Bağlantı Adresi (${escapeHtml(st.pc_name)})</div>
+            <div class="settings-row-desc">Cinesoft Mobile aynı ağda otomatik bulur; gerekirse bu adresi elle girebilirsin.</div>
+          </div>
+          <span class="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title">Eşleştirme PIN Kodu</div>
+            <div class="settings-row-desc">Eşleşmiş cihaz: ${st.paired_devices_count} • Bekleyen aktarım: ${st.pending_pushes_count}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="bridge-pin-badge">${escapeHtml(st.pin)}</span>
+            <button type="button" class="btn btn-dark btn-sm" id="bridge-regen-pin-btn">Yeni PIN</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("bridge-enable-toggle")?.addEventListener("change", async (ev) => {
+        try {
+          if (ev.target.checked) {
+            await invoke("bridge_start");
+          } else {
+            await invoke("bridge_stop");
+          }
+          renderMobileBridgeSection();
+        } catch (err) {
+          showErrorToast(err);
+          renderMobileBridgeSection();
+        }
+      });
+
+      document.getElementById("bridge-regen-pin-btn")?.addEventListener("click", async () => {
+        try {
+          await invoke("bridge_regenerate_pin");
+          renderMobileBridgeSection();
+          showToast("Yeni eşleştirme PIN'i oluşturuldu");
+        } catch (err) {
+          showErrorToast(err);
+        }
+      });
+    } catch (err) {
+      if (bodyEl.isConnected) {
+        bodyEl.innerHTML = `<div class="settings-row-desc">${escapeHtml(String(err))}</div>`;
+      }
+    }
+  }
+
   // --- Settings View ---
   function renderSettingsView() {
     mainEl.innerHTML = `
@@ -5641,70 +5728,77 @@
           <h1 class="view-title">${escapeHtml(t("settings"))}</h1>
         </div>
         <div class="settings-stack">
-          <section class="settings-card">
-            <div class="settings-card-header">${escapeHtml(t("settingsGeneral"))}</div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("languageTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("languageDesc"))}</div>
+          <div class="settings-left-col">
+            <section class="settings-card">
+              <div class="settings-card-header">${escapeHtml(t("settingsGeneral"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("languageTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("languageDesc"))}</div>
+                </div>
+                <div id="setting-language-slot"></div>
               </div>
-              <div id="setting-language-slot"></div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("defaultPageTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("defaultPageDesc"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("defaultPageTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("defaultPageDesc"))}</div>
+                </div>
+                <div id="setting-default-page-slot"></div>
               </div>
-              <div id="setting-default-page-slot"></div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("notificationsTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("notificationsDesc"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("notificationsTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("notificationsDesc"))}</div>
+                </div>
+                <label class="switch" aria-label="${escapeHtml(t("notificationsTitle"))}">
+                  <input type="checkbox" id="setting-notifications-toggle" ${state.settings.notifications ? "checked" : ""} />
+                  <span class="switch-slider"></span>
+                </label>
               </div>
-              <label class="switch" aria-label="${escapeHtml(t("notificationsTitle"))}">
-                <input type="checkbox" id="setting-notifications-toggle" ${state.settings.notifications ? "checked" : ""} />
-                <span class="switch-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("closeToTrayTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("closeToTrayDesc"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("closeToTrayTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("closeToTrayDesc"))}</div>
+                </div>
+                <label class="switch" aria-label="${escapeHtml(t("closeToTrayTitle"))}">
+                  <input type="checkbox" id="setting-close-to-tray-toggle" ${state.settings.closeToTray !== false ? "checked" : ""} />
+                  <span class="switch-slider"></span>
+                </label>
               </div>
-              <label class="switch" aria-label="${escapeHtml(t("closeToTrayTitle"))}">
-                <input type="checkbox" id="setting-close-to-tray-toggle" ${state.settings.closeToTray !== false ? "checked" : ""} />
-                <span class="switch-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("builtinPlayerTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("builtinPlayerDesc"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("builtinPlayerTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("builtinPlayerDesc"))}</div>
+                </div>
+                <label class="switch" aria-label="${escapeHtml(t("builtinPlayerTitle"))}">
+                  <input type="checkbox" id="setting-builtin-player-toggle" ${state.settings.useBuiltinPlayer !== false ? "checked" : ""} />
+                  <span class="switch-slider"></span>
+                </label>
               </div>
-              <label class="switch" aria-label="${escapeHtml(t("builtinPlayerTitle"))}">
-                <input type="checkbox" id="setting-builtin-player-toggle" ${state.settings.useBuiltinPlayer !== false ? "checked" : ""} />
-                <span class="switch-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("discordRpcTitle"))}</div>
-                <div class="settings-row-desc">${escapeHtml(t("discordRpcDesc"))}</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("discordRpcTitle"))}</div>
+                  <div class="settings-row-desc">${escapeHtml(t("discordRpcDesc"))}</div>
+                </div>
+                <label class="switch" aria-label="${escapeHtml(t("discordRpcTitle"))}">
+                  <input type="checkbox" id="setting-discord-rpc-toggle" ${state.settings.discordRpc !== false ? "checked" : ""} />
+                  <span class="switch-slider"></span>
+                </label>
               </div>
-              <label class="switch" aria-label="${escapeHtml(t("discordRpcTitle"))}">
-                <input type="checkbox" id="setting-discord-rpc-toggle" ${state.settings.discordRpc !== false ? "checked" : ""} />
-                <span class="switch-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-info">
-                <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
-                <div class="settings-row-desc" id="setting-update-status">v...</div>
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
+                  <div class="settings-row-desc" id="setting-update-status">v...</div>
+                </div>
+                <button type="button" class="btn btn-dark btn-sm" id="setting-check-update-btn">${escapeHtml(t("checkForUpdatesBtn"))}</button>
               </div>
-              <button type="button" class="btn btn-dark btn-sm" id="setting-check-update-btn">${escapeHtml(t("checkForUpdatesBtn"))}</button>
-            </div>
-          </section>
+            </section>
+
+            <section class="settings-card" id="mobile-bridge-card">
+              <div class="settings-card-header">Cinesoft Mobile Köprüsü (Wi-Fi)</div>
+              <div id="mobile-bridge-body">${spinnerHtml("Loading bridge...")}</div>
+            </section>
+          </div>
 
           <section class="settings-card" id="torrent-settings-card">
             <div class="settings-card-header">${escapeHtml(t("tsSectionHeader"))}</div>
@@ -5815,6 +5909,7 @@
     });
 
     const updateStatusEl = document.getElementById("setting-update-status");
+    renderMobileBridgeSection();
     const checkUpdateBtn = document.getElementById("setting-check-update-btn");
     let currentAppVersion = "";
     invoke("app_get_version")

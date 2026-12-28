@@ -1,4 +1,5 @@
 mod anilist;
+mod bridge;
 mod discord;
 mod models;
 mod player;
@@ -26,6 +27,7 @@ use tauri_plugin_notification::NotificationExt;
 #[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
 
+use bridge::{BridgeManager, BridgePushJob, BridgeStatus};
 use discord::{DiscordPresencePayload, DiscordRpcManager};
 use models::{
     CollectionDetails, HomeData, MediaDetails, PersonDetails, SeasonInfo, SkipSegment,
@@ -60,6 +62,45 @@ fn restore_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+#[tauri::command]
+async fn bridge_get_status(bridge: State<'_, Arc<BridgeManager>>) -> Result<BridgeStatus, String> {
+    Ok(bridge.get_status())
+}
+
+#[tauri::command]
+async fn bridge_start(bridge: State<'_, Arc<BridgeManager>>) -> Result<BridgeStatus, String> {
+    bridge.inner().start().await
+}
+
+#[tauri::command]
+async fn bridge_stop(bridge: State<'_, Arc<BridgeManager>>) -> Result<BridgeStatus, String> {
+    Ok(bridge.stop())
+}
+
+#[tauri::command]
+async fn bridge_regenerate_pin(
+    bridge: State<'_, Arc<BridgeManager>>,
+) -> Result<BridgeStatus, String> {
+    Ok(bridge.regenerate_pin())
+}
+
+#[tauri::command]
+async fn bridge_clear_devices(
+    bridge: State<'_, Arc<BridgeManager>>,
+) -> Result<BridgeStatus, String> {
+    Ok(bridge.clear_paired_devices())
+}
+
+#[tauri::command]
+async fn bridge_push_to_mobile(
+    bridge: State<'_, Arc<BridgeManager>>,
+    title: String,
+    media_type: String,
+    file_paths: Vec<String>,
+) -> Result<BridgePushJob, String> {
+    bridge.push_files_to_mobile(title, media_type, file_paths)
 }
 
 #[tauri::command]
@@ -1216,11 +1257,23 @@ pub fn run() {
             app.manage(stream_engine);
 
             let engine = Arc::new(TorrentEngine::new(
-                app_data_dir,
+                app_data_dir.clone(),
                 default_download_dir,
                 Some(app.handle().clone()),
             ));
             app.manage(Arc::clone(&engine));
+
+            let bridge_http = app.state::<AppState>().http.clone();
+            let bridge = BridgeManager::new(app_data_dir, bridge_http, Arc::clone(&engine));
+            app.manage(Arc::clone(&bridge));
+            if bridge.should_autostart() {
+                let bridge_bg = Arc::clone(&bridge);
+                tauri::async_runtime::spawn(async move {
+                    if let Err(err) = bridge_bg.start().await {
+                        log::warn!("Mobile bridge autostart failed: {err}");
+                    }
+                });
+            }
 
             #[cfg(desktop)]
             {
@@ -1400,6 +1453,12 @@ pub fn run() {
             discord_update_presence,
             discord_clear_presence,
             app_set_discord_rpc_enabled,
+            bridge_get_status,
+            bridge_start,
+            bridge_stop,
+            bridge_regenerate_pin,
+            bridge_clear_devices,
+            bridge_push_to_mobile,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

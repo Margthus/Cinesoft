@@ -2065,6 +2065,13 @@ body {
   align-items: start;
 }
 
+.settings-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
 .settings-stack > .settings-card:first-child {
   position: sticky;
   top: 24px;
@@ -3578,6 +3585,39 @@ body.dl-reordering-active {
   top: auto;
   bottom: 8px;
   right: 8px;
+}
+
+.lib-card-mobile-btn {
+  top: auto;
+  bottom: 8px;
+  right: 46px;
+}
+
+.bridge-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  color: var(--accent, #2dd4bf);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.bridge-addr-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: #e2e8f0;
 }
 
 .library-card:hover .lib-card-corner-btn,

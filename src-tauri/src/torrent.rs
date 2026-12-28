@@ -2344,10 +2344,10 @@ impl TorrentEngine {
                     continue;
                 } else if now_ms.saturating_sub(cached.cached_at) < LIBRARY_NEGATIVE_CACHE_TTL_MS {
                     let (clean_title, _) = parse_clean_media_title(&item.title);
-                    if !clean_title.is_empty() {
+                    if !clean_title.is_empty() && clean_title == cached.title {
                         item.title = clean_title;
+                        continue;
                     }
-                    continue;
                 }
             }
 
@@ -2649,6 +2649,30 @@ fn parse_year_token(tok: &str) -> Option<u32> {
     None
 }
 
+fn is_season_episode_token(lower: &str) -> bool {
+    let bytes = lower.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b's' || !bytes[1].is_ascii_digit() {
+        return false;
+    }
+    let mut i = 1;
+    while i < bytes.len() && bytes[i].is_ascii_digit() && i <= 2 {
+        i += 1;
+    }
+    if i == bytes.len() {
+        return true;
+    }
+    match bytes[i] {
+        b'e' => i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit(),
+        b'-' | b'~' => {
+            let rest = &bytes[i + 1..];
+            (!rest.is_empty() && rest[0].is_ascii_digit())
+                || (rest.len() >= 2 && rest[0] == b's' && rest[1].is_ascii_digit())
+        }
+        b'+' => i + 1 == bytes.len(),
+        _ => false,
+    }
+}
+
 fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
     let mut s = raw.trim().to_string();
 
@@ -2691,17 +2715,19 @@ fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
         .collect();
 
     let stop_tokens = [
-        "2160p", "1080p", "720p", "480p", "4k", "uhd", "web-dl", "webdl", "webrip", "web",
-        "bluray", "bdrip", "brrip", "hdrip", "dvdrip", "hdtv", "remux", "x264", "x265", "h264",
-        "h265", "hevc", "av1", "10bit", "8bit", "hdr", "hdr10", "dv", "ddp5", "dd5", "dd", "aac",
-        "ac3", "dts", "atmos", "truehd", "dsnp", "nf", "amzn", "atvp", "hmax", "proper", "repack",
+        "2160p", "1080p", "1080i", "720p", "576p", "480p", "360p", "4k", "uhd", "web-dl", "webdl",
+        "webrip", "web-rip", "web", "bluray", "blu-ray", "bdrip", "brrip", "hdrip", "dvdrip",
+        "hdtv", "remux", "x264", "x265", "h264", "h265", "hevc", "av1", "nvenc", "xvid", "divx",
+        "10bit", "8bit", "hdr", "hdr10", "dv", "ddp5", "ddp", "dd5", "dd", "aac", "ac3", "eac3",
+        "dts", "atmos", "truehd", "dsnp", "nf", "amzn", "atvp", "hmax", "proper", "repack",
         "extended", "unrated", "remastered", "complete", "season", "dual", "multi", "turkish",
         "dubbed", "subbed", "cam", "hdcam", "ts", "hdts",
     ];
 
+    let raw_tokens: Vec<&str> = normalized.split_whitespace().collect();
     let mut tokens: Vec<(&str, bool)> = Vec::new();
 
-    for token in normalized.split_whitespace() {
+    for (idx, token) in raw_tokens.iter().enumerate() {
         let is_parenthesized = token.starts_with('(') && token.ends_with(')');
         let clean_tok = token.trim_matches(|c: char| matches!(c, '(' | ')' | '[' | ']' | '-' | ','));
         if clean_tok.is_empty() {
@@ -2709,14 +2735,22 @@ fn parse_clean_media_title(raw: &str) -> (String, Option<String>) {
         }
         let lower = clean_tok.to_ascii_lowercase();
 
-        // Stop at S01 / S01E01 pattern
-        if !tokens.is_empty()
-            && lower.starts_with('s')
-            && lower.len() >= 3
-            && lower.as_bytes()[1].is_ascii_digit()
-            && (lower.len() <= 3 || lower.contains('e'))
-        {
+        // Stop at S01 / S1 / S01E01 / S01-S19 / S01-19 patterns
+        if !tokens.is_empty() && is_season_episode_token(&lower) {
             break;
+        }
+
+        // Stop at plural "Seasons" when followed by a non-year token (e.g. "Seasons 1 to 19", "Seasons 1-8")
+        // while keeping titles like "The Four Seasons (2025)" intact.
+        if !tokens.is_empty() && lower == "seasons" {
+            let next_clean = raw_tokens
+                .get(idx + 1)
+                .map(|t| t.trim_matches(|c: char| matches!(c, '(' | ')' | '[' | ']' | '-' | ',')));
+            if let Some(next_tok) = next_clean {
+                if !next_tok.is_empty() && parse_year_token(next_tok).is_none() {
+                    break;
+                }
+            }
         }
 
         // Stop at quality/release tokens
@@ -3928,6 +3962,24 @@ mod tests {
         assert_eq!(
             parse_clean_media_title("Dexter.Resurrection.S01E01.1080p"),
             ("Dexter Resurrection".to_string(), None)
+        );
+        assert_eq!(
+            parse_clean_media_title(
+                "Family Guy Seasons 1 to 19 S01-S19 Collectors Edition The Harvest and the Movies NVEnc"
+            ),
+            ("Family Guy".to_string(), None)
+        );
+        assert_eq!(
+            parse_clean_media_title("Family.Guy.S01-S19.1080p.NVEnc"),
+            ("Family Guy".to_string(), None)
+        );
+        assert_eq!(
+            parse_clean_media_title("Game.of.Thrones.S1-8.Complete"),
+            ("Game of Thrones".to_string(), None)
+        );
+        assert_eq!(
+            parse_clean_media_title("The.Four.Seasons.(2025).1080p"),
+            ("The Four Seasons".to_string(), Some("2025".to_string()))
         );
     }
 
