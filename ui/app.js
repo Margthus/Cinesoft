@@ -5686,9 +5686,20 @@
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="bridge-pin-badge">${escapeHtml(st.pin)}</span>
             <button type="button" class="btn btn-dark btn-sm" id="bridge-regen-pin-btn">Yeni PIN</button>
+            ${st.paired_devices_count > 0 ? '<button type="button" class="btn btn-dark btn-sm" id="bridge-clear-devices-btn">Cihazları Temizle</button>' : ""}
           </div>
         </div>
       `;
+
+      document.getElementById("bridge-clear-devices-btn")?.addEventListener("click", async () => {
+        try {
+          await invoke("bridge_clear_devices");
+          renderMobileBridgeSection();
+          showToast("Eşleşmiş cihazlar temizlendi");
+        } catch (err) {
+          showErrorToast(err);
+        }
+      });
 
       document.getElementById("bridge-enable-toggle")?.addEventListener("change", async (ev) => {
         try {
@@ -5724,8 +5735,11 @@
   function renderSettingsView() {
     mainEl.innerHTML = `
       <div class="view-container">
-        <div class="view-header">
+        <div class="view-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <h1 class="view-title">${escapeHtml(t("settings"))}</h1>
+          <button type="button" class="btn btn-dark btn-sm" id="settings-refresh-btn" title="Yenile">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Yenile
+          </button>
         </div>
         <div class="settings-stack">
           <div class="settings-left-col">
@@ -5910,6 +5924,9 @@
 
     const updateStatusEl = document.getElementById("setting-update-status");
     renderMobileBridgeSection();
+    document.getElementById("settings-refresh-btn")?.addEventListener("click", () => {
+      renderSettingsView();
+    });
     const checkUpdateBtn = document.getElementById("setting-check-update-btn");
     let currentAppVersion = "";
     invoke("app_get_version")

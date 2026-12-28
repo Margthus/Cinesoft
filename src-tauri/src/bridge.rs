@@ -247,6 +247,7 @@ impl BridgeManager {
         let router = Router::new()
             .route("/bridge/ping", get(handle_ping))
             .route("/bridge/pair", post(handle_pair))
+            .route("/bridge/unpair", post(handle_unpair))
             .route("/bridge/library", get(handle_library))
             .route("/bridge/file/{file_id}", get(handle_file))
             .route("/bridge/queue", get(handle_queue))
@@ -522,6 +523,30 @@ async fn handle_pair(
         port: cfg.port,
     })
     .into_response()
+}
+
+async fn handle_unpair(
+    State(state): State<BridgeHttpState>,
+    headers: HeaderMap,
+    Query(query): Query<TokenQuery>,
+) -> Response {
+    let candidate = headers
+        .get("x-bridge-token")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .or(query.token.as_deref().map(str::trim));
+
+    if let Some(token) = candidate {
+        if !token.is_empty() {
+            let mut cfg = state.manager.config.write().unwrap();
+            let before = cfg.paired_devices.len();
+            cfg.paired_devices.retain(|d| d.token != token);
+            if cfg.paired_devices.len() != before {
+                save_config(&state.manager.config_path, &cfg);
+            }
+        }
+    }
+    Json(serde_json::json!({ "ok": true })).into_response()
 }
 
 async fn handle_library(
