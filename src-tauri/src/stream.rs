@@ -495,6 +495,10 @@ impl StreamEngine {
 
         let stream_url = build_stream_url(addr, &token, chosen.idx, &chosen.name);
 
+        let prewarm_handle = Arc::clone(&handle);
+        let prewarm_idx = chosen.idx;
+        let prewarm_size = chosen.size;
+
         let active = ActiveStream {
             token: token.clone(),
             torrent_id,
@@ -516,6 +520,8 @@ impl StreamEngine {
             let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
             *slot = Some(active);
         }
+
+        prewarm_stream_edges(prewarm_handle, prewarm_idx, prewarm_size);
 
         log::info!(
             "Started torrent stream: '{}' (file #{}: '{}', {} bytes) -> {}",
@@ -673,6 +679,10 @@ impl StreamEngine {
             (current.torrent_id, current.handle)
         };
 
+        let prewarm_handle = Arc::clone(&handle);
+        let prewarm_idx = chosen.idx;
+        let prewarm_size = chosen.size;
+
         let updated = ActiveStream {
             token: new_token.clone(),
             torrent_id,
@@ -694,6 +704,8 @@ impl StreamEngine {
             let mut slot = self.active.write().unwrap_or_else(|e| e.into_inner());
             *slot = Some(updated);
         }
+
+        prewarm_stream_edges(prewarm_handle, prewarm_idx, prewarm_size);
 
         log::info!(
             "Switched torrent stream to file #{}: '{}' ({} bytes) -> {}",
@@ -850,6 +862,48 @@ impl StreamEngine {
             }
             cleanup_dir_contents(&self.cache_dir);
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stream Edge Pre-warmer (prioritizes head & tail pieces for fast playback)
+// ---------------------------------------------------------------------------
+
+/// Immediately prioritizes the first piece (container header) and the last piece
+/// (MKV Cues / MP4 moov atom) in `librqbit` so `libmpv` can parse metadata and
+/// start playback without stalling while random middle pieces download.
+fn prewarm_stream_edges(handle: Arc<ManagedTorrent>, file_idx: usize, file_size: u64) {
+    if file_size == 0 {
+        return;
+    }
+
+    // Prioritize start of file (offset 0)
+    let head_handle = Arc::clone(&handle);
+    tokio::spawn(async move {
+        let fut = async {
+            if let Ok(mut s) = head_handle.stream(file_idx).await {
+                let mut buf = [0u8; 1];
+                let _ = s.read(&mut buf).await;
+            }
+        };
+        let _ = tokio::time::timeout(Duration::from_secs(20), fut).await;
+    });
+
+    // Prioritize end of file (MKV Cues / MP4 moov atom)
+    if file_size > 64 * 1024 {
+        let tail_handle = Arc::clone(&handle);
+        let tail_pos = file_size.saturating_sub(1);
+        tokio::spawn(async move {
+            let fut = async {
+                if let Ok(mut s) = tail_handle.stream(file_idx).await {
+                    if s.seek(SeekFrom::Start(tail_pos)).await.is_ok() {
+                        let mut buf = [0u8; 1];
+                        let _ = s.read(&mut buf).await;
+                    }
+                }
+            };
+            let _ = tokio::time::timeout(Duration::from_secs(20), fut).await;
+        });
     }
 }
 

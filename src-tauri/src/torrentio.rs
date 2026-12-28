@@ -1,15 +1,32 @@
+use std::collections::HashMap;
+use std::sync::{Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 
 use reqwest::Client;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::models::{TorrentStream, is_valid_imdb_id};
+use crate::torrent::TorrentEngine;
 
 const TORRENTIO_BASE_URL: &str = "https://torrentio.strem.fun/stream";
 const TORRENTSDB_BASE_URL: &str = "https://torrentsdb.com/stream";
 const PRIMARY_TIMEOUT_SECS: u64 = 7;
 const FALLBACK_TIMEOUT_SECS: u64 = 10;
 const MAX_SOURCES_PER_STREAM: usize = 25;
+const TORRENT_CACHE_HTTP_TIMEOUT_SECS: u64 = 4;
+const TORRENT_MAGNET_SIZE_TIMEOUT_SECS: u64 = 8;
+const MAX_CACHED_TORRENT_BYTES: usize = 8 * 1024 * 1024;
+const MAX_BENCODE_DEPTH: usize = 32;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TorrentTotalSize {
+    pub info_hash: String,
+    pub total_bytes: u64,
+    pub file_count: usize,
+    pub formatted: String,
+}
+
+static TORRENT_SIZE_CACHE: OnceLock<StdMutex<HashMap<String, TorrentTotalSize>>> = OnceLock::new();
 
 #[derive(Debug, Deserialize)]
 struct TorrentioResponse {
@@ -301,5 +318,260 @@ pub async fn get_torrents(
                 }
             }
         }
+    }
+}
+
+struct BencodeCursor<'a> {
+    data: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> BencodeCursor<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, pos: 0 }
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.data.get(self.pos).copied()
+    }
+
+    fn read_bytes(&mut self) -> Option<&'a [u8]> {
+        let start = self.pos;
+        let colon_rel = self.data[start..].iter().position(|&b| b == b':')?;
+        let len_str = std::str::from_utf8(&self.data[start..start + colon_rel]).ok()?;
+        let len: usize = len_str.parse().ok()?;
+        let content_start = start + colon_rel + 1;
+        let content_end = content_start.checked_add(len)?;
+        if content_end > self.data.len() {
+            return None;
+        }
+        self.pos = content_end;
+        Some(&self.data[content_start..content_end])
+    }
+
+    fn read_int(&mut self) -> Option<i64> {
+        if self.peek()? != b'i' {
+            return None;
+        }
+        self.pos += 1;
+        let start = self.pos;
+        let end_rel = self.data[start..].iter().position(|&b| b == b'e')?;
+        let num_str = std::str::from_utf8(&self.data[start..start + end_rel]).ok()?;
+        let val: i64 = num_str.parse().ok()?;
+        self.pos = start + end_rel + 1;
+        Some(val)
+    }
+
+    fn skip_value(&mut self, depth: usize) -> Option<()> {
+        if depth > MAX_BENCODE_DEPTH {
+            return None;
+        }
+        match self.peek()? {
+            b'i' => {
+                self.read_int()?;
+                Some(())
+            }
+            b'l' => {
+                self.pos += 1;
+                while self.peek()? != b'e' {
+                    self.skip_value(depth + 1)?;
+                }
+                self.pos += 1;
+                Some(())
+            }
+            b'd' => {
+                self.pos += 1;
+                while self.peek()? != b'e' {
+                    self.read_bytes()?;
+                    self.skip_value(depth + 1)?;
+                }
+                self.pos += 1;
+                Some(())
+            }
+            b'0'..=b'9' => {
+                self.read_bytes()?;
+                Some(())
+            }
+            _ => None,
+        }
+    }
+
+    fn parse_files_list(&mut self) -> Option<(u64, usize)> {
+        if self.peek()? != b'l' {
+            return None;
+        }
+        self.pos += 1;
+        let mut total_bytes: u64 = 0;
+        let mut file_count: usize = 0;
+        while self.peek()? != b'e' {
+            if self.peek()? != b'd' {
+                return None;
+            }
+            self.pos += 1;
+            let mut file_len: Option<u64> = None;
+            while self.peek()? != b'e' {
+                let key = self.read_bytes()?;
+                if key == b"length" {
+                    let v = self.read_int()?;
+                    if v >= 0 {
+                        file_len = Some(v as u64);
+                    }
+                } else {
+                    self.skip_value(1)?;
+                }
+            }
+            self.pos += 1; // end of file dict
+            if let Some(len) = file_len {
+                total_bytes = total_bytes.saturating_add(len);
+                file_count += 1;
+            }
+        }
+        self.pos += 1; // end of files list
+        if total_bytes > 0 {
+            Some((total_bytes, file_count))
+        } else {
+            None
+        }
+    }
+
+    fn parse_info_dict(&mut self) -> Option<(u64, usize)> {
+        if self.peek()? != b'd' {
+            return None;
+        }
+        self.pos += 1;
+        let mut single_len: Option<u64> = None;
+        let mut multi: Option<(u64, usize)> = None;
+        while self.peek()? != b'e' {
+            let key = self.read_bytes()?;
+            if key == b"files" {
+                multi = self.parse_files_list();
+            } else if key == b"length" {
+                let v = self.read_int()?;
+                if v > 0 {
+                    single_len = Some(v as u64);
+                }
+            } else {
+                self.skip_value(1)?;
+            }
+        }
+        self.pos += 1;
+        multi.or_else(|| single_len.map(|len| (len, 1)))
+    }
+}
+
+fn parse_torrent_total_size(data: &[u8]) -> Option<(u64, usize)> {
+    let mut cursor = BencodeCursor::new(data);
+    if cursor.peek()? != b'd' {
+        return None;
+    }
+    cursor.pos += 1;
+    while cursor.peek()? != b'e' {
+        let key = cursor.read_bytes()?;
+        if key == b"info" {
+            return cursor.parse_info_dict();
+        } else {
+            cursor.skip_value(1)?;
+        }
+    }
+    None
+}
+
+async fn fetch_torrent_cache_size(client: &Client, info_hash: &str) -> Option<(u64, usize)> {
+    let upper = info_hash.to_ascii_uppercase();
+    let url = format!("https://itorrents.org/torrent/{upper}.torrent");
+
+    let resp = client
+        .get(&url)
+        .timeout(Duration::from_secs(TORRENT_CACHE_HTTP_TIMEOUT_SECS))
+        .send()
+        .await
+        .ok()?;
+
+    if !resp.status().is_success() {
+        return None;
+    }
+
+    if let Some(cl) = resp.content_length() {
+        if cl as usize > MAX_CACHED_TORRENT_BYTES {
+            return None;
+        }
+    }
+
+    let bytes = resp.bytes().await.ok()?;
+    if bytes.is_empty() || bytes.len() > MAX_CACHED_TORRENT_BYTES {
+        return None;
+    }
+
+    parse_torrent_total_size(&bytes)
+}
+
+pub async fn resolve_torrent_size(
+    client: &Client,
+    engine: &TorrentEngine,
+    info_hash: String,
+    sources: Vec<String>,
+) -> Option<TorrentTotalSize> {
+    let hash = normalize_info_hash(&info_hash);
+    if hash.len() != 40 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+
+    let cache = TORRENT_SIZE_CACHE.get_or_init(|| StdMutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some(hit) = guard.get(&hash) {
+            return Some(hit.clone());
+        }
+    }
+
+    let resolved = if let Some(managed) = engine.get_managed_total_size(&hash) {
+        Some(managed)
+    } else if let Some(cached) = fetch_torrent_cache_size(client, &hash).await {
+        Some(cached)
+    } else {
+        engine
+            .inspect_magnet_total_size(
+                &hash,
+                &sources,
+                Duration::from_secs(TORRENT_MAGNET_SIZE_TIMEOUT_SECS),
+            )
+            .await
+    };
+
+    let (total_bytes, file_count) = resolved?;
+    if total_bytes == 0 {
+        return None;
+    }
+
+    let entry = TorrentTotalSize {
+        info_hash: hash.clone(),
+        total_bytes,
+        file_count,
+        formatted: format_bytes(total_bytes),
+    };
+
+    if let Ok(mut guard) = cache.lock() {
+        if guard.len() > 2000 {
+            guard.clear();
+        }
+        guard.insert(hash, entry.clone());
+    }
+
+    Some(entry)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_torrent_total_size;
+
+    #[test]
+    fn parses_single_file_torrent_length() {
+        let data = b"d8:announce15:http://test.com4:infod6:lengthi1073741824e4:name9:movie.mkvee";
+        assert_eq!(parse_torrent_total_size(data), Some((1_073_741_824, 1)));
+    }
+
+    #[test]
+    fn parses_multi_file_torrent_total_length() {
+        let data = b"d4:infod5:filesld6:lengthi1000e4:pathl6:e1.mkveed6:lengthi2500e4:pathl6:e2.mkveee4:name4:Packee";
+        assert_eq!(parse_torrent_total_size(data), Some((3500, 2)));
     }
 }

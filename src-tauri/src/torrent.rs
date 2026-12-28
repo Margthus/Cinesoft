@@ -375,6 +375,30 @@ impl TorrentEngine {
         }
     }
 
+    pub fn allowed_media_roots(&self) -> Vec<PathBuf> {
+        let mut candidates = vec![self.current_download_dir(), self.default_download_dir.clone()];
+        {
+            let meta = self.meta.read().unwrap_or_else(|e| e.into_inner());
+            for entry in meta.values() {
+                if let Some(folder) = entry.output_folder.as_deref() {
+                    let trimmed = folder.trim();
+                    if !trimmed.is_empty() {
+                        candidates.push(PathBuf::from(trimmed));
+                    }
+                }
+            }
+        }
+        let mut roots = Vec::new();
+        for p in candidates {
+            if let Ok(canon) = fs::canonicalize(&p) {
+                if !roots.contains(&canon) {
+                    roots.push(canon);
+                }
+            }
+        }
+        roots
+    }
+
     pub fn set_download_dir(&self, raw_path: &str) -> Result<String, String> {
         let validated = validate_and_prepare_dir(raw_path)?;
         let _persist_guard = self
@@ -725,6 +749,89 @@ impl TorrentEngine {
                     already_added: true,
                 })
             }
+        }
+    }
+
+    pub fn get_managed_total_size(&self, info_hash: &str) -> Option<(u64, usize)> {
+        let session = self.session.get()?;
+        let tid = TorrentIdOrHash::parse(info_hash.trim()).ok()?;
+        let handle = session.get(tid)?;
+        let meta = handle.metadata.load();
+        let meta = meta.as_ref()?;
+        let mut total_bytes: u64 = 0;
+        let mut file_count: usize = 0;
+        for details in meta.info.iter_file_details() {
+            total_bytes = total_bytes.saturating_add(details.len);
+            file_count += 1;
+        }
+        if total_bytes > 0 {
+            Some((total_bytes, file_count))
+        } else {
+            None
+        }
+    }
+
+    pub async fn inspect_magnet_total_size(
+        &self,
+        info_hash: &str,
+        sources: &[String],
+        timeout: Duration,
+    ) -> Option<(u64, usize)> {
+        if let Some(cached) = self.get_managed_total_size(info_hash) {
+            return Some(cached);
+        }
+
+        let extra_trackers = self
+            .settings
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .extra_trackers
+            .clone();
+
+        let mut all_sources = sources.to_vec();
+        all_sources.extend(extra_trackers);
+
+        let magnet = build_magnet_url(info_hash, None, &all_sources).ok()?;
+        let session = self.get_session().await.ok()?;
+
+        let opts = AddTorrentOptions {
+            list_only: true,
+            ..Default::default()
+        };
+
+        let add_fut = session.add_torrent(AddTorrent::from_url(&magnet), Some(opts));
+        let response = tokio::time::timeout(timeout, add_fut).await.ok()?.ok()?;
+
+        match response {
+            AddTorrentResponse::ListOnly(resp) => {
+                let mut total_bytes: u64 = 0;
+                let mut file_count: usize = 0;
+                for details in resp.info.iter_file_details() {
+                    total_bytes = total_bytes.saturating_add(details.len);
+                    file_count += 1;
+                }
+                if total_bytes > 0 {
+                    Some((total_bytes, file_count))
+                } else {
+                    None
+                }
+            }
+            AddTorrentResponse::AlreadyManaged(_, handle) => {
+                let meta = handle.metadata.load();
+                let meta = meta.as_ref()?;
+                let mut total_bytes: u64 = 0;
+                let mut file_count: usize = 0;
+                for details in meta.info.iter_file_details() {
+                    total_bytes = total_bytes.saturating_add(details.len);
+                    file_count += 1;
+                }
+                if total_bytes > 0 {
+                    Some((total_bytes, file_count))
+                } else {
+                    None
+                }
+            }
+            AddTorrentResponse::Added(_, _) => None,
         }
     }
 

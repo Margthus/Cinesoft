@@ -55,9 +55,13 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ## What's New in v1.7.1
-            - **Mobile Bridge Unpair Sync**: Added `POST /bridge/unpair` so disconnecting from [Cinesoft Mobile](https://github.com/Margthus/cinesoft-mobile) immediately removes the device from the paired devices count on Windows.
-            - **Settings Refresh & Clear Devices**: Added a **Refresh** button to the Settings header and a **Clear Devices** button to the Cinesoft Mobile Bridge card.
+            ## What's New in v1.7.2
+            - **Total Torrent Size in Sources**: Episodic torrent sources now resolve and display the full torrent size on top (with the individual episode size shown underneath), alongside a wider Sources modal layout.
+            - **Faster Torrent Stream Startup**: Added head & tail piece pre-warming (`offset 0` + final piece for MKV Cues / MP4 moov) and `libmpv` streaming optimizations (`cache-pause-initial=no`, `demuxer-mkv-probe-start-time=no`, automatic HTTP reconnect) so streams start playing much faster without stalling during initial buffering.
+            - **Cinesoft Mobile Device Picker**: Clicking **Send to Cinesoft Mobile** in the Library now opens a live device picker showing currently connected devices and routes transfers exclusively to the selected device.
+            - **Bridge Privacy & Security Hardening**:
+              - Connection address in Settings is now blurred by default with an eye toggle button.
+              - Added `/bridge/pair` brute-force rate limiting (5-attempt lockout + delay), single-use PIN rotation, constant-time PIN/token verification, authorized media-folder path validation for pushes, duplicate device deduplication, queue TTL/cap, and poison-safe locks.
 
             See assets below for the Windows installer.
           releaseDraft: false

@@ -118,6 +118,7 @@
       srcColQuality: "Quality",
       srcColRelease: "Release",
       srcColSize: "Size",
+      srcTotalLabel: "Total",
       srcColSeeders: "Seeders",
       srcColProvider: "Provider",
       srcColActions: "Actions",
@@ -382,6 +383,7 @@
       srcColQuality: "Kalite",
       srcColRelease: "Sürüm",
       srcColSize: "Boyut",
+      srcTotalLabel: "Toplam",
       srcColSeeders: "Seeder",
       srcColProvider: "Kaynak",
       srcColActions: "İşlemler",
@@ -646,6 +648,7 @@
       srcColQuality: "Calidad",
       srcColRelease: "Versión",
       srcColSize: "Tamaño",
+      srcTotalLabel: "Total",
       srcColSeeders: "Seeders",
       srcColProvider: "Proveedor",
       srcColActions: "Acciones",
@@ -910,6 +913,7 @@
       srcColQuality: "Qualität",
       srcColRelease: "Release",
       srcColSize: "Größe",
+      srcTotalLabel: "Gesamt",
       srcColSeeders: "Seeder",
       srcColProvider: "Anbieter",
       srcColActions: "Aktionen",
@@ -1174,6 +1178,7 @@
       srcColQuality: "Qualité",
       srcColRelease: "Release",
       srcColSize: "Taille",
+      srcTotalLabel: "Total",
       srcColSeeders: "Seeders",
       srcColProvider: "Source",
       srcColActions: "Actions",
@@ -1545,6 +1550,7 @@
   let bulkActionInFlight = false;
   const cardItemMap = new WeakMap();
   const animeSeasonsCache = new Map();
+  const torrentTotalSizeCache = new Map();
 
   async function pickDownloadDir(onPicked) {
     try {
@@ -3615,19 +3621,10 @@
       updateLibraryCardBadge(card, item);
     });
 
-    card.querySelector(".lib-card-mobile-btn")?.addEventListener("click", async (e) => {
+    card.querySelector(".lib-card-mobile-btn")?.addEventListener("click", (e) => {
       e.stopPropagation();
       if (files.length === 0) return;
-      try {
-        await invoke("bridge_push_to_mobile", {
-          title: item.title || files[0].file_name,
-          mediaType: item.media_type || "movie",
-          filePaths: files.map((f) => f.path),
-        });
-        showToast(`Cinesoft Mobile aktarım kuyruğuna eklendi: ${item.title}`);
-      } catch (err) {
-        showErrorToast(err);
-      }
+      openMobileSendModal({ item, files });
     });
 
     card.querySelector(".lib-card-sub-btn")?.addEventListener("click", (e) => {
@@ -3648,6 +3645,173 @@
     });
 
     return card;
+  }
+
+  function openMobileSendModal({ item, files }) {
+    const phoneIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+    const sendIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+
+    const mediaTitle = item.title || files[0]?.file_name || "Medya";
+    const totalBytes = files.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+    const fileSummary = `${files.length} dosya${totalBytes > 0 ? ` · ${formatBytes(totalBytes)}` : ""}`;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay modal-overlay-top";
+    overlay.innerHTML = `
+      <div class="modal-panel modal-panel-sm mobile-send-modal">
+        <div class="modal-header mobile-send-header">
+          <div class="mobile-send-header-left">
+            <div class="mobile-send-header-icon">${phoneIcon}</div>
+            <div class="mobile-send-header-text">
+              <div class="modal-title">Cihaza Gönder</div>
+              <div class="mobile-send-subtitle" title="${escapeHtml(mediaTitle)}">${escapeHtml(mediaTitle)} · ${escapeHtml(fileSummary)}</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="mobile-send-close" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body mobile-send-body" id="mobile-send-body">
+          ${spinnerHtml("Bağlı cihazlar kontrol ediliyor...")}
+        </div>
+      </div>
+    `;
+
+    let refreshTimer = null;
+    let isSending = false;
+
+    const close = () => {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#mobile-send-close")?.addEventListener("click", close);
+    document.body.appendChild(overlay);
+
+    const bodyEl = overlay.querySelector("#mobile-send-body");
+
+    const sendToDevice = async (device) => {
+      if (isSending) return;
+      isSending = true;
+      try {
+        await invoke("bridge_push_to_mobile", {
+          title: mediaTitle,
+          mediaType: item.media_type || "movie",
+          filePaths: files.map((f) => f.path),
+          targetDeviceId: device.id,
+        });
+        showToast(
+          device.online
+            ? `"${device.name}" cihazına gönderildi: ${mediaTitle}`
+            : `"${device.name}" için aktarım kuyruğuna eklendi: ${mediaTitle}`
+        );
+        close();
+      } catch (err) {
+        isSending = false;
+        showErrorToast(err);
+      }
+    };
+
+    const renderDevices = async () => {
+      if (!overlay.isConnected || !bodyEl || isSending) return;
+      try {
+        const st = await invoke("bridge_get_status");
+        if (!overlay.isConnected || !bodyEl || isSending) return;
+
+        if (!st.running) {
+          bodyEl.innerHTML = `
+            <div class="mobile-send-empty">
+              <div class="mobile-send-empty-title">Mobil Köprü Kapalı</div>
+              <div class="mobile-send-empty-desc">Dosya göndermek için önce Mobil Köprü sunucusunu başlatmalısın.</div>
+              <button type="button" class="btn btn-primary btn-sm" id="mobile-send-start-bridge">Köprüyü Başlat</button>
+            </div>
+          `;
+          bodyEl.querySelector("#mobile-send-start-bridge")?.addEventListener("click", async () => {
+            try {
+              await invoke("bridge_start");
+              renderDevices();
+            } catch (err) {
+              showErrorToast(err);
+            }
+          });
+          return;
+        }
+
+        const devices = Array.isArray(st.devices) ? st.devices : [];
+        if (devices.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="mobile-send-empty">
+              <div class="mobile-send-empty-title">Bağlı Cihaz Yok</div>
+              <div class="mobile-send-empty-desc">Telefonundan Cinesoft Mobile uygulamasını açıp aşağıdaki PIN ile eşleştir.</div>
+              <div class="mobile-send-pair-info">
+                <span class="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
+                <span class="mobile-send-pin-pill">PIN: <strong>${escapeHtml(st.pin)}</strong></span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const onlineDevices = devices.filter((d) => d.online);
+        const offlineDevices = devices.filter((d) => !d.online);
+
+        const renderRow = (d) => `
+          <button type="button" class="mobile-device-row ${d.online ? "is-online" : "is-offline"}" data-device-id="${escapeHtml(d.id)}">
+            <div class="mobile-device-icon">${phoneIcon}</div>
+            <div class="mobile-device-info">
+              <div class="mobile-device-name">${escapeHtml(d.name)}</div>
+              <div class="mobile-device-status">
+                <span class="mobile-status-dot ${d.online ? "online" : "offline"}"></span>
+                <span>${d.online ? "Şu an bağlı" : "Çevrimdışı (kuyruğa alınır)"}</span>
+              </div>
+            </div>
+            <span class="mobile-device-action">${sendIcon}<span>Gönder</span></span>
+          </button>
+        `;
+
+        let html = "";
+        if (onlineDevices.length === 0) {
+          html += `
+            <div class="mobile-send-hint">
+              Şu an aktif bağlı cihaz görünmüyor. Cinesoft Mobile'ı açtığında cihaz burada otomatik olarak <strong>Şu an bağlı</strong> görünür.
+            </div>
+          `;
+        }
+        html += `<div class="mobile-device-list">`;
+        html += onlineDevices.map(renderRow).join("");
+        html += offlineDevices.map(renderRow).join("");
+        html += `</div>`;
+
+        bodyEl.innerHTML = html;
+
+        bodyEl.querySelectorAll(".mobile-device-row").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.deviceId;
+            const dev = devices.find((x) => x.id === id);
+            if (dev) sendToDevice(dev);
+          });
+        });
+      } catch (err) {
+        if (!overlay.isConnected || !bodyEl) return;
+        bodyEl.innerHTML = `
+          <div class="mobile-send-empty">
+            <div class="mobile-send-empty-title">Cihazlar Alınamadı</div>
+            <div class="mobile-send-empty-desc">${escapeHtml(err?.message || String(err))}</div>
+          </div>
+        `;
+      }
+    };
+
+    renderDevices();
+    refreshTimer = setInterval(renderDevices, 2500);
   }
 
   function openLibraryItemModal(item, onUpdated) {
@@ -5660,6 +5824,9 @@
     try {
       const st = await invoke("bridge_get_status");
       if (!bodyEl.isConnected) return;
+      const eyeOpenSvg = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const eyeOffSvg = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
       bodyEl.innerHTML = `
         <div class="settings-row">
           <div class="settings-row-info">
@@ -5676,7 +5843,10 @@
             <div class="settings-row-title">Bağlantı Adresi (${escapeHtml(st.pc_name)})</div>
             <div class="settings-row-desc">Cinesoft Mobile aynı ağda otomatik bulur; gerekirse bu adresi elle girebilirsin.</div>
           </div>
-          <span class="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
+          <div class="bridge-addr-wrap">
+            <span class="bridge-addr-pill is-blurred" id="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
+            <button type="button" class="bridge-addr-toggle-btn" id="bridge-addr-toggle-btn" title="Adresi göster" aria-label="Adresi göster">${eyeOpenSvg}</button>
+          </div>
         </div>
         <div class="settings-row">
           <div class="settings-row-info">
@@ -5690,6 +5860,17 @@
           </div>
         </div>
       `;
+
+      const addrPill = document.getElementById("bridge-addr-pill");
+      const addrToggleBtn = document.getElementById("bridge-addr-toggle-btn");
+      addrToggleBtn?.addEventListener("click", () => {
+        if (!addrPill) return;
+        const blurred = addrPill.classList.toggle("is-blurred");
+        addrToggleBtn.innerHTML = blurred ? eyeOpenSvg : eyeOffSvg;
+        const label = blurred ? "Adresi göster" : "Adresi gizle";
+        addrToggleBtn.title = label;
+        addrToggleBtn.setAttribute("aria-label", label);
+      });
 
       document.getElementById("bridge-clear-devices-btn")?.addEventListener("click", async () => {
         try {
@@ -7276,6 +7457,82 @@
       });
     };
 
+    const resolveTotalSizesInBackground = (streams, isCurrent) => {
+      if (!isEpisodic || !Array.isArray(streams) || streams.length === 0) return;
+
+      const seen = new Set();
+      const packs = [];
+      const singles = [];
+      for (const s of streams) {
+        const hash = String(s.info_hash || "").trim().toLowerCase();
+        if (!/^[0-9a-f]{40}$/.test(hash) || seen.has(hash) || torrentTotalSizeCache.has(hash)) continue;
+        seen.add(hash);
+        if (isSeasonPack(s)) {
+          packs.push(s);
+        } else {
+          singles.push(s);
+        }
+      }
+
+      const queue = [...packs, ...singles];
+      if (queue.length === 0) return;
+
+      let cursor = 0;
+      const concurrency = Math.min(4, queue.length);
+      const worker = async () => {
+        while (cursor < queue.length) {
+          if (!isCurrent()) return;
+          const stream = queue[cursor++];
+          const hash = String(stream.info_hash || "").trim().toLowerCase();
+          if (!hash || torrentTotalSizeCache.has(hash)) continue;
+          try {
+            const res = await invoke("resolve_torrent_size", {
+              infoHash: hash,
+              sources: Array.isArray(stream.sources) ? stream.sources : [],
+            });
+            if (!res || !res.formatted) continue;
+            torrentTotalSizeCache.set(hash, res);
+            if (!isCurrent()) return;
+
+            for (const s of fetchedStreams) {
+              if (String(s.info_hash || "").trim().toLowerCase() === hash) {
+                s._totalSize = res;
+              }
+            }
+
+            const matchingRows = container.querySelectorAll(`.source-row[data-info-hash="${hash}"]`);
+            matchingRows.forEach((row) => {
+              const sizeCell = row.querySelector(".source-size-cell");
+              if (!sizeCell) return;
+              const episodeLabel = sizeCell.dataset.episodeSize || "";
+              const totalText = `${t("srcTotalLabel")} · ${res.formatted}`;
+              const primaryTextEl = sizeCell.querySelector(".source-size-stat > span");
+              if (primaryTextEl) {
+                primaryTextEl.textContent = totalText;
+              }
+              if (episodeLabel) {
+                let subEl = sizeCell.querySelector(".source-total-size");
+                if (!subEl) {
+                  subEl = document.createElement("span");
+                  subEl.className = "source-total-size";
+                  sizeCell.appendChild(subEl);
+                }
+                subEl.textContent = episodeLabel;
+              }
+              const fullTitle = episodeLabel ? `${totalText} (${episodeLabel})` : totalText;
+              sizeCell.title = fullTitle;
+            });
+          } catch (_) {
+            // Non-fatal: keep episode size displayed
+          }
+        }
+      };
+
+      for (let i = 0; i < concurrency; i++) {
+        worker();
+      }
+    };
+
     const loadModalSources = async (s, ep) => {
       const reqId = ++sourcesRequestId;
       fetchedStreams = [];
@@ -7284,8 +7541,15 @@
       const streams = await fetchSources(container, imdbId, torrentMediaType, s, ep, isCurrent);
       if (!isCurrent()) return;
       if (streams) {
+        for (const item of streams) {
+          const hash = String(item.info_hash || "").trim().toLowerCase();
+          if (hash && torrentTotalSizeCache.has(hash)) {
+            item._totalSize = torrentTotalSizeCache.get(hash);
+          }
+        }
         fetchedStreams = streams;
         renderFilteredSources();
+        resolveTotalSizesInBackground(streams, isCurrent);
       }
     };
 
@@ -7953,10 +8217,24 @@
       row.className = lowCam ? "source-row source-row-cam" : "source-row";
 
       const isPack = isEpisodic && isSeasonPack(stream);
-      const sizeLabel = isEpisodic ? `Ep ${selectedEpisode} · ${stream.size}` : stream.size;
+      const episodeLabel = isEpisodic ? `Ep ${selectedEpisode} · ${stream.size}` : stream.size;
+      const rawHash = String(stream.info_hash || "").trim().toLowerCase();
+      const hashKey = /^[0-9a-f]{40}$/.test(rawHash) ? rawHash : "";
+      const totalInfo = stream._totalSize || (hashKey ? torrentTotalSizeCache.get(hashKey) : null);
+      const totalLabel =
+        isEpisodic && totalInfo && totalInfo.formatted
+          ? `${t("srcTotalLabel")} · ${totalInfo.formatted}`
+          : "";
+      const primarySizeLabel = totalLabel || episodeLabel;
+      const secondarySizeLabel = totalLabel ? episodeLabel : "";
+      const sizeTooltip = secondarySizeLabel ? `${primarySizeLabel} (${secondarySizeLabel})` : primarySizeLabel;
       const showFilename = Boolean(stream.filename && stream.filename !== stream.title);
       const qualityClass = getQualityTierClass(stream.quality, stream.title);
       const seederClass = getSeederHealthClass(stream.seeders);
+
+      if (hashKey) {
+        row.dataset.infoHash = hashKey;
+      }
 
       row.innerHTML = `
         <div class="source-col-quality">
@@ -7974,7 +8252,10 @@
           }
         </div>
         <div class="source-meta">
-          <span class="source-stat source-size-stat" title="${escapeHtml(sizeLabel)}">${sizeIcon}<span>${escapeHtml(sizeLabel)}</span></span>
+          <div class="source-size-cell" data-episode-size="${escapeHtml(episodeLabel)}" title="${escapeHtml(sizeTooltip)}">
+            <span class="source-stat source-size-stat">${sizeIcon}<span>${escapeHtml(primarySizeLabel)}</span></span>
+            ${secondarySizeLabel ? `<span class="source-total-size">${escapeHtml(secondarySizeLabel)}</span>` : ""}
+          </div>
           <span class="source-stat seeders-pill ${seederClass}" title="${stream.seeders} ${escapeHtml(t("seedersLabel"))}">${seedIcon}<span><strong>${stream.seeders}</strong> <em class="seeders-word">${escapeHtml(t("seedersLabel"))}</em></span></span>
           <span class="source-stat source-provider" title="${escapeHtml(stream.provider)}">${providerIcon}<span>${escapeHtml(stream.provider)}</span></span>
         </div>

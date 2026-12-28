@@ -99,8 +99,9 @@ async fn bridge_push_to_mobile(
     title: String,
     media_type: String,
     file_paths: Vec<String>,
+    target_device_id: Option<String>,
 ) -> Result<BridgePushJob, String> {
-    bridge.push_files_to_mobile(title, media_type, file_paths)
+    bridge.push_files_to_mobile(title, media_type, file_paths, target_device_id)
 }
 
 #[tauri::command]
@@ -264,6 +265,22 @@ async fn get_torrents(
     episode: Option<u32>,
 ) -> Result<Vec<TorrentStream>, String> {
     torrentio::get_torrents(&state.http, imdb_id, media_type, season, episode).await
+}
+
+#[tauri::command]
+async fn resolve_torrent_size(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<TorrentEngine>>,
+    info_hash: String,
+    sources: Option<Vec<String>>,
+) -> Result<Option<torrentio::TorrentTotalSize>, String> {
+    Ok(torrentio::resolve_torrent_size(
+        &state.http,
+        engine.inner(),
+        info_hash,
+        sources.unwrap_or_default(),
+    )
+    .await)
 }
 
 #[tauri::command]
@@ -1389,6 +1406,7 @@ pub fn run() {
             get_person_details,
             resolve_anime_seasons,
             get_torrents,
+            resolve_torrent_size,
             torrent_inspect_magnet,
             torrent_pick_file,
             torrent_inspect_file,

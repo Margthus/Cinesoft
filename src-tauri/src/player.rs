@@ -588,10 +588,13 @@ impl PlayerEngine {
             let _ = inst.set_option_str("keep-open", "yes");
             let _ = inst.set_option_str("idle", "yes");
             let _ = inst.set_option_str("cache", "yes");
+            let _ = inst.set_option_str("cache-pause-initial", "no");
             let _ = inst.set_option_str("cache-pause-wait", "0.5");
             let _ = inst.set_option_str("hr-seek", "no");
             let _ = inst.set_option_str("demuxer-max-bytes", "150MiB");
-            let _ = inst.set_option_str("demuxer-readahead-secs", "30");
+            let _ = inst.set_option_str("demuxer-readahead-secs", "20");
+            let _ = inst.set_option_str("demuxer-mkv-probe-start-time", "no");
+            let _ = inst.set_option_str("stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=2");
             let _ = inst.set_option_str("sub-auto", "fuzzy");
             let _ = inst.set_option_str("slang", "tr,tur,en,eng");
 

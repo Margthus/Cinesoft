@@ -37,11 +37,12 @@
 - **Rich Detail Pages**: View synopses, ratings, cast/characters, backdrop photo galleries, YouTube trailers, and full season/episode lists (including automatic anime season resolution).
 
 ### Torrent Source Explorer
-- **Integrated Source Lookup**: Automatically fetches available torrent releases via **Torrentio** for movies, TV episodes, and anime.
+- **Integrated Source Lookup**: Automatically fetches available torrent releases via **Torrentio** (with **TorrentsDB** fallback) for movies, TV episodes, and anime.
+- **Total & Episode Size Display**: Resolves and displays the full torrent size alongside the individual episode size for season packs and episodic torrents without slowing down source listing.
 - **Smart Filtering & Sorting**: Filter releases by name, quality, or season packs; hide low-quality rips (`CAM / TS / SCR`); and sort by seeders or file size.
 
 ### Built-in Torrent Streaming & Embedded Player (`libmpv`)
-- **Zero External Setup**: Stream torrents instantly from the **Sources** modal via the **Stream** button — powered by a completely isolated ephemeral `librqbit` session and local HTTP `206 Partial Content` byte-range server (`axum`) that automatically cleans up temporary cache files on close without interfering with your Downloads queue.
+- **Zero External Setup**: Stream torrents instantly from the **Sources** modal via the **Stream** button — powered by a completely isolated ephemeral `librqbit` session with head/tail piece pre-warming for fast startup and a local HTTP `206 Partial Content` byte-range server (`axum`) that automatically cleans up temporary cache files on close without interfering with your Downloads queue.
 - **Native `libmpv` Playback**: `libmpv-2.dll` is bundled directly in the Windows installer, delivering GPU-accelerated playback (`d3d11` / `hwdec=auto-safe`) for MKV, HEVC/H.265 10-bit, AV1, HDR, multi-channel audio, and styled `.ass`/`.ssa` anime subtitles.
 - **Custom Fullscreen Hover HUD**: Transparent WebView2 overlay with auto-hiding controls, interactive timeline & buffer bar, play/pause, ±10s seek, volume/mute, playback speed (`0.5x–2x`), multi-file season pack switcher, live stream telemetry (speed, peers, buffer `%`), and keyboard shortcuts (`Space`, `←/→`, `↑/↓`, `M`, `F`, `G`/`H`, `Esc`).
 - **In-Player Subtitles & Sync**: Search and download subtitles from **OpenSubtitles** directly inside the player (for both streams and Local Library videos), switch tracks on the fly, and fine-tune subtitle delay (`±0.5s` or manual input).
@@ -63,6 +64,7 @@
 - **My List & Watched Tracking**: Bookmark titles to your watchlist and keep track of what you have already watched.
 - **Automatic Local Library**: Completed video downloads on disk are automatically organized into your Library with season/episode detection, watched progress tracking, and one-click playback in your system's default media player or file manager.
 - **Built-in Subtitle Downloader**: Download subtitles directly from Library cards and episode lists via **OpenSubtitles**, with 64-bit `moviehash` & release-source compatibility scoring, automatic UTF-8 encoding conversion, and auto-renaming to match your video file (`<video>.<lang>.srt`).
+- **Cinesoft Mobile Wi-Fi Bridge**: Pair with [**Cinesoft Mobile**](https://github.com/Margthus/cinesoft-mobile) over LAN using single-use PIN pairing with brute-force protection, privacy-blurred connection address toggle, and a live connected-device picker to push movies, episodes, and subtitles directly to a chosen phone or tablet.
 
 ### Desktop Experience
 - **System Tray Support**: Minimize to the system tray when closing the window so downloads continue in the background, with quick tray actions (*Show*, *Pause All*, *Resume All*, *Quit*).
@@ -138,6 +140,7 @@ Cinesoft/
 │   │   ├── stream.rs        # Isolated ephemeral torrent streaming & local HTTP range server
 │   │   ├── player.rs        # Embedded libmpv FFI & Win32 video surface manager
 │   │   ├── subtitles.rs     # OpenSubtitles hash matching, search & auto-renaming download
+│   │   ├── bridge.rs        # Cinesoft Mobile LAN Bridge server, PIN pairing & targeted push queue
 │   │   └── models.rs        # Shared data structures
 │   ├── Cargo.toml
 │   └── tauri.conf.json

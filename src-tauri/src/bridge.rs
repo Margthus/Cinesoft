@@ -33,6 +33,30 @@ use crate::torrent::TorrentEngine;
 pub const DEFAULT_BRIDGE_PORT: u16 = 48290;
 pub const BRIDGE_DISCOVERY_PORT: u16 = 48291;
 const BRIDGE_CONFIG_FILE: &str = "mobile_bridge.json";
+const DEVICE_ONLINE_THRESHOLD_SECS: u64 = 15;
+const PAIR_MAX_FAILED_ATTEMPTS: u32 = 5;
+const PAIR_LOCKOUT_SECS: u64 = 60;
+const PAIR_FAILURE_DELAY_MS: u64 = 450;
+const PUSH_QUEUE_MAX_JOBS: usize = 50;
+const PUSH_QUEUE_TTL_SECS: u64 = 24 * 60 * 60;
+const ALLOWED_BRIDGE_VIDEO_EXTS: &[&str] = &[
+    "mkv", "mp4", "m4v", "webm", "avi", "mov", "ts", "m2ts", "mpg", "mpeg", "flv", "wmv", "ogv",
+];
+
+#[derive(Default)]
+struct PairRateLimiter {
+    failed_attempts: u32,
+    locked_until: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BridgeDeviceInfo {
+    pub id: String,
+    pub name: String,
+    pub paired_at: u64,
+    pub last_seen: Option<u64>,
+    pub online: bool,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PairedDevice {
@@ -70,6 +94,7 @@ pub struct BridgeStatus {
     pub pin: String,
     pub paired_devices_count: usize,
     pub pending_pushes_count: usize,
+    pub devices: Vec<BridgeDeviceInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -108,6 +133,8 @@ pub struct BridgePushJob {
     pub media_type: String,
     pub created_at: u64,
     pub files: Vec<BridgeFileEntry>,
+    #[serde(skip_serializing)]
+    pub target_device_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -140,6 +167,8 @@ pub struct BridgeManager {
     config: RwLock<BridgePersistedConfig>,
     file_registry: RwLock<HashMap<String, PathBuf>>,
     push_queue: RwLock<Vec<BridgePushJob>>,
+    device_last_seen: RwLock<HashMap<String, u64>>,
+    pair_limiter: StdMutex<PairRateLimiter>,
     running: AtomicBool,
     shutdown_tx: StdMutex<Option<oneshot::Sender<()>>>,
 }
@@ -161,6 +190,8 @@ impl BridgeManager {
             config: RwLock::new(config),
             file_registry: RwLock::new(HashMap::new()),
             push_queue: RwLock::new(Vec::new()),
+            device_last_seen: RwLock::new(HashMap::new()),
+            pair_limiter: StdMutex::new(PairRateLimiter::default()),
             running: AtomicBool::new(false),
             shutdown_tx: StdMutex::new(None),
         })
@@ -183,11 +214,46 @@ impl BridgeManager {
         "127.0.0.1".to_string()
     }
 
+    fn device_id_for_token(token: &str) -> String {
+        stable_file_id(token)
+    }
+
     pub fn get_status(&self) -> BridgeStatus {
-        let cfg = self.config.read().unwrap();
-        let pushes = self.push_queue.read().unwrap().len();
+        let cfg = self.config.read().unwrap_or_else(|e| e.into_inner());
+        let pushes = self.push_queue.read().unwrap_or_else(|e| e.into_inner()).len();
+        let seen_map = self.device_last_seen.read().unwrap_or_else(|e| e.into_inner());
+        let now = now_secs();
+        let is_running = self.running.load(Ordering::SeqCst);
+
+        let mut devices: Vec<BridgeDeviceInfo> = cfg
+            .paired_devices
+            .iter()
+            .map(|d| {
+                let id = Self::device_id_for_token(&d.token);
+                let last_seen = seen_map.get(&d.token).copied();
+                let online = is_running
+                    && last_seen
+                        .map(|ts| now.saturating_sub(ts) <= DEVICE_ONLINE_THRESHOLD_SECS)
+                        .unwrap_or(false);
+                BridgeDeviceInfo {
+                    id,
+                    name: d.name.clone(),
+                    paired_at: d.paired_at,
+                    last_seen,
+                    online,
+                }
+            })
+            .collect();
+
+        devices.sort_by(|a, b| {
+            b.online
+                .cmp(&a.online)
+                .then_with(|| b.last_seen.unwrap_or(0).cmp(&a.last_seen.unwrap_or(0)))
+                .then_with(|| b.paired_at.cmp(&a.paired_at))
+        });
+
         BridgeStatus {
-            running: self.running.load(Ordering::SeqCst),
+            running: is_running,
             enabled: cfg.enabled,
             pc_name: Self::pc_name(),
             ip: Self::local_lan_ip(),
@@ -195,12 +261,13 @@ impl BridgeManager {
             pin: cfg.pin.clone(),
             paired_devices_count: cfg.paired_devices.len(),
             pending_pushes_count: pushes,
+            devices,
         }
     }
 
     pub fn regenerate_pin(&self) -> BridgeStatus {
         {
-            let mut cfg = self.config.write().unwrap();
+            let mut cfg = self.config.write().unwrap_or_else(|e| e.into_inner());
             cfg.pin = generate_pin();
             save_config(&self.config_path, &cfg);
         }
@@ -209,11 +276,15 @@ impl BridgeManager {
 
     pub fn clear_paired_devices(&self) -> BridgeStatus {
         {
-            let mut cfg = self.config.write().unwrap();
+            let mut cfg = self.config.write().unwrap_or_else(|e| e.into_inner());
             cfg.paired_devices.clear();
             cfg.pin = generate_pin();
             save_config(&self.config_path, &cfg);
         }
+        self.device_last_seen
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         self.get_status()
     }
 
@@ -223,7 +294,7 @@ impl BridgeManager {
         }
 
         let port = {
-            let mut cfg = self.config.write().unwrap();
+            let mut cfg = self.config.write().unwrap_or_else(|e| e.into_inner());
             cfg.enabled = true;
             save_config(&self.config_path, &cfg);
             cfg.port
@@ -236,7 +307,7 @@ impl BridgeManager {
 
         let (tx, rx) = oneshot::channel::<()>();
         {
-            let mut guard = self.shutdown_tx.lock().unwrap();
+            let mut guard = self.shutdown_tx.lock().unwrap_or_else(|e| e.into_inner());
             *guard = Some(tx);
         }
         self.running.store(true, Ordering::SeqCst);
@@ -282,11 +353,16 @@ impl BridgeManager {
 
     pub fn stop(&self) -> BridgeStatus {
         {
-            let mut cfg = self.config.write().unwrap();
+            let mut cfg = self.config.write().unwrap_or_else(|e| e.into_inner());
             cfg.enabled = false;
             save_config(&self.config_path, &cfg);
         }
-        if let Some(tx) = self.shutdown_tx.lock().unwrap().take() {
+        if let Some(tx) = self
+            .shutdown_tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        {
             let _ = tx.send(());
         }
         self.running.store(false, Ordering::SeqCst);
@@ -294,28 +370,41 @@ impl BridgeManager {
     }
 
     pub fn should_autostart(&self) -> bool {
-        self.config.read().unwrap().enabled
+        self.config
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .enabled
     }
 
-    fn verify_token(&self, headers: &HeaderMap, query: &TokenQuery) -> bool {
+    fn authenticate_device(&self, headers: &HeaderMap, query: &TokenQuery) -> Option<String> {
         let candidate = headers
             .get("x-bridge-token")
             .and_then(|v| v.to_str().ok())
             .map(str::trim)
-            .or(query.token.as_deref().map(str::trim));
+            .or(query.token.as_deref().map(str::trim))?;
 
-        let Some(token) = candidate else {
-            return false;
-        };
-        if token.is_empty() {
-            return false;
+        if candidate.is_empty() {
+            return None;
         }
-        self.config
+        let valid = self
+            .config
             .read()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .paired_devices
             .iter()
-            .any(|d| d.token == token)
+            .any(|d| constant_time_eq(d.token.as_bytes(), candidate.as_bytes()));
+        if !valid {
+            return None;
+        }
+        self.device_last_seen
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(candidate.to_string(), now_secs());
+        Some(Self::device_id_for_token(candidate))
+    }
+
+    fn verify_token(&self, headers: &HeaderMap, query: &TokenQuery) -> bool {
+        self.authenticate_device(headers, query).is_some()
     }
 
     fn register_file(&self, path: &Path) -> String {
@@ -323,7 +412,7 @@ impl BridgeManager {
         let id = stable_file_id(&canonical);
         self.file_registry
             .write()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), path.to_path_buf());
         id
     }
@@ -439,28 +528,66 @@ impl BridgeManager {
         Ok(out)
     }
 
+    fn is_allowed_push_video(&self, raw_path: &str, allowed_roots: &[PathBuf]) -> Option<PathBuf> {
+        let path = PathBuf::from(raw_path);
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())?;
+        if !ALLOWED_BRIDGE_VIDEO_EXTS.contains(&ext.as_str()) {
+            return None;
+        }
+        let canonical = fs::canonicalize(&path).ok()?;
+        if !canonical.is_file() {
+            return None;
+        }
+        let within_root = allowed_roots.iter().any(|root| canonical.starts_with(root));
+        if !within_root {
+            return None;
+        }
+        Some(canonical)
+    }
+
+    fn prune_push_queue(queue: &mut Vec<BridgePushJob>, now: u64) {
+        queue.retain(|j| now.saturating_sub(j.created_at) <= PUSH_QUEUE_TTL_SECS);
+        if queue.len() > PUSH_QUEUE_MAX_JOBS {
+            let excess = queue.len() - PUSH_QUEUE_MAX_JOBS;
+            queue.drain(0..excess);
+        }
+    }
+
     /// Queues a local media item (1+ video files + sibling subtitles) to be pulled by Android.
     pub fn push_files_to_mobile(
         &self,
         title: String,
         media_type: String,
         file_paths: Vec<String>,
+        target_device_id: Option<String>,
     ) -> Result<BridgePushJob, String> {
+        let allowed_roots = self.torrent_engine.allowed_media_roots();
         let mut files = Vec::new();
         for fp in file_paths {
-            let path = PathBuf::from(&fp);
-            let fname = path
+            let Some(canonical) = self.is_allowed_push_video(&fp, &allowed_roots) else {
+                log::warn!("Rejected unauthorized or non-video bridge push path: {fp}");
+                continue;
+            };
+            let fname = canonical
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("video.mkv")
                 .to_string();
-            if let Some(entry) = self.build_file_entry(&fp, fname, 0, None, None) {
+            let canon_str = canonical.to_string_lossy().to_string();
+            if let Some(entry) = self.build_file_entry(&canon_str, fname, 0, None, None) {
                 files.push(entry);
             }
         }
         if files.is_empty() {
             return Err("Gönderilecek geçerli video dosyası bulunamadı.".to_string());
         }
+
+        let target = target_device_id
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
 
         let now = now_secs();
         let job = BridgePushJob {
@@ -469,9 +596,14 @@ impl BridgeManager {
             media_type,
             created_at: now,
             files,
+            target_device_id: target,
         };
 
-        self.push_queue.write().unwrap().push(job.clone());
+        {
+            let mut q = self.push_queue.write().unwrap_or_else(|e| e.into_inner());
+            Self::prune_push_queue(&mut q, now);
+            q.push(job.clone());
+        }
         Ok(job)
     }
 }
@@ -495,8 +627,55 @@ async fn handle_pair(
     State(state): State<BridgeHttpState>,
     Json(payload): Json<PairRequest>,
 ) -> Response {
-    let mut cfg = state.manager.config.write().unwrap();
-    if payload.pin.trim() != cfg.pin {
+    let now = now_secs();
+
+    // Check brute-force lockout before validating PIN
+    {
+        let mut limiter = state
+            .manager
+            .pair_limiter
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(until) = limiter.locked_until {
+            if now < until {
+                let retry_after = until.saturating_sub(now);
+                return (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    Json(serde_json::json!({
+                        "error": "too_many_attempts",
+                        "retry_after": retry_after,
+                    })),
+                )
+                    .into_response();
+            }
+            limiter.locked_until = None;
+            limiter.failed_attempts = 0;
+        }
+    }
+
+    let pin_ok = {
+        let cfg = state
+            .manager
+            .config
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+        constant_time_eq(payload.pin.trim().as_bytes(), cfg.pin.as_bytes())
+    };
+
+    if !pin_ok {
+        {
+            let mut limiter = state
+                .manager
+                .pair_limiter
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            limiter.failed_attempts = limiter.failed_attempts.saturating_add(1);
+            if limiter.failed_attempts >= PAIR_MAX_FAILED_ATTEMPTS {
+                limiter.locked_until = Some(now_secs().saturating_add(PAIR_LOCKOUT_SECS));
+                limiter.failed_attempts = 0;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(PAIR_FAILURE_DELAY_MS)).await;
         return (
             StatusCode::UNAUTHORIZED,
             Json(serde_json::json!({ "error": "invalid_pin" })),
@@ -504,23 +683,64 @@ async fn handle_pair(
             .into_response();
     }
 
+    // Valid PIN: reset rate limiter
+    {
+        let mut limiter = state
+            .manager
+            .pair_limiter
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        limiter.failed_attempts = 0;
+        limiter.locked_until = None;
+    }
+
     let token = generate_hex(24);
     let device_name = payload
         .device_name
-        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "Android Device".to_string());
 
-    cfg.paired_devices.push(PairedDevice {
-        name: device_name,
-        token: token.clone(),
-        paired_at: now_secs(),
-    });
-    save_config(&state.manager.config_path, &cfg);
+    let port = {
+        let mut cfg = state
+            .manager
+            .config
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        let mut seen = state
+            .manager
+            .device_last_seen
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+
+        // Deduplicate: replace any previous entry with the same device name
+        let name_lower = device_name.to_lowercase();
+        cfg.paired_devices.retain(|d| {
+            if d.name.to_lowercase() == name_lower {
+                seen.remove(&d.token);
+                false
+            } else {
+                true
+            }
+        });
+
+        let ts = now_secs();
+        cfg.paired_devices.push(PairedDevice {
+            name: device_name,
+            token: token.clone(),
+            paired_at: ts,
+        });
+        // Rotate PIN after successful pairing (single-use PIN)
+        cfg.pin = generate_pin();
+        save_config(&state.manager.config_path, &cfg);
+        seen.insert(token.clone(), ts);
+        cfg.port
+    };
 
     Json(PairResponse {
         token,
         pc_name: BridgeManager::pc_name(),
-        port: cfg.port,
+        port,
     })
     .into_response()
 }
@@ -538,12 +758,23 @@ async fn handle_unpair(
 
     if let Some(token) = candidate {
         if !token.is_empty() {
-            let mut cfg = state.manager.config.write().unwrap();
+            let mut cfg = state
+                .manager
+                .config
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             let before = cfg.paired_devices.len();
-            cfg.paired_devices.retain(|d| d.token != token);
+            cfg.paired_devices
+                .retain(|d| !constant_time_eq(d.token.as_bytes(), token.as_bytes()));
             if cfg.paired_devices.len() != before {
                 save_config(&state.manager.config_path, &cfg);
             }
+            state
+                .manager
+                .device_last_seen
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(token);
         }
     }
     Json(serde_json::json!({ "ok": true })).into_response()
@@ -572,10 +803,23 @@ async fn handle_queue(
     headers: HeaderMap,
     Query(query): Query<TokenQuery>,
 ) -> Response {
-    if !state.manager.verify_token(&headers, &query) {
+    let Some(device_id) = state.manager.authenticate_device(&headers, &query) else {
         return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
-    }
-    let jobs = state.manager.push_queue.read().unwrap().clone();
+    };
+    let jobs: Vec<BridgePushJob> = {
+        let mut q = state
+            .manager
+            .push_queue
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        BridgeManager::prune_push_queue(&mut q, now_secs());
+        q.iter()
+            .filter(|j| {
+                j.target_device_id.is_none() || j.target_device_id.as_deref() == Some(&device_id)
+            })
+            .cloned()
+            .collect()
+    };
     Json(serde_json::json!({ "jobs": jobs })).into_response()
 }
 
@@ -585,11 +829,24 @@ async fn handle_queue_ack(
     Query(query): Query<TokenQuery>,
     AxumPath(push_id): AxumPath<String>,
 ) -> Response {
-    if !state.manager.verify_token(&headers, &query) {
+    let Some(device_id) = state.manager.authenticate_device(&headers, &query) else {
         return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
-    }
-    let mut q = state.manager.push_queue.write().unwrap();
-    q.retain(|j| j.push_id != push_id);
+    };
+    let mut q = state
+        .manager
+        .push_queue
+        .write()
+        .unwrap_or_else(|e| e.into_inner());
+    q.retain(|j| {
+        if j.push_id != push_id {
+            return true;
+        }
+        // Only remove if targeted to this device or untargeted
+        match j.target_device_id.as_deref() {
+            Some(target) => target != device_id,
+            None => false,
+        }
+    });
     Json(serde_json::json!({ "ok": true })).into_response()
 }
 
@@ -606,7 +863,11 @@ async fn handle_file(
     }
 
     let path = {
-        let reg = state.manager.file_registry.read().unwrap();
+        let reg = state
+            .manager
+            .file_registry
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
         reg.get(&file_id).cloned()
     };
 
@@ -760,15 +1021,26 @@ fn stable_file_id(input: &str) -> String {
     format!("{hash:016x}")
 }
 
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 fn generate_hex(byte_len: usize) -> String {
     let mut bytes = vec![0u8; byte_len];
-    let _ = getrandom::fill(&mut bytes);
+    getrandom::fill(&mut bytes).expect("OS CSPRNG unavailable");
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn generate_pin() -> String {
     let mut bytes = [0u8; 4];
-    let _ = getrandom::fill(&mut bytes);
+    getrandom::fill(&mut bytes).expect("OS CSPRNG unavailable");
     let num = u32::from_le_bytes(bytes) % 1_000_000;
     format!("{num:06}")
 }
