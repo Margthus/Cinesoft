@@ -1,3 +1,6 @@
+> [!TIP]
+> **Looking for the Android companion app?** Check out [**Cinesoft Mobile**](https://github.com/Margthus/cinesoft-mobile) — an offline-first Android media center with a built-in `libmpv` player, multi-language TMDB library, OpenSubtitles support, and **Wi-Fi LAN Bridge** to transfer downloaded movies, TV episodes, and subtitles directly from Cinesoft Desktop to your phone or tablet with one tap.
+
 <div align="center">
   <h1>Cinesoft</h1>
   <p><strong>A fast, all-in-one desktop hub to discover, stream, and download movies, TV shows, and anime — with a built-in BitTorrent client, embedded <code>libmpv</code> video player, and local media library.</strong></p>
