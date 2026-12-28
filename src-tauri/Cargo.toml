@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.7.0"
+version = "1.7.1"
 description = "Discover movies, TV shows, and anime with a built-in BitTorrent client and local media library."
 authors = ["Margthus"]
 license = "MIT"

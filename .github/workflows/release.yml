@@ -55,11 +55,9 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ## What's New in v1.7.0 — Cinesoft Mobile LAN Bridge
-            - **Cinesoft Mobile Wi-Fi Bridge**: Built-in local Axum HTTP server (port `48290`) with automatic UDP LAN discovery (`48291`) and 6-digit PIN pairing so [Cinesoft Mobile](https://github.com/Margthus/cinesoft-mobile) on Android can connect over Wi-Fi without configuration.
-            - **One-Tap Send to Mobile**: Added a mobile transfer button directly on local library cards to push movies, TV episodes, and sibling `.srt`/`.ass`/`.vtt` subtitles straight into your Android device's Cinesoft library.
-            - **Resumable High-Speed Transfers**: Full HTTP `Range` streaming support for pausing, resuming, and transferring large 1080p/4K files at full local Wi-Fi speed.
-            - **Settings Layout**: Added the Cinesoft Mobile Bridge card (IP, port, PIN, toggle, regenerate PIN) neatly beneath General settings while keeping Torrent Settings in the right column.
+            ## What's New in v1.7.1
+            - **Mobile Bridge Unpair Sync**: Added `POST /bridge/unpair` so disconnecting from [Cinesoft Mobile](https://github.com/Margthus/cinesoft-mobile) immediately removes the device from the paired devices count on Windows.
+            - **Settings Refresh & Clear Devices**: Added a **Refresh** button to the Settings header and a **Clear Devices** button to the Cinesoft Mobile Bridge card.
 
             See assets below for the Windows installer.
           releaseDraft: false
