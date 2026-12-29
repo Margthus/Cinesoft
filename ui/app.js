@@ -4761,6 +4761,105 @@
     installBtn.focus();
   }
 
+  const AUTO_UPDATE_STARTUP_DELAY_MS = 2500;
+  const AUTO_UPDATE_POLL_INTERVAL_MS = 10 * 60 * 1000;
+  const AUTO_UPDATE_FOCUS_COOLDOWN_MS = 5 * 60 * 1000;
+  let autoUpdateCheckInFlight = false;
+  let lastAutoUpdateCheckAt = 0;
+  let lastAutoPromptedUpdateVersion = null;
+  let pendingAutoUpdateInfo = null;
+  let autoUpdatePollTimer = null;
+
+  function showAutoUpdateModalIfReady(updateInfo) {
+    if (!updateInfo || !updateInfo.version) return false;
+    if (lastAutoPromptedUpdateVersion === updateInfo.version) return false;
+    if (document.getElementById("app-update-modal")) return false;
+
+    const isPlayerOpen = Boolean(window.CinesoftStreamPlayer?.isOpen?.());
+    if (isPlayerOpen || document.hidden) {
+      pendingAutoUpdateInfo = updateInfo;
+      return false;
+    }
+
+    pendingAutoUpdateInfo = null;
+    lastAutoPromptedUpdateVersion = updateInfo.version;
+
+    const updateStatusEl = document.getElementById("setting-update-status");
+    if (updateStatusEl?.isConnected) {
+      updateStatusEl.textContent = t("updateAvailableDesc", { version: updateInfo.version });
+    }
+
+    openUpdateAvailableModal(updateInfo, (phase, errMsg) => {
+      const statusEl = document.getElementById("setting-update-status");
+      if (!statusEl?.isConnected) return;
+      if (phase === "installing") {
+        statusEl.textContent = t("updateInstalling");
+      } else if (phase === "error") {
+        statusEl.textContent = t("updateError", { error: errMsg });
+      }
+    });
+    return true;
+  }
+
+  function flushPendingAutoUpdateModal() {
+    if (!pendingAutoUpdateInfo) return;
+    showAutoUpdateModalIfReady(pendingAutoUpdateInfo);
+  }
+
+  async function checkForAppUpdateAuto(force = false) {
+    if (autoUpdateCheckInFlight) return;
+    if (document.getElementById("app-update-modal")) return;
+
+    const now = Date.now();
+    if (!force && lastAutoUpdateCheckAt && now - lastAutoUpdateCheckAt < AUTO_UPDATE_FOCUS_COOLDOWN_MS) {
+      return;
+    }
+
+    autoUpdateCheckInFlight = true;
+    try {
+      const update = await invoke("app_check_update");
+      lastAutoUpdateCheckAt = Date.now();
+      if (update && update.version) {
+        showAutoUpdateModalIfReady(update);
+      }
+    } catch (err) {
+      console.debug("Auto update check skipped:", err);
+    } finally {
+      autoUpdateCheckInFlight = false;
+    }
+  }
+
+  function startAutoUpdateChecker() {
+    setTimeout(() => {
+      checkForAppUpdateAuto(true);
+    }, AUTO_UPDATE_STARTUP_DELAY_MS);
+
+    if (autoUpdatePollTimer) clearInterval(autoUpdatePollTimer);
+    autoUpdatePollTimer = setInterval(() => {
+      checkForAppUpdateAuto(true);
+    }, AUTO_UPDATE_POLL_INTERVAL_MS);
+
+    window.addEventListener("focus", () => {
+      flushPendingAutoUpdateModal();
+      checkForAppUpdateAuto(false);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        flushPendingAutoUpdateModal();
+        checkForAppUpdateAuto(false);
+      }
+    });
+
+    window.addEventListener("online", () => {
+      checkForAppUpdateAuto(true);
+    });
+
+    window.addEventListener("cinesoft:player-closed", () => {
+      flushPendingAutoUpdateModal();
+    });
+  }
+
   function getDownloadStatusLabel(stateKey) {
     switch (stateKey) {
       case "initializing":
@@ -6127,6 +6226,8 @@
         const update = await invoke("app_check_update");
         if (!checkUpdateBtn.isConnected) return;
         if (update && update.version) {
+          pendingAutoUpdateInfo = null;
+          lastAutoPromptedUpdateVersion = update.version;
           if (updateStatusEl) {
             updateStatusEl.textContent = t("updateAvailableDesc", { version: update.version });
           }
@@ -6713,10 +6814,10 @@
             .filter((c) => c.job === "Director" || c.job === "Series Director")
             .slice(0, 3)
         : [];
-    const rawRecs =
-      details.recommendations?.results?.length > 0
-        ? details.recommendations.results
-        : details.similar?.results || [];
+    const rawRecs = [
+      ...(details.recommendations?.results || []),
+      ...(details.similar?.results || []),
+    ];
     const seenRecKeys = new Set([`${type}:${details.id}`]);
     const recommended = rawRecs
       .filter((r) => {
@@ -6725,7 +6826,7 @@
         seenRecKeys.add(k);
         return true;
       })
-      .slice(0, 12);
+      .slice(0, 16);
     const collection = type === "movie" ? details.belongs_to_collection || null : null;
     const seenPaths = new Set(details.backdrop_path ? [details.backdrop_path] : []);
     const photos = (details.images?.backdrops || [])
@@ -8443,6 +8544,55 @@
         openQuitConfirmModal();
       }).catch(() => {});
     }
+
+    startAutoUpdateChecker();
+    initCustomTitlebar();
+  }
+
+  function initCustomTitlebar() {
+    const titlebar = document.getElementById("custom-titlebar");
+    if (!titlebar) return;
+
+    const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
+    const isMobileUa = /android|iphone|ipad|ipod/i.test(navigator.userAgent || "");
+    if (typeof getCurrentWindow !== "function" || isMobileUa) {
+      document.body.classList.add("no-custom-titlebar");
+      return;
+    }
+
+    const appWindow = getCurrentWindow();
+    const minBtn = document.getElementById("tb-minimize-btn");
+    const maxBtn = document.getElementById("tb-maximize-btn");
+    const closeBtn = document.getElementById("tb-close-btn");
+
+    const syncMaxIcon = async () => {
+      try {
+        const maximized = await appWindow.isMaximized();
+        if (maxBtn) {
+          maxBtn.classList.toggle("is-maximized", maximized);
+          const label = maximized ? "Restore" : "Maximize";
+          maxBtn.setAttribute("aria-label", label);
+          maxBtn.setAttribute("title", label);
+        }
+      } catch (_) {}
+    };
+
+    minBtn?.addEventListener("click", () => {
+      appWindow.minimize().catch(() => {});
+    });
+
+    maxBtn?.addEventListener("click", () => {
+      appWindow.toggleMaximize().then(syncMaxIcon).catch(() => {});
+    });
+
+    closeBtn?.addEventListener("click", () => {
+      appWindow.close().catch(() => {});
+    });
+
+    syncMaxIcon();
+    appWindow.onResized(() => {
+      syncMaxIcon();
+    }).catch(() => {});
   }
 
   init();

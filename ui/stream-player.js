@@ -2629,6 +2629,8 @@
         console.warn("stream_stop warning:", err);
       }
     }
+
+    window.dispatchEvent(new CustomEvent("cinesoft:player-closed"));
   }
 
   if (window.__TAURI__?.event?.listen) {

@@ -524,7 +524,7 @@ pub async fn get_anime_details(client: &Client, anilist_id: u64) -> Result<Media
                 streamingEpisodes {
                     thumbnail
                 }
-                recommendations(sort: [RATING_DESC], perPage: 14) {
+                recommendations(sort: [RATING_DESC], perPage: 20) {
                     nodes {
                         mediaRecommendation {
                             id
