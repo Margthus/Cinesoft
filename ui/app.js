@@ -58,6 +58,19 @@
       back: "← Back",
       settingsGeneral: "General",
       settingsNotifications: "Notifications",
+      settingsRefresh: "Refresh",
+      settingsCatGeneral: "General",
+      settingsCatGeneralDesc: "Language, startup page, notifications & tray behavior.",
+      settingsCatAppearance: "Interface & Startup",
+      settingsCatSystem: "System & Behavior",
+      settingsCatPlayback: "Playback & Apps",
+      settingsCatPlaybackDesc: "Video player preferences and Discord Rich Presence.",
+      settingsCatDownloads: "Downloads & Torrent",
+      settingsCatDownloadsDesc: "Download folder, queue, speed limits & network options.",
+      settingsCatBridge: "Mobile Bridge",
+      settingsCatBridgeDesc: "Pair Cinesoft Mobile over Wi-Fi to browse and transfer files.",
+      settingsCatUpdates: "Updates & About",
+      settingsCatUpdatesDesc: "Check for new Cinesoft releases and view app version.",
       languageTitle: "Language",
       languageDesc: "Choose the display language for the interface.",
       defaultPageTitle: "Default Page",
@@ -323,6 +336,19 @@
       back: "← Geri",
       settingsGeneral: "Genel",
       settingsNotifications: "Bildirimler",
+      settingsRefresh: "Yenile",
+      settingsCatGeneral: "Genel",
+      settingsCatGeneralDesc: "Dil, başlangıç sayfası, bildirimler ve sistem tepsisi.",
+      settingsCatAppearance: "Arayüz ve Başlangıç",
+      settingsCatSystem: "Sistem ve Davranış",
+      settingsCatPlayback: "Oynatma ve Uygulamalar",
+      settingsCatPlaybackDesc: "Video oynatıcı tercihleri ve Discord Rich Presence.",
+      settingsCatDownloads: "İndirme ve Torrent",
+      settingsCatDownloadsDesc: "İndirme klasörü, sıra, hız limitleri ve ağ ayarları.",
+      settingsCatBridge: "Mobil Köprü",
+      settingsCatBridgeDesc: "Wi-Fi üzerinden Cinesoft Mobile ile eşleşin ve dosya aktarın.",
+      settingsCatUpdates: "Güncellemeler",
+      settingsCatUpdatesDesc: "Yeni Cinesoft sürümlerini denetleyin ve sürüm bilgisini görün.",
       languageTitle: "Dil",
       languageDesc: "Uygulama arayüz dilini seçin.",
       defaultPageTitle: "Başlangıç Sayfası",
@@ -588,6 +614,19 @@
       back: "← Volver",
       settingsGeneral: "General",
       settingsNotifications: "Notificaciones",
+      settingsRefresh: "Actualizar",
+      settingsCatGeneral: "General",
+      settingsCatGeneralDesc: "Idioma, página de inicio, notificaciones y bandeja.",
+      settingsCatAppearance: "Interfaz e Inicio",
+      settingsCatSystem: "Sistema y Comportamiento",
+      settingsCatPlayback: "Reproducción y Apps",
+      settingsCatPlaybackDesc: "Preferencias del reproductor y Discord Rich Presence.",
+      settingsCatDownloads: "Descargas y Torrent",
+      settingsCatDownloadsDesc: "Carpeta de descargas, cola, límites de velocidad y red.",
+      settingsCatBridge: "Puente Móvil",
+      settingsCatBridgeDesc: "Empareja Cinesoft Mobile por Wi-Fi para transferir archivos.",
+      settingsCatUpdates: "Actualizaciones",
+      settingsCatUpdatesDesc: "Busca nuevas versiones de Cinesoft y consulta la versión.",
       languageTitle: "Idioma",
       languageDesc: "Elige el idioma de la interfaz.",
       defaultPageTitle: "Página de Inicio",
@@ -853,6 +892,19 @@
       back: "← Zurück",
       settingsGeneral: "Allgemein",
       settingsNotifications: "Benachrichtigungen",
+      settingsRefresh: "Aktualisieren",
+      settingsCatGeneral: "Allgemein",
+      settingsCatGeneralDesc: "Sprache, Startseite, Benachrichtigungen & Systemtray.",
+      settingsCatAppearance: "Oberfläche & Start",
+      settingsCatSystem: "System & Verhalten",
+      settingsCatPlayback: "Wiedergabe & Apps",
+      settingsCatPlaybackDesc: "Videoplayer-Einstellungen und Discord Rich Presence.",
+      settingsCatDownloads: "Downloads & Torrent",
+      settingsCatDownloadsDesc: "Download-Ordner, Warteschlange, Limits & Netzwerk.",
+      settingsCatBridge: "Mobile Bridge",
+      settingsCatBridgeDesc: "Cinesoft Mobile über WLAN koppeln und Dateien senden.",
+      settingsCatUpdates: "Updates & Info",
+      settingsCatUpdatesDesc: "Nach neuen Cinesoft-Versionen suchen und Version prüfen.",
       languageTitle: "Sprache",
       languageDesc: "Wähle die Anzeigesprache der Oberfläche.",
       defaultPageTitle: "Startseite",
@@ -1118,6 +1170,19 @@
       back: "← Retour",
       settingsGeneral: "Général",
       settingsNotifications: "Notifications",
+      settingsRefresh: "Actualiser",
+      settingsCatGeneral: "Général",
+      settingsCatGeneralDesc: "Langue, page d'accueil, notifications et zone système.",
+      settingsCatAppearance: "Interface et Démarrage",
+      settingsCatSystem: "Système et Comportement",
+      settingsCatPlayback: "Lecture et Apps",
+      settingsCatPlaybackDesc: "Préférences du lecteur vidéo et Discord Rich Presence.",
+      settingsCatDownloads: "Téléchargements",
+      settingsCatDownloadsDesc: "Dossier, file d'attente, limites de vitesse et réseau.",
+      settingsCatBridge: "Pont Mobile",
+      settingsCatBridgeDesc: "Associez Cinesoft Mobile en Wi-Fi pour transférer vos fichiers.",
+      settingsCatUpdates: "Mises à jour",
+      settingsCatUpdatesDesc: "Vérifiez les nouvelles versions de Cinesoft.",
       languageTitle: "Langue",
       languageDesc: "Choisissez la langue d'affichage de l'interface.",
       defaultPageTitle: "Page par Défaut",
@@ -6011,96 +6076,284 @@
     }
   }
 
+  let activeSettingsCategory = "general";
+
   // --- Settings View ---
   function renderSettingsView() {
+    if (pendingHighlightTorrentSettings) {
+      activeSettingsCategory = "downloads";
+    }
+
+    const categories = [
+      {
+        id: "general",
+        label: t("settingsCatGeneral"),
+        desc: t("settingsCatGeneralDesc"),
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>`,
+      },
+      {
+        id: "playback",
+        label: t("settingsCatPlayback"),
+        desc: t("settingsCatPlaybackDesc"),
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>`,
+      },
+      {
+        id: "downloads",
+        label: t("settingsCatDownloads"),
+        desc: t("settingsCatDownloadsDesc"),
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
+      },
+      {
+        id: "bridge",
+        label: t("settingsCatBridge"),
+        desc: t("settingsCatBridgeDesc"),
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`,
+      },
+      {
+        id: "updates",
+        label: t("settingsCatUpdates"),
+        desc: t("settingsCatUpdatesDesc"),
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="16 12 12 8 8 12"></polyline><line x1="12" y1="16" x2="12" y2="8"></line></svg>`,
+      },
+    ];
+
+    if (!categories.some((c) => c.id === activeSettingsCategory)) {
+      activeSettingsCategory = "general";
+    }
+
+    const panelHeadHtml = (catId) => {
+      const cat = categories.find((c) => c.id === catId);
+      if (!cat) return "";
+      return `
+        <div class="settings-panel-head">
+          <div class="settings-panel-icon">${cat.icon}</div>
+          <div>
+            <h2 class="settings-panel-title">${escapeHtml(cat.label)}</h2>
+            <p class="settings-panel-subtitle">${escapeHtml(cat.desc)}</p>
+          </div>
+        </div>
+      `;
+    };
+
     mainEl.innerHTML = `
-      <div class="view-container">
-        <div class="view-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div class="view-container settings-view-container">
+        <div class="view-header settings-view-header">
           <h1 class="view-title">${escapeHtml(t("settings"))}</h1>
-          <button type="button" class="btn btn-dark btn-sm" id="settings-refresh-btn" title="Yenile">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Yenile
+          <button type="button" class="btn btn-dark btn-sm settings-refresh-btn" id="settings-refresh-btn" title="${escapeHtml(t("settingsRefresh"))}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>${escapeHtml(t("settingsRefresh"))}</span>
           </button>
         </div>
-        <div class="settings-stack">
-          <div class="settings-left-col">
-            <section class="settings-card">
-              <div class="settings-card-header">${escapeHtml(t("settingsGeneral"))}</div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("languageTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("languageDesc"))}</div>
-                </div>
-                <div id="setting-language-slot"></div>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("defaultPageTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("defaultPageDesc"))}</div>
-                </div>
-                <div id="setting-default-page-slot"></div>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("notificationsTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("notificationsDesc"))}</div>
-                </div>
-                <label class="switch" aria-label="${escapeHtml(t("notificationsTitle"))}">
-                  <input type="checkbox" id="setting-notifications-toggle" ${state.settings.notifications ? "checked" : ""} />
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("closeToTrayTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("closeToTrayDesc"))}</div>
-                </div>
-                <label class="switch" aria-label="${escapeHtml(t("closeToTrayTitle"))}">
-                  <input type="checkbox" id="setting-close-to-tray-toggle" ${state.settings.closeToTray !== false ? "checked" : ""} />
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("builtinPlayerTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("builtinPlayerDesc"))}</div>
-                </div>
-                <label class="switch" aria-label="${escapeHtml(t("builtinPlayerTitle"))}">
-                  <input type="checkbox" id="setting-builtin-player-toggle" ${state.settings.useBuiltinPlayer !== false ? "checked" : ""} />
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("discordRpcTitle"))}</div>
-                  <div class="settings-row-desc">${escapeHtml(t("discordRpcDesc"))}</div>
-                </div>
-                <label class="switch" aria-label="${escapeHtml(t("discordRpcTitle"))}">
-                  <input type="checkbox" id="setting-discord-rpc-toggle" ${state.settings.discordRpc !== false ? "checked" : ""} />
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="settings-row">
-                <div class="settings-row-info">
-                  <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
-                  <div class="settings-row-desc" id="setting-update-status">v...</div>
-                </div>
-                <button type="button" class="btn btn-dark btn-sm" id="setting-check-update-btn">${escapeHtml(t("checkForUpdatesBtn"))}</button>
-              </div>
-            </section>
 
-            <section class="settings-card" id="mobile-bridge-card">
-              <div class="settings-card-header">Cinesoft Mobile Köprüsü (Wi-Fi)</div>
-              <div id="mobile-bridge-body">${spinnerHtml("Loading bridge...")}</div>
-            </section>
+        <div class="settings-layout">
+          <nav class="settings-nav" role="tablist" aria-orientation="vertical" aria-label="${escapeHtml(t("settings"))}">
+            ${categories
+              .map((cat) => {
+                const isActive = cat.id === activeSettingsCategory;
+                return `
+                  <button
+                    type="button"
+                    class="settings-tab-btn${isActive ? " is-active" : ""}"
+                    role="tab"
+                    id="settings-tab-${cat.id}"
+                    data-settings-tab="${cat.id}"
+                    aria-selected="${isActive ? "true" : "false"}"
+                    aria-controls="settings-panel-${cat.id}"
+                    tabindex="${isActive ? "0" : "-1"}"
+                  >
+                    <span class="settings-tab-icon">${cat.icon}</span>
+                    <span class="settings-tab-label">${escapeHtml(cat.label)}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </nav>
+
+          <div class="settings-panels">
+            <!-- General -->
+            <div
+              class="settings-panel"
+              role="tabpanel"
+              id="settings-panel-general"
+              aria-labelledby="settings-tab-general"
+              data-settings-panel="general"
+              ${activeSettingsCategory === "general" ? "" : "hidden"}
+            >
+              ${panelHeadHtml("general")}
+              <section class="settings-card">
+                <div class="settings-card-header">${escapeHtml(t("settingsCatAppearance"))}</div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("languageTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("languageDesc"))}</div>
+                  </div>
+                  <div id="setting-language-slot"></div>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("defaultPageTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("defaultPageDesc"))}</div>
+                  </div>
+                  <div id="setting-default-page-slot"></div>
+                </div>
+              </section>
+
+              <section class="settings-card">
+                <div class="settings-card-header">${escapeHtml(t("settingsCatSystem"))}</div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("notificationsTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("notificationsDesc"))}</div>
+                  </div>
+                  <label class="switch" aria-label="${escapeHtml(t("notificationsTitle"))}">
+                    <input type="checkbox" id="setting-notifications-toggle" ${state.settings.notifications ? "checked" : ""} />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("closeToTrayTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("closeToTrayDesc"))}</div>
+                  </div>
+                  <label class="switch" aria-label="${escapeHtml(t("closeToTrayTitle"))}">
+                    <input type="checkbox" id="setting-close-to-tray-toggle" ${state.settings.closeToTray !== false ? "checked" : ""} />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            <!-- Playback & Integrations -->
+            <div
+              class="settings-panel"
+              role="tabpanel"
+              id="settings-panel-playback"
+              aria-labelledby="settings-tab-playback"
+              data-settings-panel="playback"
+              ${activeSettingsCategory === "playback" ? "" : "hidden"}
+            >
+              ${panelHeadHtml("playback")}
+              <section class="settings-card">
+                <div class="settings-card-header">${escapeHtml(t("settingsCatPlayback"))}</div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("builtinPlayerTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("builtinPlayerDesc"))}</div>
+                  </div>
+                  <label class="switch" aria-label="${escapeHtml(t("builtinPlayerTitle"))}">
+                    <input type="checkbox" id="setting-builtin-player-toggle" ${state.settings.useBuiltinPlayer !== false ? "checked" : ""} />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("discordRpcTitle"))}</div>
+                    <div class="settings-row-desc">${escapeHtml(t("discordRpcDesc"))}</div>
+                  </div>
+                  <label class="switch" aria-label="${escapeHtml(t("discordRpcTitle"))}">
+                    <input type="checkbox" id="setting-discord-rpc-toggle" ${state.settings.discordRpc !== false ? "checked" : ""} />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            <!-- Downloads & Torrent -->
+            <div
+              class="settings-panel"
+              role="tabpanel"
+              id="settings-panel-downloads"
+              aria-labelledby="settings-tab-downloads"
+              data-settings-panel="downloads"
+              ${activeSettingsCategory === "downloads" ? "" : "hidden"}
+            >
+              ${panelHeadHtml("downloads")}
+              <section class="settings-card" id="torrent-settings-card">
+                <div class="settings-card-header">${escapeHtml(t("tsSectionHeader"))}</div>
+                <div id="torrent-settings-body">${spinnerHtml("Loading torrent settings...")}</div>
+              </section>
+            </div>
+
+            <!-- Mobile Bridge -->
+            <div
+              class="settings-panel"
+              role="tabpanel"
+              id="settings-panel-bridge"
+              aria-labelledby="settings-tab-bridge"
+              data-settings-panel="bridge"
+              ${activeSettingsCategory === "bridge" ? "" : "hidden"}
+            >
+              ${panelHeadHtml("bridge")}
+              <section class="settings-card" id="mobile-bridge-card">
+                <div class="settings-card-header">Cinesoft Mobile Köprüsü (Wi-Fi)</div>
+                <div id="mobile-bridge-body">${spinnerHtml("Loading bridge...")}</div>
+              </section>
+            </div>
+
+            <!-- Updates & About -->
+            <div
+              class="settings-panel"
+              role="tabpanel"
+              id="settings-panel-updates"
+              aria-labelledby="settings-tab-updates"
+              data-settings-panel="updates"
+              ${activeSettingsCategory === "updates" ? "" : "hidden"}
+            >
+              ${panelHeadHtml("updates")}
+              <section class="settings-card settings-updates-hero">
+                <div class="settings-updates-brand">
+                  <div class="settings-updates-wordmark">
+                    <span class="brand-cine">CINE</span><span class="brand-soft">SOFT</span>
+                  </div>
+                  <span class="settings-version-pill" id="setting-version-pill">v...</span>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-info">
+                    <div class="settings-row-title">${escapeHtml(t("updatesTitle"))}</div>
+                    <div class="settings-row-desc" id="setting-update-status">v...</div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" id="setting-check-update-btn">${escapeHtml(t("checkForUpdatesBtn"))}</button>
+                </div>
+              </section>
+            </div>
           </div>
-
-          <section class="settings-card" id="torrent-settings-card">
-            <div class="settings-card-header">${escapeHtml(t("tsSectionHeader"))}</div>
-            <div id="torrent-settings-body">${spinnerHtml("Loading torrent settings...")}</div>
-          </section>
         </div>
       </div>
     `;
+
+    const tabBtns = Array.from(mainEl.querySelectorAll(".settings-tab-btn"));
+    const tabPanels = Array.from(mainEl.querySelectorAll(".settings-panel"));
+
+    const switchSettingsTab = (tabId, focusTab = false) => {
+      activeSettingsCategory = tabId;
+      tabBtns.forEach((btn) => {
+        const active = btn.dataset.settingsTab === tabId;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.setAttribute("tabindex", active ? "0" : "-1");
+        if (active && focusTab) btn.focus();
+      });
+      tabPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.settingsPanel !== tabId;
+      });
+    };
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        switchSettingsTab(btn.dataset.settingsTab);
+      });
+      btn.addEventListener("keydown", (e) => {
+        let nextIdx = null;
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") nextIdx = (idx + 1) % tabBtns.length;
+        else if (e.key === "ArrowUp" || e.key === "ArrowLeft") nextIdx = (idx - 1 + tabBtns.length) % tabBtns.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabBtns.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          switchSettingsTab(tabBtns[nextIdx].dataset.settingsTab, true);
+        }
+      });
+    });
 
     const langSlot = document.getElementById("setting-language-slot");
     langSlot.appendChild(
@@ -6208,12 +6461,18 @@
       renderSettingsView();
     });
     const checkUpdateBtn = document.getElementById("setting-check-update-btn");
+    const versionPillEl = document.getElementById("setting-version-pill");
     let currentAppVersion = "";
     invoke("app_get_version")
       .then((ver) => {
         currentAppVersion = ver || "";
-        if (updateStatusEl?.isConnected && currentAppVersion) {
-          updateStatusEl.textContent = t("updatesCurrentVersion", { version: currentAppVersion });
+        if (currentAppVersion) {
+          if (updateStatusEl?.isConnected) {
+            updateStatusEl.textContent = t("updatesCurrentVersion", { version: currentAppVersion });
+          }
+          if (versionPillEl?.isConnected) {
+            versionPillEl.textContent = `v${currentAppVersion}`;
+          }
         }
       })
       .catch(() => {});

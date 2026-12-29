@@ -55,13 +55,13 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ## What's New in v1.7.2
-            - **Total Torrent Size in Sources**: Episodic torrent sources now resolve and display the full torrent size on top (with the individual episode size shown underneath), alongside a wider Sources modal layout.
-            - **Faster Torrent Stream Startup**: Added head & tail piece pre-warming (`offset 0` + final piece for MKV Cues / MP4 moov) and `libmpv` streaming optimizations (`cache-pause-initial=no`, `demuxer-mkv-probe-start-time=no`, automatic HTTP reconnect) so streams start playing much faster without stalling during initial buffering.
-            - **Cinesoft Mobile Device Picker**: Clicking **Send to Cinesoft Mobile** in the Library now opens a live device picker showing currently connected devices and routes transfers exclusively to the selected device.
-            - **Bridge Privacy & Security Hardening**:
-              - Connection address in Settings is now blurred by default with an eye toggle button.
-              - Added `/bridge/pair` brute-force rate limiting (5-attempt lockout + delay), single-use PIN rotation, constant-time PIN/token verification, authorized media-folder path validation for pushes, duplicate device deduplication, queue TTL/cap, and poison-safe locks.
+            ![Cinesoft Redesigned Settings](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/settings.png)
+
+            ## What's New in v1.7.3
+            - **Redesigned Categorized Settings**: Settings are now organized into 5 clean categories (**General**, **Playback & Apps**, **Downloads & Torrent**, **Mobile Bridge**, and **Updates & About**) with a sleek left navigation sidebar, refreshed cards, and a dedicated version & updates banner.
+            - **Automatic Update Notifications**: Cinesoft now automatically checks GitHub for new releases on startup and periodically while running, opening the in-app update modal as soon as a new version is available (pausing cleanly while watching videos so playback is never interrupted).
+            - **Custom Slim Themed Titlebar**: Replaced the native Windows titlebar with a slim, frameless dark titlebar featuring teal accent hover controls and automatic hiding during video playback.
+            - **Expanded "More Like This" Recommendations**: Detail pages now display up to 16 recommended/similar titles (including anime) to cleanly fill two full rows.
 
             See assets below for the Windows installer.
           releaseDraft: false

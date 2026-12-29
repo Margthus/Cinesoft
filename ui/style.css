@@ -2157,33 +2157,196 @@ body.no-custom-titlebar .custom-titlebar {
 }
 
 /* Settings View */
-.settings-stack {
+.settings-view-container {
+  max-width: 1120px;
+}
+
+.settings-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.settings-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.settings-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 24px;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 28px;
   align-items: start;
 }
 
-.settings-left-col {
+.settings-nav {
+  position: sticky;
+  top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 5px;
+  padding: 8px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.settings-tab-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 13px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-primary);
+}
+
+.settings-tab-btn.is-active {
+  background: var(--accent-dim);
+  border-color: rgba(20, 232, 181, 0.28);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-tab-btn.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(20, 232, 181, 0.55);
+}
+
+.settings-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.settings-tab-btn.is-active .settings-tab-icon {
+  opacity: 1;
+}
+
+.settings-tab-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.settings-tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-panels {
   min-width: 0;
 }
 
-.settings-stack > .settings-card:first-child {
-  position: sticky;
-  top: 24px;
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: settingsPanelIn 0.18s ease-out;
 }
 
-@media (max-width: 1320px) {
-  .settings-stack {
+.settings-panel[hidden] {
+  display: none;
+}
+
+@keyframes settingsPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.settings-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 4px;
+}
+
+.settings-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-dim);
+  border: 1px solid rgba(20, 232, 181, 0.28);
+  color: var(--accent);
+}
+
+.settings-panel-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.settings-panel-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.settings-panel-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+@media (max-width: 960px) {
+  .settings-layout {
     grid-template-columns: 1fr;
-    max-width: 820px;
+    gap: 18px;
   }
 
-  .settings-stack > .settings-card:first-child {
+  .settings-nav {
     position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px;
+  }
+
+  .settings-tab-btn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 8px 14px;
+  }
+
+  .settings-tab-btn.is-active::before {
+    display: none;
   }
 }
 
@@ -2192,16 +2355,19 @@ body.no-custom-titlebar .custom-titlebar {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: visible;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 .settings-card-header {
-  padding: 16px 22px;
+  padding: 14px 22px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent);
+  background: rgba(255, 255, 255, 0.015);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .settings-row {
@@ -2209,12 +2375,18 @@ body.no-custom-titlebar .custom-titlebar {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 18px 22px;
+  padding: 17px 22px;
   border-bottom: 1px solid var(--border);
+  transition: background-color 0.14s ease;
+}
+
+.settings-row:hover {
+  background: rgba(255, 255, 255, 0.018);
 }
 
 .settings-row:last-child {
   border-bottom: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .settings-row-info {
@@ -2222,7 +2394,7 @@ body.no-custom-titlebar .custom-titlebar {
 }
 
 .settings-row-title {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 2px;
@@ -2231,6 +2403,37 @@ body.no-custom-titlebar .custom-titlebar {
 .settings-row-desc {
   font-size: 12.5px;
   color: var(--text-secondary);
+}
+
+.settings-updates-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(20, 232, 181, 0.1), transparent 55%),
+    rgba(255, 255, 255, 0.015);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.settings-updates-wordmark {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.settings-version-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(20, 232, 181, 0.3);
 }
 
 /* Toggle Switch */
