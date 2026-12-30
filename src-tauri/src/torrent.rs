@@ -1078,12 +1078,50 @@ impl TorrentEngine {
 
         let base_dir = self.current_download_dir();
 
-        // Isolate multi-file torrents into a dedicated per-torrent subfolder
+        // Isolate multi-file torrents, unknown-layout torrents, or single-file torrents
+        // whose filename already exists in base_dir into a dedicated per-torrent subfolder
+        // so we never overwrite/corrupt an existing same-named file.
         // (Passing output_folder to librqbit bypasses its internal get_default_subfolder_for_torrent)
-        let target_dir = if is_multi_file == Some(true) {
-            let folder_label = torrent_name
-                .as_deref()
-                .or(display_title.as_deref())
+        let single_file_conflict = if is_multi_file == Some(false) {
+            match torrent_name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                Some(raw_name) => {
+                    let base_norm = clean_windows_verbatim_prefix(&base_dir).to_lowercase();
+                    let belongs_to_same = incoming_hash
+                        .as_deref()
+                        .and_then(|ih| {
+                            let guard = self.meta.read().unwrap_or_else(|e| e.into_inner());
+                            guard.get(ih).and_then(|e| e.output_folder.as_deref()).map(|f| f.to_lowercase() == base_norm)
+                        })
+                        .unwrap_or(false);
+                    if belongs_to_same {
+                        false
+                    } else {
+                        match safe_join_torrent_path(&base_dir, Path::new(raw_name)) {
+                            Some(existing_path) => fs::symlink_metadata(&existing_path).is_ok(),
+                            None => true,
+                        }
+                    }
+                }
+                None => true,
+            }
+        } else {
+            false
+        };
+
+        let use_subfolder = is_multi_file != Some(false) || single_file_conflict;
+
+        let target_dir = if use_subfolder {
+            let raw_label = if is_multi_file == Some(false) {
+                torrent_name
+                    .as_deref()
+                    .and_then(|n| Path::new(n).file_stem().and_then(|s| s.to_str()))
+                    .filter(|s| !s.trim().is_empty())
+                    .or(torrent_name.as_deref())
+                    .or(display_title.as_deref())
+            } else {
+                torrent_name.as_deref().or(display_title.as_deref())
+            };
+            let folder_label = raw_label
                 .map(sanitize_folder_name)
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "Torrent".to_string());
@@ -1092,7 +1130,7 @@ impl TorrentEngine {
             base_dir
         };
 
-        let created_multi_file_dir = is_multi_file == Some(true) && !target_dir.exists();
+        let created_multi_file_dir = use_subfolder && !target_dir.exists();
         fs::create_dir_all(&target_dir).map_err(|e| {
             format!(
                 "Failed to prepare download folder '{}': {e}",
@@ -1125,7 +1163,7 @@ impl TorrentEngine {
             paused: should_queue,
             only_files,
             output_folder: Some(target_dir_str),
-            overwrite: true,
+            overwrite: use_subfolder,
             ..Default::default()
         };
 
@@ -1715,7 +1753,9 @@ impl TorrentEngine {
             .get(tid)
             .ok_or_else(|| format!("Torrent '{id}' not found."))?;
         let hash = handle.info_hash().as_string().to_lowercase();
-        let is_finished = handle.stats().finished;
+        let stats = handle.stats();
+        let is_finished = stats.finished;
+        let is_error = matches!(stats.state, TorrentStatsState::Error);
 
         let max_active = self
             .settings
@@ -1750,11 +1790,15 @@ impl TorrentEngine {
             let _ = save_persisted_meta(&self.app_data_dir, &guard);
         }
 
-        if is_finished {
+        if is_finished || is_error {
             session
                 .unpause(&handle)
                 .await
-                .map_err(|e| format!("Failed to resume torrent: {e:#}"))
+                .map_err(|e| format!("Failed to resume torrent: {e:#}"))?;
+            if is_error {
+                self.reconcile_queue().await;
+            }
+            Ok(())
         } else {
             self.reconcile_queue().await;
             Ok(())
@@ -1978,8 +2022,25 @@ impl TorrentEngine {
         }
 
         let added_indices: Vec<usize> = new_set.difference(&old_set).copied().collect();
+        let hash = handle.info_hash().as_string().to_lowercase();
+        let mut sorted_files: Vec<usize> = new_set.iter().copied().collect();
+        sorted_files.sort_unstable();
 
-        // If any newly-added file was previously deleted (e.g. by Clean Unselected), recreate its parent dir & placeholder
+        // Check whether any newly-added file was previously deleted (e.g. by Clean Unselected).
+        // librqbit's FilesystemStorage keeps open OS file handles for the lifetime of ManagedTorrent
+        // and does not reopen them on update_only_files(), so writes to a previously unlinked file
+        // would go to the deleted handle while a newly created file stays 0 bytes.
+        // To safely reopen fresh file handles, we detach (delete without deleting files) and re-add
+        // from the in-memory torrent_bytes when needed.
+        let was_cleaned = self
+            .meta
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&hash)
+            .map(|e| e.unselected_cleaned)
+            .unwrap_or(false);
+
+        let mut any_added_missing = false;
         if !added_indices.is_empty() {
             let output_folder = handle.output_folder().to_path_buf();
             let added_set: std::collections::HashSet<usize> = added_indices.iter().copied().collect();
@@ -1988,41 +2049,91 @@ impl TorrentEngine {
                     continue;
                 }
                 let rel = details.filename.to_pathbuf();
-                let Some(full_path) = safe_join_torrent_path(&output_folder, &rel) else {
-                    log::warn!(
-                        "Skipped unsafe torrent file path during placeholder recreate: '{}'",
-                        rel.display()
-                    );
-                    continue;
-                };
-                if !full_path.exists() {
-                    if let Some(parent) = full_path.parent() {
-                        let _ = fs::create_dir_all(parent);
+                if let Some(full_path) = safe_join_torrent_path(&output_folder, &rel) {
+                    if !full_path.exists() {
+                        any_added_missing = true;
+                        break;
                     }
-                    let _ = fs::OpenOptions::new()
-                        .create(true)
-                        .write(true)
-                        .open(&full_path);
                 }
             }
         }
 
-        drop(meta_guard);
+        let needs_reopen = !added_indices.is_empty() && (was_cleaned || any_added_missing);
 
-        session
-            .update_only_files(&handle, &new_set)
-            .await
-            .map_err(|e| format!("Failed to update selected files: {e:#}"))?;
+        let (new_stats, is_now_live) = if needs_reopen {
+            let torrent_bytes = meta_info.torrent_bytes.clone();
+            let output_folder_str = clean_windows_verbatim_prefix(handle.output_folder());
+            let (was_user_paused, was_auto_paused) = {
+                let guard = self.meta.read().unwrap_or_else(|e| e.into_inner());
+                guard
+                    .get(&hash)
+                    .map(|e| (e.user_paused, e.auto_paused_on_complete))
+                    .unwrap_or((false, false))
+            };
+            drop(meta_guard);
+            drop(handle);
 
-        let hash = handle.info_hash().as_string().to_lowercase();
-        let mut sorted_files: Vec<usize> = new_set.into_iter().collect();
-        sorted_files.sort_unstable();
+            // Detach torrent (delete_files = false) so librqbit drops its FilesystemStorage
+            // and closes all stale OS file handles (including any delete-pending handles).
+            session
+                .delete(tid, false)
+                .await
+                .map_err(|e| format!("Failed to reopen torrent storage: {e:#}"))?;
 
-        let new_stats = handle.stats();
-        let is_now_live = matches!(
-            new_stats.state,
-            TorrentStatsState::Live | TorrentStatsState::Initializing { paused: false }
-        );
+            let max_active = self
+                .settings
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .max_active_downloads;
+            let active_count = count_active_incomplete(&session);
+            let should_queue = max_active > 0 && active_count >= max_active;
+            let reenable_from_complete = old_stats.finished || was_auto_paused;
+            let start_paused = if reenable_from_complete {
+                should_queue
+            } else {
+                was_user_paused || should_queue
+            };
+
+            let opts = AddTorrentOptions {
+                paused: start_paused,
+                only_files: Some(sorted_files.clone()),
+                output_folder: Some(output_folder_str),
+                overwrite: true,
+                ..Default::default()
+            };
+
+            let added_handle = match session
+                .add_torrent(AddTorrent::from_bytes(torrent_bytes), Some(opts))
+                .await
+                .map_err(|e| format!("Failed to reload torrent with updated files: {e:#}"))?
+            {
+                AddTorrentResponse::Added(_, h) | AddTorrentResponse::AlreadyManaged(_, h) => h,
+                AddTorrentResponse::ListOnly(_) => {
+                    return Err("Unexpected list-only response when reloading torrent.".to_string());
+                }
+            };
+
+            let stats = added_handle.stats();
+            let live = matches!(
+                stats.state,
+                TorrentStatsState::Live | TorrentStatsState::Initializing { paused: false }
+            );
+            (stats, live)
+        } else {
+            drop(meta_guard);
+
+            session
+                .update_only_files(&handle, &new_set)
+                .await
+                .map_err(|e| format!("Failed to update selected files: {e:#}"))?;
+
+            let stats = handle.stats();
+            let live = matches!(
+                stats.state,
+                TorrentStatsState::Live | TorrentStatsState::Initializing { paused: false }
+            );
+            (stats, live)
+        };
 
         {
             let mut guard = self.meta.write().unwrap_or_else(|e| e.into_inner());
@@ -3432,6 +3543,7 @@ fn clean_unselected_files_for_handle(
     }
 
     let output_folder = handle.output_folder().to_path_buf();
+    let stats = handle.stats();
     let meta_guard = handle.metadata.load();
     let Some(meta) = meta_guard.as_ref() else {
         return;
@@ -3442,6 +3554,13 @@ fn clean_unselected_files_for_handle(
     for (idx, details) in meta.info.iter_file_details().enumerate() {
         if selected_set.contains(&idx) {
             continue;
+        }
+        // Never delete a file that already has downloaded bytes (e.g., an episode
+        // that finished earlier and was later unchecked by the user).
+        // Fail safe if file_progress does not contain an entry for this index.
+        match stats.file_progress.get(idx).copied() {
+            Some(0) => {}
+            _ => continue,
         }
         let rel_path = details.filename.to_pathbuf();
         let Some(full_path) = safe_join_torrent_path(&output_folder, &rel_path) else {

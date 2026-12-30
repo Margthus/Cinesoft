@@ -304,6 +304,71 @@
       libSubDownloadedBtn: "Saved",
       libSubSavedToast: "Subtitle saved: {file}",
       libSubSyncHint: "Subtitles are automatically named to match the video. If timing is off, try the next alternative.",
+      bridgeServerTitle: "Mobile Bridge Server",
+      bridgeServerDesc: "Lets Cinesoft Mobile on the same Wi-Fi browse your library and receive one-tap transfers.",
+      bridgeAddrTitle: "Connection Address ({name})",
+      bridgeAddrDesc: "Cinesoft Mobile discovers this PC automatically on the same network, or you can enter it manually.",
+      bridgeShowAddr: "Show address",
+      bridgeHideAddr: "Hide address",
+      bridgePinTitle: "Pairing PIN Code",
+      bridgePinStats: "Paired devices: {devices} • Pending transfers: {pushes}",
+      bridgePairingClosedSuffix: " • Pairing closed",
+      bridgePairingCountdown: "Expires in: {time}",
+      bridgePairingClosedPill: "Closed",
+      bridgeServerClosedPill: "Bridge Off",
+      bridgeNewPinBtn: "New PIN",
+      bridgeStartPairingBtn: "Start Pairing (3 min)",
+      bridgeClearDevicesBtn: "Clear Devices",
+      bridgeDevicesClearedToast: "Paired devices cleared",
+      bridgePinRegeneratedToast: "New pairing PIN created",
+      bridgeSendTitle: "Send to Device",
+      bridgeSendFileCount: "{count} file(s)",
+      bridgeSendChecking: "Checking connected devices...",
+      bridgeSendSentToast: 'Sent to "{device}": {title}',
+      bridgeSendQueuedToast: 'Queued for "{device}": {title}',
+      bridgeSendOffTitle: "Mobile Bridge is Off",
+      bridgeSendOffDesc: "Start the Mobile Bridge server first to send files to your phone.",
+      bridgeSendStartBtn: "Start Bridge",
+      bridgeSendNoDevicesTitle: "No Paired Devices",
+      bridgeSendNoDevicesActiveDesc: "Open Cinesoft Mobile on your phone and pair using the temporary PIN below.",
+      bridgeSendNoDevicesClosedDesc: "Generate a 3-minute pairing PIN to connect a new device.",
+      bridgeSendCreatePinBtn: "Create Pairing PIN (3 min)",
+      bridgeDeviceOnline: "Connected now",
+      bridgeDeviceOffline: "Offline (will be queued)",
+      bridgeSendAction: "Send",
+      bridgeNoOnlineHint: "No active device detected right now. Open Cinesoft Mobile and it will automatically appear as <strong>Connected now</strong>.",
+      bridgeFetchDevicesErrTitle: "Could Not Load Devices",
+      playerResumePrompt: "Resume from {time}?",
+      playerResumeBtn: "Resume",
+      playerDismiss: "Dismiss",
+      playerResumedAt: "Resumed at {time}",
+      playerUpNext: "Up Next",
+      playerPlayingIn: "Playing in {sec}s...",
+      playerPlayNow: "Play Now",
+      playerCancel: "Cancel",
+      playerSkipIntro: "Skip Intro",
+      playerSkipOutro: "Skip Outro",
+      playerStartingStream: "Starting stream...",
+      playerConnectingPeers: "Connecting to peers",
+      playerSwitchingFile: "Switching file...",
+      playerPreparingStream: "Preparing stream",
+      playerCouldNotOpen: "Could not open video",
+      playerClose: "Close",
+      playerCloseTitle: "Close Player (Esc)",
+      playerPlayPauseTitle: "Play / Pause (Space)",
+      playerNextEpTitle: "Next Episode",
+      playerMuteTitle: "Mute (M)",
+      playerMuted: "Muted",
+      playerUnmuted: "Unmuted",
+      playerFiles: "Files",
+      playerFilesTitle: "Files / Episodes",
+      playerAudio: "Audio",
+      playerAudioTitle: "Audio Track & Sync",
+      playerSubtitles: "Subtitles",
+      playerSubtitlesTitle: "Subtitles & Sync (G / H)",
+      playerSpeedTitle: "Playback Speed",
+      playerFullscreenTitle: "Fullscreen (F)",
+      playerSubtitleLoaded: "Subtitle Loaded",
     },
     tr: {
       discover: "KEŞFET",
@@ -582,6 +647,71 @@
       libSubDownloadedBtn: "Kaydedildi",
       libSubSavedToast: "Altyazı kaydedildi: {file}",
       libSubSyncHint: "Altyazı video ile aynı isimde otomatik kaydedilir. Senkron tutmazsa sıradaki alternatifi deneyin.",
+      bridgeServerTitle: "Mobil Köprü Sunucusu",
+      bridgeServerDesc: "Aynı Wi-Fi'daki Cinesoft Mobile uygulamasının kütüphaneni görmesini ve tek tıkla dosya aktarmasını sağlar.",
+      bridgeAddrTitle: "Bağlantı Adresi ({name})",
+      bridgeAddrDesc: "Cinesoft Mobile aynı ağda otomatik bulur; gerekirse bu adresi elle girebilirsin.",
+      bridgeShowAddr: "Adresi göster",
+      bridgeHideAddr: "Adresi gizle",
+      bridgePinTitle: "Eşleştirme PIN Kodu",
+      bridgePinStats: "Eşleşmiş cihaz: {devices} • Bekleyen aktarım: {pushes}",
+      bridgePairingClosedSuffix: " • Eşleştirme kapalı",
+      bridgePairingCountdown: "Süre: {time}",
+      bridgePairingClosedPill: "Kapalı",
+      bridgeServerClosedPill: "Köprü Kapalı",
+      bridgeNewPinBtn: "Yeni PIN",
+      bridgeStartPairingBtn: "Eşleştirme Başlat (3 dk)",
+      bridgeClearDevicesBtn: "Cihazları Temizle",
+      bridgeDevicesClearedToast: "Eşleşmiş cihazlar temizlendi",
+      bridgePinRegeneratedToast: "Yeni eşleştirme PIN'i oluşturuldu",
+      bridgeSendTitle: "Cihaza Gönder",
+      bridgeSendFileCount: "{count} dosya",
+      bridgeSendChecking: "Bağlı cihazlar kontrol ediliyor...",
+      bridgeSendSentToast: '"{device}" cihazına gönderildi: {title}',
+      bridgeSendQueuedToast: '"{device}" için aktarım kuyruğuna eklendi: {title}',
+      bridgeSendOffTitle: "Mobil Köprü Kapalı",
+      bridgeSendOffDesc: "Dosya göndermek için önce Mobil Köprü sunucusunu başlatmalısın.",
+      bridgeSendStartBtn: "Köprüyü Başlat",
+      bridgeSendNoDevicesTitle: "Bağlı Cihaz Yok",
+      bridgeSendNoDevicesActiveDesc: "Telefonundan Cinesoft Mobile uygulamasını açıp aşağıdaki geçici PIN ile eşleştir.",
+      bridgeSendNoDevicesClosedDesc: "Yeni bir cihaz bağlamak için 3 dakikalık eşleştirme PIN'i oluştur.",
+      bridgeSendCreatePinBtn: "Eşleştirme PIN'i Oluştur (3 dk)",
+      bridgeDeviceOnline: "Şu an bağlı",
+      bridgeDeviceOffline: "Çevrimdışı (kuyruğa alınır)",
+      bridgeSendAction: "Gönder",
+      bridgeNoOnlineHint: "Şu an aktif bağlı cihaz görünmüyor. Cinesoft Mobile'ı açtığında cihaz burada otomatik olarak <strong>Şu an bağlı</strong> görünür.",
+      bridgeFetchDevicesErrTitle: "Cihazlar Alınamadı",
+      playerResumePrompt: "{time} konumundan devam edilsin mi?",
+      playerResumeBtn: "Devam Et",
+      playerDismiss: "Kapat",
+      playerResumedAt: "{time} konumundan devam edildi",
+      playerUpNext: "Sıradaki Bölüm",
+      playerPlayingIn: "{sec} sn içinde başlıyor...",
+      playerPlayNow: "Şimdi Oynat",
+      playerCancel: "İptal",
+      playerSkipIntro: "İntroyu Atla",
+      playerSkipOutro: "Kapanışı Atla",
+      playerStartingStream: "Yayın başlatılıyor...",
+      playerConnectingPeers: "Eşlere bağlanılıyor",
+      playerSwitchingFile: "Dosya değiştiriliyor...",
+      playerPreparingStream: "Yayın hazırlanıyor",
+      playerCouldNotOpen: "Video açılamadı",
+      playerClose: "Kapat",
+      playerCloseTitle: "Oynatıcıyı Kapat (Esc)",
+      playerPlayPauseTitle: "Oynat / Duraklat (Boşluk)",
+      playerNextEpTitle: "Sonraki Bölüm",
+      playerMuteTitle: "Sessize Al (M)",
+      playerMuted: "Sessiz",
+      playerUnmuted: "Ses Açık",
+      playerFiles: "Dosyalar",
+      playerFilesTitle: "Dosyalar / Bölümler",
+      playerAudio: "Ses",
+      playerAudioTitle: "Ses İzi ve Senkron",
+      playerSubtitles: "Altyazı",
+      playerSubtitlesTitle: "Altyazı ve Senkron (G / H)",
+      playerSpeedTitle: "Oynatma Hızı",
+      playerFullscreenTitle: "Tam Ekran (F)",
+      playerSubtitleLoaded: "Altyazı Yüklendi",
     },
     es: {
       discover: "DESCUBRIR",
@@ -860,6 +990,71 @@
       personLoading: "Cargando filmografía...",
       libSubSavedToast: "Subtítulo guardado: {file}",
       libSubSyncHint: "El archivo se renombra automáticamente como el vídeo. Si se desfasa, prueba la siguiente alternativa.",
+      bridgeServerTitle: "Servidor de Puente Móvil",
+      bridgeServerDesc: "Permite que Cinesoft Mobile en el mismo Wi-Fi explore tu biblioteca y reciba transferencias en un toque.",
+      bridgeAddrTitle: "Dirección de conexión ({name})",
+      bridgeAddrDesc: "Cinesoft Mobile detecta este PC automáticamente en la misma red, o puedes introducirla manualmente.",
+      bridgeShowAddr: "Mostrar dirección",
+      bridgeHideAddr: "Ocultar dirección",
+      bridgePinTitle: "Código PIN de emparejamiento",
+      bridgePinStats: "Dispositivos: {devices} • Transferencias pendientes: {pushes}",
+      bridgePairingClosedSuffix: " • Emparejamiento cerrado",
+      bridgePairingCountdown: "Expira en: {time}",
+      bridgePairingClosedPill: "Cerrado",
+      bridgeServerClosedPill: "Puente apagado",
+      bridgeNewPinBtn: "Nuevo PIN",
+      bridgeStartPairingBtn: "Iniciar emparejamiento (3 min)",
+      bridgeClearDevicesBtn: "Limpiar dispositivos",
+      bridgeDevicesClearedToast: "Dispositivos emparejados eliminados",
+      bridgePinRegeneratedToast: "Nuevo PIN de emparejamiento creado",
+      bridgeSendTitle: "Enviar al dispositivo",
+      bridgeSendFileCount: "{count} archivo(s)",
+      bridgeSendChecking: "Comprobando dispositivos conectados...",
+      bridgeSendSentToast: 'Enviado a "{device}": {title}',
+      bridgeSendQueuedToast: 'En cola para "{device}": {title}',
+      bridgeSendOffTitle: "Puente Móvil apagado",
+      bridgeSendOffDesc: "Inicia primero el servidor de Puente Móvil para enviar archivos.",
+      bridgeSendStartBtn: "Iniciar Puente",
+      bridgeSendNoDevicesTitle: "Sin dispositivos emparejados",
+      bridgeSendNoDevicesActiveDesc: "Abre Cinesoft Mobile en tu teléfono y empareja con el PIN temporal de abajo.",
+      bridgeSendNoDevicesClosedDesc: "Genera un PIN de 3 minutos para conectar un nuevo dispositivo.",
+      bridgeSendCreatePinBtn: "Crear PIN (3 min)",
+      bridgeDeviceOnline: "Conectado ahora",
+      bridgeDeviceOffline: "Sin conexión (se pondrá en cola)",
+      bridgeSendAction: "Enviar",
+      bridgeNoOnlineHint: "No hay dispositivos activos ahora. Abre Cinesoft Mobile para que aparezca como <strong>Conectado ahora</strong>.",
+      bridgeFetchDevicesErrTitle: "No se pudieron cargar los dispositivos",
+      playerResumePrompt: "¿Continuar desde {time}?",
+      playerResumeBtn: "Continuar",
+      playerDismiss: "Cerrar",
+      playerResumedAt: "Reanudado en {time}",
+      playerUpNext: "A continuación",
+      playerPlayingIn: "Reproduciendo en {sec}s...",
+      playerPlayNow: "Reproducir ahora",
+      playerCancel: "Cancelar",
+      playerSkipIntro: "Saltar intro",
+      playerSkipOutro: "Saltar cierre",
+      playerStartingStream: "Iniciando reproducción...",
+      playerConnectingPeers: "Conectando con pares",
+      playerSwitchingFile: "Cambiando archivo...",
+      playerPreparingStream: "Preparando transmisión",
+      playerCouldNotOpen: "No se pudo abrir el vídeo",
+      playerClose: "Cerrar",
+      playerCloseTitle: "Cerrar reproductor (Esc)",
+      playerPlayPauseTitle: "Reproducir / Pausar (Espacio)",
+      playerNextEpTitle: "Siguiente episodio",
+      playerMuteTitle: "Silenciar (M)",
+      playerMuted: "Silenciado",
+      playerUnmuted: "Con sonido",
+      playerFiles: "Archivos",
+      playerFilesTitle: "Archivos / Episodios",
+      playerAudio: "Audio",
+      playerAudioTitle: "Pista de audio y sincronización",
+      playerSubtitles: "Subtítulos",
+      playerSubtitlesTitle: "Subtítulos y sincronización (G / H)",
+      playerSpeedTitle: "Velocidad de reproducción",
+      playerFullscreenTitle: "Pantalla completa (F)",
+      playerSubtitleLoaded: "Subtítulo cargado",
     },
     de: {
       discover: "ENTDECKEN",
@@ -1138,6 +1333,71 @@
       personFilmography: "Filmografie",
       personNoBio: "Keine Biografie verfügbar.",
       personLoading: "Filmografie wird geladen...",
+      bridgeServerTitle: "Mobile-Bridge-Server",
+      bridgeServerDesc: "Ermöglicht Cinesoft Mobile im selben WLAN den Zugriff auf deine Bibliothek und Dateiübertragungen.",
+      bridgeAddrTitle: "Verbindungsadresse ({name})",
+      bridgeAddrDesc: "Cinesoft Mobile findet diesen PC automatisch im selben Netzwerk, oder du gibst sie manuell ein.",
+      bridgeShowAddr: "Adresse anzeigen",
+      bridgeHideAddr: "Adresse ausblenden",
+      bridgePinTitle: "Kopplungs-PIN",
+      bridgePinStats: "Gekoppelte Geräte: {devices} • Ausstehend: {pushes}",
+      bridgePairingClosedSuffix: " • Kopplung geschlossen",
+      bridgePairingCountdown: "Läuft ab in: {time}",
+      bridgePairingClosedPill: "Geschlossen",
+      bridgeServerClosedPill: "Bridge aus",
+      bridgeNewPinBtn: "Neue PIN",
+      bridgeStartPairingBtn: "Kopplung starten (3 Min.)",
+      bridgeClearDevicesBtn: "Geräte entfernen",
+      bridgeDevicesClearedToast: "Gekoppelte Geräte entfernt",
+      bridgePinRegeneratedToast: "Neue Kopplungs-PIN erstellt",
+      bridgeSendTitle: "An Gerät senden",
+      bridgeSendFileCount: "{count} Datei(en)",
+      bridgeSendChecking: "Verbundene Geräte werden geprüft...",
+      bridgeSendSentToast: 'Gesendet an "{device}": {title}',
+      bridgeSendQueuedToast: 'In Warteschlange für "{device}": {title}',
+      bridgeSendOffTitle: "Mobile Bridge ist aus",
+      bridgeSendOffDesc: "Starte zuerst den Mobile-Bridge-Server, um Dateien zu senden.",
+      bridgeSendStartBtn: "Bridge starten",
+      bridgeSendNoDevicesTitle: "Keine gekoppelten Geräte",
+      bridgeSendNoDevicesActiveDesc: "Öffne Cinesoft Mobile auf deinem Handy und kopple mit der temporären PIN unten.",
+      bridgeSendNoDevicesClosedDesc: "Erstelle eine 3-Minuten-PIN, um ein neues Gerät zu verbinden.",
+      bridgeSendCreatePinBtn: "Kopplungs-PIN erstellen (3 Min.)",
+      bridgeDeviceOnline: "Jetzt verbunden",
+      bridgeDeviceOffline: "Offline (Warteschlange)",
+      bridgeSendAction: "Senden",
+      bridgeNoOnlineHint: "Derzeit kein aktives Gerät. Öffne Cinesoft Mobile, dann erscheint es als <strong>Jetzt verbunden</strong>.",
+      bridgeFetchDevicesErrTitle: "Geräte konnten nicht geladen werden",
+      playerResumePrompt: "Ab {time} fortsetzen?",
+      playerResumeBtn: "Fortsetzen",
+      playerDismiss: "Schließen",
+      playerResumedAt: "Fortgesetzt bei {time}",
+      playerUpNext: "Als Nächstes",
+      playerPlayingIn: "Startet in {sec}s...",
+      playerPlayNow: "Jetzt abspielen",
+      playerCancel: "Abbrechen",
+      playerSkipIntro: "Intro überspringen",
+      playerSkipOutro: "Outro überspringen",
+      playerStartingStream: "Stream wird gestartet...",
+      playerConnectingPeers: "Verbinde mit Peers",
+      playerSwitchingFile: "Datei wird gewechselt...",
+      playerPreparingStream: "Stream wird vorbereitet",
+      playerCouldNotOpen: "Video konnte nicht geöffnet werden",
+      playerClose: "Schließen",
+      playerCloseTitle: "Player schließen (Esc)",
+      playerPlayPauseTitle: "Wiedergabe / Pause (Leertaste)",
+      playerNextEpTitle: "Nächste Folge",
+      playerMuteTitle: "Stummschalten (M)",
+      playerMuted: "Stumm",
+      playerUnmuted: "Ton an",
+      playerFiles: "Dateien",
+      playerFilesTitle: "Dateien / Folgen",
+      playerAudio: "Audio",
+      playerAudioTitle: "Audiospur & Sync",
+      playerSubtitles: "Untertitel",
+      playerSubtitlesTitle: "Untertitel & Sync (G / H)",
+      playerSpeedTitle: "Geschwindigkeit",
+      playerFullscreenTitle: "Vollbild (F)",
+      playerSubtitleLoaded: "Untertitel geladen",
     },
     fr: {
       discover: "DÉCOUVRIR",
@@ -1416,6 +1676,71 @@
       personFilmography: "Filmographie",
       personNoBio: "Aucune biographie disponible.",
       personLoading: "Chargement de la filmographie...",
+      bridgeServerTitle: "Serveur Pont Mobile",
+      bridgeServerDesc: "Permet à Cinesoft Mobile sur le même Wi-Fi de parcourir votre bibliothèque et de recevoir des fichiers.",
+      bridgeAddrTitle: "Adresse de connexion ({name})",
+      bridgeAddrDesc: "Cinesoft Mobile détecte ce PC automatiquement sur le même réseau, ou vous pouvez la saisir manuellement.",
+      bridgeShowAddr: "Afficher l'adresse",
+      bridgeHideAddr: "Masquer l'adresse",
+      bridgePinTitle: "Code PIN d'appairage",
+      bridgePinStats: "Appareils appairés : {devices} • En attente : {pushes}",
+      bridgePairingClosedSuffix: " • Appairage fermé",
+      bridgePairingCountdown: "Expire dans : {time}",
+      bridgePairingClosedPill: "Fermé",
+      bridgeServerClosedPill: "Pont désactivé",
+      bridgeNewPinBtn: "Nouveau PIN",
+      bridgeStartPairingBtn: "Démarrer l'appairage (3 min)",
+      bridgeClearDevicesBtn: "Effacer les appareils",
+      bridgeDevicesClearedToast: "Appareils appairés effacés",
+      bridgePinRegeneratedToast: "Nouveau code PIN créé",
+      bridgeSendTitle: "Envoyer vers l'appareil",
+      bridgeSendFileCount: "{count} fichier(s)",
+      bridgeSendChecking: "Recherche d'appareils connectés...",
+      bridgeSendSentToast: 'Envoyé à "{device}" : {title}',
+      bridgeSendQueuedToast: 'Mis en file pour "{device}" : {title}',
+      bridgeSendOffTitle: "Pont Mobile désactivé",
+      bridgeSendOffDesc: "Démarrez d'abord le serveur Pont Mobile pour envoyer des fichiers.",
+      bridgeSendStartBtn: "Démarrer le Pont",
+      bridgeSendNoDevicesTitle: "Aucun appareil appairé",
+      bridgeSendNoDevicesActiveDesc: "Ouvrez Cinesoft Mobile sur votre téléphone et appairez avec le PIN temporaire ci-dessous.",
+      bridgeSendNoDevicesClosedDesc: "Générez un PIN de 3 minutes pour connecter un nouvel appareil.",
+      bridgeSendCreatePinBtn: "Créer un PIN (3 min)",
+      bridgeDeviceOnline: "Connecté",
+      bridgeDeviceOffline: "Hors ligne (mis en file)",
+      bridgeSendAction: "Envoyer",
+      bridgeNoOnlineHint: "Aucun appareil actif détecté. Ouvrez Cinesoft Mobile pour qu'il apparaisse comme <strong>Connecté</strong>.",
+      bridgeFetchDevicesErrTitle: "Impossible de charger les appareils",
+      playerResumePrompt: "Reprendre à {time} ?",
+      playerResumeBtn: "Reprendre",
+      playerDismiss: "Fermer",
+      playerResumedAt: "Repris à {time}",
+      playerUpNext: "À suivre",
+      playerPlayingIn: "Lecture dans {sec}s...",
+      playerPlayNow: "Lire maintenant",
+      playerCancel: "Annuler",
+      playerSkipIntro: "Passer l'intro",
+      playerSkipOutro: "Passer le générique",
+      playerStartingStream: "Démarrage du flux...",
+      playerConnectingPeers: "Connexion aux pairs",
+      playerSwitchingFile: "Changement de fichier...",
+      playerPreparingStream: "Préparation du flux",
+      playerCouldNotOpen: "Impossible d'ouvrir la vidéo",
+      playerClose: "Fermer",
+      playerCloseTitle: "Fermer le lecteur (Échap)",
+      playerPlayPauseTitle: "Lecture / Pause (Espace)",
+      playerNextEpTitle: "Épisode suivant",
+      playerMuteTitle: "Muet (M)",
+      playerMuted: "Muet",
+      playerUnmuted: "Son activé",
+      playerFiles: "Fichiers",
+      playerFilesTitle: "Fichiers / Épisodes",
+      playerAudio: "Audio",
+      playerAudioTitle: "Piste audio et synchro",
+      playerSubtitles: "Sous-titres",
+      playerSubtitlesTitle: "Sous-titres et synchro (G / H)",
+      playerSpeedTitle: "Vitesse de lecture",
+      playerFullscreenTitle: "Plein écran (F)",
+      playerSubtitleLoaded: "Sous-titre chargé",
     },
   };
 
@@ -1443,6 +1768,8 @@
     }
     return str;
   }
+
+  window.CinesoftI18n = { t };
 
   function getTmdbLanguage() {
     return TMDB_LOCALE_MAP[state.settings?.language] || "en-US";
@@ -1570,6 +1897,8 @@
   const state = {
     currentView: "home",
     previousView: "home",
+    detailHistory: [],
+    currentDetailRef: null,
     viewScrollPositions: {},
     homeData: null,
     homeDataLang: null,
@@ -2282,6 +2611,10 @@
     closeCardActionMenu();
     if (view !== "detail" && view !== "search") {
       state.previousView = view;
+    }
+    if (view !== "detail") {
+      state.detailHistory = [];
+      state.currentDetailRef = null;
     }
     state.currentView = view;
     setActiveNav(
@@ -3716,9 +4049,9 @@
     const phoneIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
     const sendIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
 
-    const mediaTitle = item.title || files[0]?.file_name || "Medya";
+    const mediaTitle = item.title || files[0]?.file_name || "Media";
     const totalBytes = files.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
-    const fileSummary = `${files.length} dosya${totalBytes > 0 ? ` · ${formatBytes(totalBytes)}` : ""}`;
+    const fileSummary = `${t("bridgeSendFileCount", { count: files.length })}${totalBytes > 0 ? ` · ${formatBytes(totalBytes)}` : ""}`;
 
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay modal-overlay-top";
@@ -3728,14 +4061,14 @@
           <div class="mobile-send-header-left">
             <div class="mobile-send-header-icon">${phoneIcon}</div>
             <div class="mobile-send-header-text">
-              <div class="modal-title">Cihaza Gönder</div>
+              <div class="modal-title">${escapeHtml(t("bridgeSendTitle"))}</div>
               <div class="mobile-send-subtitle" title="${escapeHtml(mediaTitle)}">${escapeHtml(mediaTitle)} · ${escapeHtml(fileSummary)}</div>
             </div>
           </div>
-          <button class="modal-close-btn" id="mobile-send-close" aria-label="Kapat">×</button>
+          <button class="modal-close-btn" id="mobile-send-close" aria-label="${escapeHtml(t("playerClose"))}">×</button>
         </div>
         <div class="modal-body mobile-send-body" id="mobile-send-body">
-          ${spinnerHtml("Bağlı cihazlar kontrol ediliyor...")}
+          ${spinnerHtml(t("bridgeSendChecking"))}
         </div>
       </div>
     `;
@@ -3775,8 +4108,8 @@
         });
         showToast(
           device.online
-            ? `"${device.name}" cihazına gönderildi: ${mediaTitle}`
-            : `"${device.name}" için aktarım kuyruğuna eklendi: ${mediaTitle}`
+            ? t("bridgeSendSentToast", { device: device.name, title: mediaTitle })
+            : t("bridgeSendQueuedToast", { device: device.name, title: mediaTitle })
         );
         close();
       } catch (err) {
@@ -3794,9 +4127,9 @@
         if (!st.running) {
           bodyEl.innerHTML = `
             <div class="mobile-send-empty">
-              <div class="mobile-send-empty-title">Mobil Köprü Kapalı</div>
-              <div class="mobile-send-empty-desc">Dosya göndermek için önce Mobil Köprü sunucusunu başlatmalısın.</div>
-              <button type="button" class="btn btn-primary btn-sm" id="mobile-send-start-bridge">Köprüyü Başlat</button>
+              <div class="mobile-send-empty-title">${escapeHtml(t("bridgeSendOffTitle"))}</div>
+              <div class="mobile-send-empty-desc">${escapeHtml(t("bridgeSendOffDesc"))}</div>
+              <button type="button" class="btn btn-primary btn-sm" id="mobile-send-start-bridge">${escapeHtml(t("bridgeSendStartBtn"))}</button>
             </div>
           `;
           bodyEl.querySelector("#mobile-send-start-bridge")?.addEventListener("click", async () => {
@@ -3812,16 +4145,37 @@
 
         const devices = Array.isArray(st.devices) ? st.devices : [];
         if (devices.length === 0) {
+          const formatPairCountdown = (secs) => {
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            return `${m}:${String(s).padStart(2, "0")}`;
+          };
           bodyEl.innerHTML = `
             <div class="mobile-send-empty">
-              <div class="mobile-send-empty-title">Bağlı Cihaz Yok</div>
-              <div class="mobile-send-empty-desc">Telefonundan Cinesoft Mobile uygulamasını açıp aşağıdaki PIN ile eşleştir.</div>
+              <div class="mobile-send-empty-title">${escapeHtml(t("bridgeSendNoDevicesTitle"))}</div>
+              <div class="mobile-send-empty-desc">${escapeHtml(
+                st.pairing_active
+                  ? t("bridgeSendNoDevicesActiveDesc")
+                  : t("bridgeSendNoDevicesClosedDesc")
+              )}</div>
               <div class="mobile-send-pair-info">
                 <span class="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
-                <span class="mobile-send-pin-pill">PIN: <strong>${escapeHtml(st.pin)}</strong></span>
+                ${
+                  st.pairing_active
+                    ? `<span class="mobile-send-pin-pill">PIN: <strong>${escapeHtml(st.pin)}</strong> (${formatPairCountdown(st.pairing_expires_in_secs || 0)})</span>`
+                    : `<button type="button" class="btn btn-primary btn-sm" id="mobile-send-open-pair">${escapeHtml(t("bridgeSendCreatePinBtn"))}</button>`
+                }
               </div>
             </div>
           `;
+          bodyEl.querySelector("#mobile-send-open-pair")?.addEventListener("click", async () => {
+            try {
+              await invoke("bridge_regenerate_pin");
+              renderDevices();
+            } catch (err) {
+              showErrorToast(err);
+            }
+          });
           return;
         }
 
@@ -3835,10 +4189,10 @@
               <div class="mobile-device-name">${escapeHtml(d.name)}</div>
               <div class="mobile-device-status">
                 <span class="mobile-status-dot ${d.online ? "online" : "offline"}"></span>
-                <span>${d.online ? "Şu an bağlı" : "Çevrimdışı (kuyruğa alınır)"}</span>
+                <span>${escapeHtml(d.online ? t("bridgeDeviceOnline") : t("bridgeDeviceOffline"))}</span>
               </div>
             </div>
-            <span class="mobile-device-action">${sendIcon}<span>Gönder</span></span>
+            <span class="mobile-device-action">${sendIcon}<span>${escapeHtml(t("bridgeSendAction"))}</span></span>
           </button>
         `;
 
@@ -3846,7 +4200,7 @@
         if (onlineDevices.length === 0) {
           html += `
             <div class="mobile-send-hint">
-              Şu an aktif bağlı cihaz görünmüyor. Cinesoft Mobile'ı açtığında cihaz burada otomatik olarak <strong>Şu an bağlı</strong> görünür.
+              ${t("bridgeNoOnlineHint")}
             </div>
           `;
         }
@@ -3868,7 +4222,7 @@
         if (!overlay.isConnected || !bodyEl) return;
         bodyEl.innerHTML = `
           <div class="mobile-send-empty">
-            <div class="mobile-send-empty-title">Cihazlar Alınamadı</div>
+            <div class="mobile-send-empty-title">${escapeHtml(t("bridgeFetchDevicesErrTitle"))}</div>
             <div class="mobile-send-empty-desc">${escapeHtml(err?.message || String(err))}</div>
           </div>
         `;
@@ -5991,39 +6345,83 @@
       const eyeOpenSvg = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
       const eyeOffSvg = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 
+      const formatPairRemaining = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}:${String(s).padStart(2, "0")}`;
+      };
+      const pairingActive = Boolean(st.running && st.pairing_active && st.pin);
+      const remainingSecs = Number(st.pairing_expires_in_secs || 0);
+
       bodyEl.innerHTML = `
         <div class="settings-row">
           <div class="settings-row-info">
-            <div class="settings-row-title">Mobil Köprü Sunucusu</div>
-            <div class="settings-row-desc">Aynı Wi-Fi'daki Cinesoft Mobile uygulamasının kütüphaneni görmesini ve tek tıkla dosya aktarmasını sağlar.</div>
+            <div class="settings-row-title">${escapeHtml(t("bridgeServerTitle"))}</div>
+            <div class="settings-row-desc">${escapeHtml(t("bridgeServerDesc"))}</div>
           </div>
-          <label class="switch" aria-label="Mobil Köprü">
+          <label class="switch" aria-label="${escapeHtml(t("settingsCatBridge"))}">
             <input type="checkbox" id="bridge-enable-toggle" ${st.running ? "checked" : ""} />
             <span class="switch-slider"></span>
           </label>
         </div>
         <div class="settings-row">
           <div class="settings-row-info">
-            <div class="settings-row-title">Bağlantı Adresi (${escapeHtml(st.pc_name)})</div>
-            <div class="settings-row-desc">Cinesoft Mobile aynı ağda otomatik bulur; gerekirse bu adresi elle girebilirsin.</div>
+            <div class="settings-row-title">${escapeHtml(t("bridgeAddrTitle", { name: st.pc_name }))}</div>
+            <div class="settings-row-desc">${escapeHtml(t("bridgeAddrDesc"))}</div>
           </div>
           <div class="bridge-addr-wrap">
             <span class="bridge-addr-pill is-blurred" id="bridge-addr-pill">${escapeHtml(st.ip)}:${st.port}</span>
-            <button type="button" class="bridge-addr-toggle-btn" id="bridge-addr-toggle-btn" title="Adresi göster" aria-label="Adresi göster">${eyeOpenSvg}</button>
+            <button type="button" class="bridge-addr-toggle-btn" id="bridge-addr-toggle-btn" title="${escapeHtml(t("bridgeShowAddr"))}" aria-label="${escapeHtml(t("bridgeShowAddr"))}">${eyeOpenSvg}</button>
           </div>
         </div>
         <div class="settings-row">
           <div class="settings-row-info">
-            <div class="settings-row-title">Eşleştirme PIN Kodu</div>
-            <div class="settings-row-desc">Eşleşmiş cihaz: ${st.paired_devices_count} • Bekleyen aktarım: ${st.pending_pushes_count}</div>
+            <div class="settings-row-title">${escapeHtml(t("bridgePinTitle"))}</div>
+            <div class="settings-row-desc">${escapeHtml(t("bridgePinStats", { devices: st.paired_devices_count, pushes: st.pending_pushes_count }))}${
+              pairingActive
+                ? ` • <span id="bridge-pin-countdown">${escapeHtml(t("bridgePairingCountdown", { time: formatPairRemaining(remainingSecs) }))}</span>`
+                : st.running
+                  ? escapeHtml(t("bridgePairingClosedSuffix"))
+                  : ""
+            }</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="bridge-pin-badge">${escapeHtml(st.pin)}</span>
-            <button type="button" class="btn btn-dark btn-sm" id="bridge-regen-pin-btn">Yeni PIN</button>
-            ${st.paired_devices_count > 0 ? '<button type="button" class="btn btn-dark btn-sm" id="bridge-clear-devices-btn">Cihazları Temizle</button>' : ""}
+            ${
+              pairingActive
+                ? `<span class="bridge-pin-badge">${escapeHtml(st.pin)}</span>`
+                : `<span class="bridge-addr-pill">${escapeHtml(st.running ? t("bridgePairingClosedPill") : t("bridgeServerClosedPill"))}</span>`
+            }
+            <button type="button" class="btn btn-dark btn-sm" id="bridge-regen-pin-btn" ${st.running ? "" : "disabled"}>${escapeHtml(
+              pairingActive ? t("bridgeNewPinBtn") : t("bridgeStartPairingBtn")
+            )}</button>
+            ${st.paired_devices_count > 0 ? `<button type="button" class="btn btn-dark btn-sm" id="bridge-clear-devices-btn">${escapeHtml(t("bridgeClearDevicesBtn"))}</button>` : ""}
           </div>
         </div>
       `;
+
+      if (window._bridgePinCountdownTimer) {
+        clearInterval(window._bridgePinCountdownTimer);
+        window._bridgePinCountdownTimer = null;
+      }
+      if (pairingActive && remainingSecs > 0) {
+        let left = remainingSecs;
+        window._bridgePinCountdownTimer = setInterval(() => {
+          const countdownEl = document.getElementById("bridge-pin-countdown");
+          if (!countdownEl || !countdownEl.isConnected) {
+            clearInterval(window._bridgePinCountdownTimer);
+            window._bridgePinCountdownTimer = null;
+            return;
+          }
+          left = Math.max(0, left - 1);
+          if (left <= 0) {
+            clearInterval(window._bridgePinCountdownTimer);
+            window._bridgePinCountdownTimer = null;
+            renderMobileBridgeSection();
+          } else {
+            countdownEl.textContent = t("bridgePairingCountdown", { time: formatPairRemaining(left) });
+          }
+        }, 1000);
+      }
 
       const addrPill = document.getElementById("bridge-addr-pill");
       const addrToggleBtn = document.getElementById("bridge-addr-toggle-btn");
@@ -6031,7 +6429,7 @@
         if (!addrPill) return;
         const blurred = addrPill.classList.toggle("is-blurred");
         addrToggleBtn.innerHTML = blurred ? eyeOpenSvg : eyeOffSvg;
-        const label = blurred ? "Adresi göster" : "Adresi gizle";
+        const label = blurred ? t("bridgeShowAddr") : t("bridgeHideAddr");
         addrToggleBtn.title = label;
         addrToggleBtn.setAttribute("aria-label", label);
       });
@@ -6040,7 +6438,7 @@
         try {
           await invoke("bridge_clear_devices");
           renderMobileBridgeSection();
-          showToast("Eşleşmiş cihazlar temizlendi");
+          showToast(t("bridgeDevicesClearedToast"));
         } catch (err) {
           showErrorToast(err);
         }
@@ -6064,7 +6462,7 @@
         try {
           await invoke("bridge_regenerate_pin");
           renderMobileBridgeSection();
-          showToast("Yeni eşleştirme PIN'i oluşturuldu");
+          showToast(t("bridgePinRegeneratedToast"));
         } catch (err) {
           showErrorToast(err);
         }
@@ -7006,7 +7404,20 @@
   }
 
   // --- Detail View ---
-  async function openDetail(mediaType, id) {
+  function goBackFromDetail() {
+    if (state.detailHistory.length > 0) {
+      const prev = state.detailHistory.pop();
+      openDetail(prev.mediaType, prev.id, {
+        fromHistory: true,
+        restoreScrollTop: prev.scrollTop || 0,
+      });
+      return;
+    }
+    state.currentDetailRef = null;
+    navigateTo(state.previousView || "home", { restoreScroll: true });
+  }
+
+  async function openDetail(mediaType, id, { fromHistory = false, restoreScrollTop = 0 } = {}) {
     stopHeroSlideshow();
     stopDiscoverObserver();
     stopDownloadsPolling();
@@ -7014,7 +7425,19 @@
     if (state.currentView !== "detail") {
       state.previousView = state.currentView;
       state.viewScrollPositions[state.currentView] = mainEl.scrollTop;
+      state.detailHistory = [];
+    } else if (
+      !fromHistory &&
+      state.currentDetailRef &&
+      (state.currentDetailRef.mediaType !== mediaType || state.currentDetailRef.id !== id)
+    ) {
+      state.detailHistory.push({
+        mediaType: state.currentDetailRef.mediaType,
+        id: state.currentDetailRef.id,
+        scrollTop: mainEl.scrollTop,
+      });
     }
+    state.currentDetailRef = { mediaType, id };
     state.currentView = "detail";
     const reqId = ++detailRequestId;
     const language = getTmdbLanguage();
@@ -7027,6 +7450,13 @@
       if (mediaType !== "anime" && getTmdbLanguage() !== language) return;
       state.detail = details;
       renderDetailView(details);
+      if (restoreScrollTop > 0) {
+        requestAnimationFrame(() => {
+          if (state.currentView === "detail" && reqId === detailRequestId) {
+            mainEl.scrollTop = restoreScrollTop;
+          }
+        });
+      }
     } catch (err) {
       if (reqId !== detailRequestId || state.currentView !== "detail") return;
       mainEl.innerHTML = `
@@ -7039,7 +7469,7 @@
         </div>
       `;
       document.getElementById("detail-err-back")?.addEventListener("click", () => {
-        navigateTo(state.previousView || "home", { restoreScroll: true });
+        goBackFromDetail();
       });
     }
   }
@@ -7279,7 +7709,7 @@
     `;
 
     document.getElementById("detail-back-btn").addEventListener("click", () => {
-      navigateTo(state.previousView || "home", { restoreScroll: true });
+      goBackFromDetail();
     });
 
     const listBtn = document.getElementById("detail-list-btn");
@@ -8786,6 +9216,16 @@
     window.addEventListener("cinesoft:watch-progress-updated", () => {
       if (state.currentView === "home") {
         renderHomeView();
+      }
+    });
+
+    window.addEventListener("cinesoft:media-finished", (e) => {
+      const detail = e?.detail || {};
+      if (detail.videoPath) {
+        setLibraryFileWatched(detail.videoPath, true);
+        if (state.currentView === "library") {
+          renderLibraryView(true);
+        }
       }
     });
 

@@ -19,9 +19,26 @@ use serde::{Deserialize, Serialize};
 
 /// Discord Application ID for Cinesoft.
 /// Create an application named "Cinesoft" at https://discord.com/developers/applications
-/// and replace this ID if you want custom assets/branding.
-const DEFAULT_DISCORD_CLIENT_ID: &str = "1358123456789012345";
+/// and set `CINESOFT_DISCORD_CLIENT_ID` at build/run time (or replace DEFAULT_DISCORD_CLIENT_ID).
+const PLACEHOLDER_DISCORD_CLIENT_ID: &str = "1358123456789012345";
+const DEFAULT_DISCORD_CLIENT_ID: &str = "";
 const RECONNECT_BACKOFF_SECS: u64 = 15;
+
+fn resolve_discord_client_id() -> Option<String> {
+    let candidate = std::env::var("CINESOFT_DISCORD_CLIENT_ID")
+        .ok()
+        .or_else(|| option_env!("CINESOFT_DISCORD_CLIENT_ID").map(str::to_string))
+        .unwrap_or_else(|| DEFAULT_DISCORD_CLIENT_ID.to_string());
+    let trimmed = candidate.trim();
+    if trimmed.is_empty()
+        || trimmed == PLACEHOLDER_DISCORD_CLIENT_ID
+        || !trimmed.chars().all(|c| c.is_ascii_digit())
+    {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscordPresencePayload {
@@ -59,6 +76,13 @@ impl DiscordRpcManager {
         thread::Builder::new()
             .name("cinesoft-discord-rpc".to_string())
             .spawn(move || {
+                let client_id = resolve_discord_client_id();
+                if client_id.is_none() {
+                    log::info!(
+                        "Discord Rich Presence inactive: no real Discord Application ID configured (set CINESOFT_DISCORD_CLIENT_ID)."
+                    );
+                }
+
                 let mut client: Option<DiscordIpcClient> = None;
                 let mut connected = false;
                 let mut last_connect_attempt: Option<Instant> = None;
@@ -76,6 +100,9 @@ impl DiscordRpcManager {
                                         connected: &mut bool,
                                         last_attempt: &mut Option<Instant>|
                  -> bool {
+                    let Some(ref app_id) = client_id else {
+                        return false;
+                    };
                     if *connected && client.is_some() {
                         return true;
                     }
@@ -86,7 +113,7 @@ impl DiscordRpcManager {
                     }
                     *last_attempt = Some(Instant::now());
 
-                    let mut c = DiscordIpcClient::new(DEFAULT_DISCORD_CLIENT_ID);
+                    let mut c = DiscordIpcClient::new(app_id);
                     match c.connect() {
                         Ok(()) => {
                             *client = Some(c);

@@ -14,6 +14,21 @@
   const HUD_HIDE_DELAY_MS = 2800;
   const CLICK_DEBOUNCE_MS = 220;
   const WATCH_PROGRESS_STORAGE_KEY = "cinesoft_watch_progress_v1";
+
+  function pt(key, params, fallback) {
+    const fn = window.CinesoftI18n?.t;
+    if (typeof fn === "function") {
+      const translated = fn(key, params);
+      if (translated && translated !== key) return translated;
+    }
+    let out = fallback || key;
+    if (params && typeof params === "object") {
+      out = out.replace(/\{(\w+)\}/g, (m, name) =>
+        Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : m
+      );
+    }
+    return out;
+  }
   const WATCH_PROGRESS_MAX_ITEMS = 200;
   const SUB_PREFS_STORAGE_KEY = "cinesoft_player_sub_prefs_v1";
   const ANIME4K_PREF_STORAGE_KEY = "cinesoft_player_anime4k_v1";
@@ -91,6 +106,8 @@
     resumeTimer: null,
     resumeChecked: false,
     resumeTargetTime: 0,
+    resumeProtectedTime: 0,
+    finishedEmitted: false,
     lastProgressSaveAt: 0,
     nextEpTimer: null,
     nextEpCountdown: 0,
@@ -114,6 +131,7 @@
     lastVolume: 100,
     audioFeedback: null,
     audioError: null,
+    subSearchSeq: 0,
     subSearch: {
       loading: false,
       error: null,
@@ -282,6 +300,16 @@
     const key = getWatchProgressKey();
     if (!key) return;
 
+    // Protect a saved resume position from being overwritten if the user opened
+    // the video from the beginning without clicking Resume or explicitly dismissing it.
+    if (state.resumeProtectedTime > 0) {
+      if (p.time_pos >= state.resumeProtectedTime - 10) {
+        state.resumeProtectedTime = 0;
+      } else {
+        return;
+      }
+    }
+
     const now = Date.now();
     if (!force && now - state.lastProgressSaveAt < 5000) return;
     state.lastProgressSaveAt = now;
@@ -295,6 +323,20 @@
         delete map[key];
         persistWatchProgressMap(map);
         window.dispatchEvent(new CustomEvent("cinesoft:watch-progress-updated"));
+      }
+      if (!state.finishedEmitted) {
+        state.finishedEmitted = true;
+        window.dispatchEvent(
+          new CustomEvent("cinesoft:media-finished", {
+            detail: {
+              mode: state.mode,
+              videoPath: state.mode === "local" ? state.meta.videoPath || null : null,
+              mediaType: state.meta.mediaType || null,
+              tmdbId: state.meta.tmdbId ?? null,
+              anilistId: state.meta.anilistId ?? null,
+            },
+          })
+        );
       }
       return;
     }
@@ -369,11 +411,11 @@
     switch (skipType) {
       case "ed":
       case "mixed-ed":
-        return "Skip Outro";
+        return pt("playerSkipOutro", null, "Skip Outro");
       case "recap":
         return "Skip Recap";
       default:
-        return "Skip Intro";
+        return pt("playerSkipIntro", null, "Skip Intro");
     }
   }
 
@@ -581,8 +623,11 @@
     }
 
     state.resumeTargetTime = saved.timePos;
+    if (playerState.time_pos < saved.timePos - 10) {
+      state.resumeProtectedTime = saved.timePos;
+    }
     if (els.resumeText) {
-      els.resumeText.textContent = `Resume from ${formatTime(saved.timePos)}?`;
+      els.resumeText.textContent = pt("playerResumePrompt", { time: formatTime(saved.timePos) }, `Resume from ${formatTime(saved.timePos)}?`);
     }
     if (els.resumeBanner) {
       els.resumeBanner.hidden = false;
@@ -682,7 +727,7 @@
         return;
       }
       if (els.nextEpCountdownEl) {
-        els.nextEpCountdownEl.textContent = `Playing in ${state.nextEpCountdown}s...`;
+        els.nextEpCountdownEl.textContent = pt("playerPlayingIn", { sec: state.nextEpCountdown }, `Playing in ${state.nextEpCountdown}s...`);
       }
     }, 1000);
   }
@@ -698,8 +743,40 @@
     }
   }
 
+  function applyPlayerTranslations() {
+    if (!overlayEl || !els.hud) return;
+    if (els.resumeBtn) els.resumeBtn.textContent = pt("playerResumeBtn", null, "Resume");
+    if (els.resumeDismiss) els.resumeDismiss.title = pt("playerDismiss", null, "Dismiss");
+    const kicker = overlayEl.querySelector(".sp-next-ep-kicker");
+    if (kicker) kicker.textContent = pt("playerUpNext", null, "Up Next");
+    if (els.nextEpPlayNow) els.nextEpPlayNow.textContent = pt("playerPlayNow", null, "Play Now");
+    if (els.nextEpCancel) els.nextEpCancel.textContent = pt("playerCancel", null, "Cancel");
+    if (els.errorClose) els.errorClose.textContent = pt("playerClose", null, "Close");
+    if (els.closeBtn) els.closeBtn.title = pt("playerCloseTitle", null, "Close Player (Esc)");
+    if (els.playBtn) els.playBtn.title = pt("playerPlayPauseTitle", null, "Play / Pause (Space)");
+    if (els.nextEpBtn) els.nextEpBtn.title = pt("playerNextEpTitle", null, "Next Episode");
+    if (els.muteBtn) els.muteBtn.title = pt("playerMuteTitle", null, "Mute (M)");
+    if (els.filesBtn) {
+      els.filesBtn.textContent = pt("playerFiles", null, "Files");
+      els.filesBtn.title = pt("playerFilesTitle", null, "Files / Episodes");
+    }
+    if (els.audioBtn) {
+      els.audioBtn.textContent = pt("playerAudio", null, "Audio");
+      els.audioBtn.title = pt("playerAudioTitle", null, "Audio Track & Sync");
+    }
+    if (els.subsBtn) {
+      els.subsBtn.textContent = pt("playerSubtitles", null, "Subtitles");
+      els.subsBtn.title = pt("playerSubtitlesTitle", null, "Subtitles & Sync (G / H)");
+    }
+    if (els.speedBtn) els.speedBtn.title = pt("playerSpeedTitle", null, "Playback Speed");
+    if (els.fullscreenBtn) els.fullscreenBtn.title = pt("playerFullscreenTitle", null, "Fullscreen (F)");
+  }
+
   function ensureOverlay() {
-    if (overlayEl && els.hud) return;
+    if (overlayEl && els.hud) {
+      applyPlayerTranslations();
+      return;
+    }
     overlayEl = document.getElementById("stream-player-overlay");
     if (!overlayEl) return;
 
@@ -925,6 +1002,7 @@
       fullscreenBtn: overlayEl.querySelector("#sp-fullscreen-btn"),
     };
 
+    applyPlayerTranslations();
     bindOverlayEvents();
   }
 
@@ -1198,7 +1276,7 @@
       const addedName = await invoke("player_pick_and_add_subtitle");
       if (!addedName) return;
       state.subSearch.feedback = `Loaded: ${addedName}`;
-      showOsd(`Subtitle Loaded`);
+      showOsd(pt("playerSubtitleLoaded", null, "Subtitle Loaded"));
       try {
         state.player = await invoke("player_get_state");
       } catch (_) {}
@@ -1209,6 +1287,8 @@
   }
 
   async function searchOnlineSubtitles() {
+    const reqSeq = state.requestSeq;
+    const searchSeq = ++state.subSearchSeq;
     state.subSearch.loading = true;
     state.subSearch.error = null;
     state.subSearch.feedback = null;
@@ -1227,10 +1307,16 @@
         imdbId: state.meta.imdbId,
         tmdbId: state.meta.tmdbId,
       });
+      if (!state.isOpen || state.requestSeq !== reqSeq || state.subSearchSeq !== searchSeq) {
+        return;
+      }
       state.subSearch.results = result;
       state.subSearch.loading = false;
       state.subSearch.listOpen = true;
     } catch (err) {
+      if (!state.isOpen || state.requestSeq !== reqSeq || state.subSearchSeq !== searchSeq) {
+        return;
+      }
       state.subSearch.loading = false;
       state.subSearch.error = String(err);
     }
@@ -1239,6 +1325,8 @@
 
   async function downloadAndLoadSubtitle(candidate) {
     if (!candidate?.url) return;
+    const reqSeq = state.requestSeq;
+    const searchSeq = state.subSearchSeq;
     state.subSearch.downloadingUrl = candidate.url;
     state.subSearch.error = null;
     state.subSearch.feedback = null;
@@ -1250,14 +1338,22 @@
         subtitleUrl: candidate.url,
         langCode: candidate.lang_code || "en",
       });
+      if (!state.isOpen || state.requestSeq !== reqSeq || state.subSearchSeq !== searchSeq) {
+        return;
+      }
       state.subSearch.downloadingUrl = null;
       state.subSearch.listOpen = false;
       state.subSearch.feedback = `Loaded: ${saved.file_name}`;
       // Refresh player state immediately so the newly loaded track appears in Tracks
       try {
-        state.player = await invoke("player_get_state");
+        const nextPlayer = await invoke("player_get_state");
+        if (!state.isOpen || state.requestSeq !== reqSeq) return;
+        state.player = nextPlayer;
       } catch (_) {}
     } catch (err) {
+      if (!state.isOpen || state.requestSeq !== reqSeq || state.subSearchSeq !== searchSeq) {
+        return;
+      }
       state.subSearch.downloadingUrl = null;
       state.subSearch.error = String(err);
     }
@@ -1827,7 +1923,9 @@
       if (target > 0) {
         try {
           await invoke("player_seek", { seconds: target, relative: false });
-          showOsd(`Resumed at ${formatTime(target)}`);
+          if (state.player) state.player.time_pos = target;
+          state.resumeProtectedTime = 0;
+          showOsd(pt("playerResumedAt", { time: formatTime(target) }, `Resumed at ${formatTime(target)}`));
         } catch (err) {
           console.error("Resume seek failed:", err);
         }
@@ -1836,6 +1934,7 @@
 
     els.resumeDismiss.addEventListener("click", (e) => {
       e.stopPropagation();
+      state.resumeProtectedTime = 0;
       hideResumeBanner();
     });
 
@@ -1866,7 +1965,7 @@
       try {
         await invoke("player_set_mute", { muted: nextMute });
         if (state.player) state.player.muted = nextMute;
-        showOsd(nextMute ? "Muted" : "Unmuted");
+        showOsd(nextMute ? pt("playerMuted", null, "Muted") : pt("playerUnmuted", null, "Unmuted"));
       } catch (err) {
         console.error(err);
       }
@@ -1960,6 +2059,7 @@
         els.timelineTooltip.hidden = true;
         try {
           await invoke("player_seek", { seconds: res.seconds, relative: false });
+          state.resumeProtectedTime = 0;
         } catch (err) {
           console.error("Seek failed:", err);
         }
@@ -2017,7 +2117,7 @@
         invoke("player_set_mute", { muted: nextMute })
           .then(() => {
             if (state.player) state.player.muted = nextMute;
-            showOsd(nextMute ? "Muted" : "Unmuted");
+            showOsd(nextMute ? pt("playerMuted", null, "Muted") : pt("playerUnmuted", null, "Unmuted"));
           })
           .catch(console.error);
         break;
@@ -2255,6 +2355,8 @@
     state.isLoading = true;
     state.error = null;
     state.resumeChecked = false;
+    state.resumeProtectedTime = 0;
+    state.finishedEmitted = false;
     state.nextEpDismissedForIdx = null;
     state.aniskipSegments = [];
     state.aniskipFetchedKey = null;
@@ -2267,6 +2369,8 @@
     hideNextEpisodeCard();
     state.audioFeedback = null;
     state.audioError = null;
+    state.subSearchSeq++;
+    state.subSearch.loading = false;
     state.subSearch.results = null;
     state.subSearch.feedback = null;
     state.subSearch.error = null;
@@ -2276,8 +2380,8 @@
     els.centerStatus.hidden = false;
     els.spinner.hidden = false;
     els.errorClose.hidden = true;
-    els.statusTitle.textContent = "Switching file...";
-    els.statusSub.textContent = "Preparing stream";
+    els.statusTitle.textContent = pt("playerSwitchingFile", null, "Switching file...");
+    els.statusSub.textContent = pt("playerPreparingStream", null, "Preparing stream");
     showHud(false);
 
     try {
@@ -2318,6 +2422,7 @@
   }
 
   function resetSubSearch(preferredLang) {
+    state.subSearchSeq++;
     state.audioFeedback = null;
     state.audioError = null;
     const lang = (preferredLang || "tr").toLowerCase();
@@ -2351,6 +2456,8 @@
     state.player = null;
     state.isFullscreen = false;
     state.resumeChecked = false;
+    state.resumeProtectedTime = 0;
+    state.finishedEmitted = false;
     state.lastProgressSaveAt = 0;
     state.nextEpDismissedForIdx = null;
     state.aniskipSegments = [];
@@ -2494,6 +2601,8 @@
     state.player = null;
     state.isFullscreen = false;
     state.resumeChecked = false;
+    state.resumeProtectedTime = 0;
+    state.finishedEmitted = false;
     state.lastProgressSaveAt = 0;
     state.nextEpDismissedForIdx = null;
     state.aniskipSegments = [];
@@ -2573,7 +2682,7 @@
       state.isLoading = false;
       state.error = String(err);
       els.spinner.hidden = true;
-      els.statusTitle.textContent = "Could not open video";
+      els.statusTitle.textContent = pt("playerCouldNotOpen", null, "Could not open video");
       els.statusSub.textContent = state.error;
       els.errorClose.hidden = false;
       showHud(false);
@@ -2586,11 +2695,14 @@
     clearDiscordPresence();
     const wasStream = state.mode === "stream";
     state.requestSeq++;
+    state.subSearchSeq++;
     state.isOpen = false;
     state.isLoading = false;
     state.error = null;
     state.isFullscreen = false;
     state.resumeChecked = false;
+    state.resumeProtectedTime = 0;
+    state.finishedEmitted = false;
     state.nextEpDismissedForIdx = null;
     state.activeSkipSegment = null;
     state.aniskipSegments = [];

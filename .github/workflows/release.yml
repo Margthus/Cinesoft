@@ -24,26 +24,31 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
-      - name: Download libmpv-2.dll for Windows bundle
+      - name: Download and verify libmpv-2.dll for Windows bundle
         shell: pwsh
         run: |
-          $headers = @{ "User-Agent" = "Cinesoft-CI" }
-          if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/zhongfly/mpv-winbuild/releases/latest" -Headers $headers
-          $asset = $rel.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-\d{8}-git-.*\.7z$" } | Select-Object -First 1
-          if (-not $asset) { throw "Could not find mpv-dev-x86_64 release asset." }
+          $mpvTag = "2026-12-30-26d96d4092"
+          $mpvAsset = "mpv-dev-x86_64-20261230-git-26d96d4092.7z"
+          $mpvUrl = "https://github.com/zhongfly/mpv-winbuild/releases/download/$mpvTag/$mpvAsset"
+          $expectedSha256 = "1f418492202c4b0887e27ed0aa1c9416071d4c8632a89ae81067781b2bc7515f"
+
           $tmpDir = Join-Path $env:RUNNER_TEMP "mpv_dl"
           New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
-          $archive = Join-Path $tmpDir $asset.name
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          $archive = Join-Path $tmpDir $mpvAsset
+          Invoke-WebRequest -Uri $mpvUrl -OutFile $archive
+
+          $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "SHA-256 mismatch for $mpvAsset! Expected $expectedSha256, got $actualSha256"
+          }
+          Write-Host "Verified $mpvAsset SHA-256: $actualSha256"
+
           7z e $archive "libmpv-2.dll" "-o$tmpDir" -r -y
           $dll = Join-Path $tmpDir "libmpv-2.dll"
           if (-not (Test-Path $dll)) { throw "libmpv-2.dll not found in archive." }
           New-Item -ItemType Directory -Force -Path "src-tauri/lib" | Out-Null
           Copy-Item $dll "src-tauri/lib/libmpv-2.dll" -Force
           Get-Item "src-tauri/lib/libmpv-2.dll" | Select-Object FullName, Length
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and release Cinesoft
         uses: tauri-apps/tauri-action@v0
@@ -55,13 +60,15 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Cinesoft v__VERSION__"
           releaseBody: |
-            ![Cinesoft Redesigned Settings](https://raw.githubusercontent.com/Margthus/Cinesoft/main/screenshots/settings.png)
-
-            ## What's New in v1.7.3
-            - **Redesigned Categorized Settings**: Settings are now organized into 5 clean categories (**General**, **Playback & Apps**, **Downloads & Torrent**, **Mobile Bridge**, and **Updates & About**) with a sleek left navigation sidebar, refreshed cards, and a dedicated version & updates banner.
-            - **Automatic Update Notifications**: Cinesoft now automatically checks GitHub for new releases on startup and periodically while running, opening the in-app update modal as soon as a new version is available (pausing cleanly while watching videos so playback is never interrupted).
-            - **Custom Slim Themed Titlebar**: Replaced the native Windows titlebar with a slim, frameless dark titlebar featuring teal accent hover controls and automatic hiding during video playback.
-            - **Expanded "More Like This" Recommendations**: Detail pages now display up to 16 recommended/similar titles (including anime) to cleanly fill two full rows.
+            ## What's New in v1.7.4
+            - **Safer Torrent Cleanup & File Re-selection**: "Clean unselected files" now checks per-file download progress and never deletes already-downloaded files. Re-selecting previously cleaned files cleanly reopens torrent storage handles so newly added episodes download properly instead of writing to unlinked handles.
+            - **Single-File Torrent Overwrite Protection**: Single-file torrents that collide with an existing same-named video in the downloads folder are now automatically isolated into a unique subfolder instead of overwriting existing files.
+            - **Errored Torrent Recovery**: Clicking Resume on an errored torrent now properly recovers and restarts it instead of doing nothing.
+            - **Watch Progress Protection & Auto-Watched**: Saved resume positions are no longer overwritten if you watch >15s without clicking Resume, and finishing a movie/episode now automatically marks it as watched in Library.
+            - **Subtitle Fixes**: Unicode/Turkish filenames (e.g. `Kış (2014).mkv`) are preserved when saving subtitles, existing subtitles are never overwritten, and stale subtitle search results from previous episodes are discarded when switching episodes.
+            - **Mobile Bridge Security**: Mobile Bridge is now disabled by default and PIN pairing is restricted to a 3-minute single-use window.
+            - **Navigation & Localization**: Detail page Back button now remembers nested recommendation history, and Mobile Bridge & Stream Player UI strings are now localized across all 5 supported languages.
+            - **Supply-Chain Hardening**: Pinned the `libmpv` release version with strict SHA-256 verification in the Windows release workflow.
 
             See assets below for the Windows installer.
           releaseDraft: false

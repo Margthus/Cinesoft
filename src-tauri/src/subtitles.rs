@@ -1115,6 +1115,87 @@ pub async fn download_and_save_subtitle(
     download_subtitle_to_dir(url_registry, parent, stem, subtitle_url, lang_code).await
 }
 
+fn sanitize_subtitle_stem(stem: &str) -> String {
+    // Preserve Unicode letters/digits and common punctuation (e.g. Turkish chars, parentheses)
+    // so saved subtitles match the video filename, while stripping OS-invalid/path-traversal chars.
+    let cleaned: String = stem
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            c if c.is_control() => '_',
+            other => other,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_end_matches(|c| c == '.' || c == ' ');
+    if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
+        return "stream_sub".to_string();
+    }
+    let upper = trimmed.to_ascii_uppercase();
+    let is_windows_reserved = matches!(
+        upper.as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    );
+    if is_windows_reserved {
+        format!("_{trimmed}")
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn write_subtitle_unique(
+    parent: &Path,
+    stem: &str,
+    lang_suffix: &str,
+    data: &[u8],
+) -> Result<(String, PathBuf), String> {
+    use std::io::Write;
+
+    for idx in 1..=999usize {
+        let candidate_name = if idx == 1 {
+            format!("{stem}.{lang_suffix}.srt")
+        } else {
+            format!("{stem}.{lang_suffix}.{idx}.srt")
+        };
+        let candidate_path = parent.join(&candidate_name);
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate_path)
+        {
+            Ok(mut file) => {
+                file.write_all(data)
+                    .map_err(|e| format!("Failed to save subtitle file: {e}"))?;
+                return Ok((candidate_name, candidate_path));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Failed to save subtitle file: {e}")),
+        }
+    }
+
+    Err("Too many existing subtitle files with the same name.".to_string())
+}
+
 pub async fn download_subtitle_to_dir(
     url_registry: &SubtitleUrlRegistry,
     target_dir: &Path,
@@ -1129,18 +1210,7 @@ pub async fn download_subtitle_to_dir(
     }
 
     let parent = target_dir;
-    let safe_stem: String = stem
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' ') {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let stem = safe_stem.trim();
-    let stem = if stem.is_empty() { "stream_sub" } else { stem };
+    let stem = sanitize_subtitle_stem(stem);
     let _ = fs::create_dir_all(parent);
 
     let bytes = tokio::time::timeout(
@@ -1242,21 +1312,14 @@ pub async fn download_subtitle_to_dir(
         decoded
     };
 
-    let target_file_name = format!("{stem}.{lang_suffix}.srt");
-    let target_path: PathBuf = parent.join(&target_file_name);
-    let target_path_write = target_path.clone();
     let size_bytes = final_srt.len();
     let data = final_srt.into_bytes();
+    let parent_owned = parent.to_path_buf();
+    let stem_owned = stem.clone();
+    let lang_owned = lang_suffix.clone();
 
-    tokio::task::spawn_blocking(move || {
-        if let Ok(meta) = fs::symlink_metadata(&target_path_write)
-            && meta.file_type().is_symlink()
-        {
-            return Err("Refusing to overwrite a symbolic link.".to_string());
-        }
-
-        fs::write(&target_path_write, data)
-            .map_err(|e| format!("Failed to save subtitle file: {e}"))
+    let (target_file_name, target_path) = tokio::task::spawn_blocking(move || {
+        write_subtitle_unique(&parent_owned, &stem_owned, &lang_owned, &data)
     })
     .await
     .map_err(|_| "Subtitle write task failed.".to_string())??;
@@ -1345,5 +1408,37 @@ mod tests {
         assert!(reg.contains(&format!(
             "https://subs.example.com/{MAX_TRACKED_SUBTITLE_URLS}.srt"
         )));
+    }
+
+    #[test]
+    fn sanitize_subtitle_stem_preserves_turkish_and_parens() {
+        assert_eq!(sanitize_subtitle_stem("Kış (2014)"), "Kış (2014)");
+        assert_eq!(sanitize_subtitle_stem("Ölümlü Dünya 2 [1080p]"), "Ölümlü Dünya 2 [1080p]");
+        assert_eq!(sanitize_subtitle_stem("Bad:Name/With*Chars?"), "Bad_Name_With_Chars_");
+        assert_eq!(sanitize_subtitle_stem("..."), "stream_sub");
+        assert_eq!(sanitize_subtitle_stem("CON"), "_CON");
+    }
+
+    #[test]
+    fn write_subtitle_unique_preserves_existing_file() {
+        let dir = std::env::temp_dir().join(format!(
+            "cinesoft_sub_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+
+        let stem = sanitize_subtitle_stem("Kış (2014)");
+        let (name1, path1) = write_subtitle_unique(&dir, &stem, "tr", b"first").unwrap();
+        let (name2, path2) = write_subtitle_unique(&dir, &stem, "tr", b"second").unwrap();
+
+        assert_eq!(name1, "Kış (2014).tr.srt");
+        assert_eq!(name2, "Kış (2014).tr.2.srt");
+        assert_eq!(fs::read(&path1).unwrap(), b"first");
+        assert_eq!(fs::read(&path2).unwrap(), b"second");
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

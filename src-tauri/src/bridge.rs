@@ -39,6 +39,7 @@ const PAIR_LOCKOUT_SECS: u64 = 60;
 const PAIR_FAILURE_DELAY_MS: u64 = 450;
 const PUSH_QUEUE_MAX_JOBS: usize = 50;
 const PUSH_QUEUE_TTL_SECS: u64 = 24 * 60 * 60;
+const PAIRING_WINDOW_SECS: u64 = 3 * 60;
 const ALLOWED_BRIDGE_VIDEO_EXTS: &[&str] = &[
     "mkv", "mp4", "m4v", "webm", "avi", "mov", "ts", "m2ts", "mpg", "mpeg", "flv", "wmv", "ogv",
 ];
@@ -76,7 +77,7 @@ struct BridgePersistedConfig {
 impl Default for BridgePersistedConfig {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             port: DEFAULT_BRIDGE_PORT,
             pin: generate_pin(),
             paired_devices: Vec::new(),
@@ -92,6 +93,8 @@ pub struct BridgeStatus {
     pub ip: String,
     pub port: u16,
     pub pin: String,
+    pub pairing_active: bool,
+    pub pairing_expires_in_secs: u64,
     pub paired_devices_count: usize,
     pub pending_pushes_count: usize,
     pub devices: Vec<BridgeDeviceInfo>,
@@ -169,6 +172,7 @@ pub struct BridgeManager {
     push_queue: RwLock<Vec<BridgePushJob>>,
     device_last_seen: RwLock<HashMap<String, u64>>,
     pair_limiter: StdMutex<PairRateLimiter>,
+    pairing_expires_at: StdMutex<Option<u64>>,
     running: AtomicBool,
     shutdown_tx: StdMutex<Option<oneshot::Sender<()>>>,
 }
@@ -192,6 +196,7 @@ impl BridgeManager {
             push_queue: RwLock::new(Vec::new()),
             device_last_seen: RwLock::new(HashMap::new()),
             pair_limiter: StdMutex::new(PairRateLimiter::default()),
+            pairing_expires_at: StdMutex::new(None),
             running: AtomicBool::new(false),
             shutdown_tx: StdMutex::new(None),
         })
@@ -252,13 +257,37 @@ impl BridgeManager {
                 .then_with(|| b.paired_at.cmp(&a.paired_at))
         });
 
+        let pairing_expires_in_secs = if is_running {
+            let mut guard = self
+                .pairing_expires_at
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            match *guard {
+                Some(until) if now < until => until.saturating_sub(now),
+                Some(_) => {
+                    *guard = None;
+                    0
+                }
+                None => 0,
+            }
+        } else {
+            0
+        };
+        let pairing_active = pairing_expires_in_secs > 0;
+
         BridgeStatus {
             running: is_running,
             enabled: cfg.enabled,
             pc_name: Self::pc_name(),
             ip: Self::local_lan_ip(),
             port: cfg.port,
-            pin: cfg.pin.clone(),
+            pin: if pairing_active {
+                cfg.pin.clone()
+            } else {
+                String::new()
+            },
+            pairing_active,
+            pairing_expires_in_secs,
             paired_devices_count: cfg.paired_devices.len(),
             pending_pushes_count: pushes,
             devices,
@@ -271,6 +300,18 @@ impl BridgeManager {
             cfg.pin = generate_pin();
             save_config(&self.config_path, &cfg);
         }
+        {
+            let mut limiter = self.pair_limiter.lock().unwrap_or_else(|e| e.into_inner());
+            limiter.failed_attempts = 0;
+            limiter.locked_until = None;
+        }
+        if self.running.load(Ordering::SeqCst) {
+            let mut guard = self
+                .pairing_expires_at
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            *guard = Some(now_secs().saturating_add(PAIRING_WINDOW_SECS));
+        }
         self.get_status()
     }
 
@@ -280,6 +321,13 @@ impl BridgeManager {
             cfg.paired_devices.clear();
             cfg.pin = generate_pin();
             save_config(&self.config_path, &cfg);
+        }
+        {
+            let mut guard = self
+                .pairing_expires_at
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            *guard = None;
         }
         self.device_last_seen
             .write()
@@ -293,11 +341,11 @@ impl BridgeManager {
             return Ok(self.get_status());
         }
 
-        let port = {
+        let (port, has_paired_devices) = {
             let mut cfg = self.config.write().unwrap_or_else(|e| e.into_inner());
             cfg.enabled = true;
             save_config(&self.config_path, &cfg);
-            cfg.port
+            (cfg.port, !cfg.paired_devices.is_empty())
         };
 
         let addr = SocketAddr::from(([0, 0, 0, 0], port));
@@ -311,6 +359,16 @@ impl BridgeManager {
             *guard = Some(tx);
         }
         self.running.store(true, Ordering::SeqCst);
+
+        // Open a short pairing window automatically on first-time start (when no device is paired yet);
+        // otherwise keep pairing closed until the user explicitly requests a new PIN.
+        if !has_paired_devices {
+            let mut guard = self
+                .pairing_expires_at
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            *guard = Some(now_secs().saturating_add(PAIRING_WINDOW_SECS));
+        }
 
         let state = BridgeHttpState {
             manager: Arc::clone(self),
@@ -364,6 +422,13 @@ impl BridgeManager {
             .take()
         {
             let _ = tx.send(());
+        }
+        {
+            let mut guard = self
+                .pairing_expires_at
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            *guard = None;
         }
         self.running.store(false, Ordering::SeqCst);
         self.get_status()
@@ -629,6 +694,30 @@ async fn handle_pair(
 ) -> Response {
     let now = now_secs();
 
+    // Reject pairing attempts unless a short-lived pairing window is currently active
+    {
+        let mut window = state
+            .manager
+            .pairing_expires_at
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let active = match *window {
+            Some(until) if now < until => true,
+            Some(_) => {
+                *window = None;
+                false
+            }
+            None => false,
+        };
+        if !active {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({ "error": "pairing_closed" })),
+            )
+                .into_response();
+        }
+    }
+
     // Check brute-force lockout before validating PIN
     {
         let mut limiter = state
@@ -730,12 +819,20 @@ async fn handle_pair(
             token: token.clone(),
             paired_at: ts,
         });
-        // Rotate PIN after successful pairing (single-use PIN)
+        // Rotate PIN and close pairing window after successful pairing (single-use PIN)
         cfg.pin = generate_pin();
         save_config(&state.manager.config_path, &cfg);
         seen.insert(token.clone(), ts);
         cfg.port
     };
+    {
+        let mut window = state
+            .manager
+            .pairing_expires_at
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *window = None;
+    }
 
     Json(PairResponse {
         token,
